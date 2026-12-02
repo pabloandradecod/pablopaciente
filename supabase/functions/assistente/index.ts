@@ -1,6 +1,6 @@
 // Edge Function "assistente": chama o Claude (API da Anthropic) pelo painel.
 // - Só o administrador (public.admins) pode usar.
-// - A chave fica no Supabase (secret ANTHROPIC_API_KEY), nunca no site.
+// - A chave fica no Supabase (cofre do banco, 'anthropic_api_key', ou secret ANTHROPIC_API_KEY), nunca no site.
 // - A resposta vem em JSON garantido pelo esquema (structured outputs).
 import Anthropic from "npm:@anthropic-ai/sdk@1.4.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -35,7 +35,7 @@ function custoEstimado(uso: Record<string, number | null | undefined>) {
 }
 
 function mensagemDeErro(e: unknown): { texto: string; status: number } {
-  if (e instanceof Anthropic.AuthenticationError) return { texto: "A chave da API é inválida. Confira o secret ANTHROPIC_API_KEY no Supabase.", status: 502 };
+  if (e instanceof Anthropic.AuthenticationError) return { texto: "A chave da API é inválida. Confira a chave no cofre do Supabase (anthropic_api_key).", status: 502 };
   if (e instanceof Anthropic.PermissionDeniedError) return { texto: "A chave da API não tem permissão para este modelo.", status: 502 };
   if (e instanceof Anthropic.RateLimitError) return { texto: "Muitos pedidos seguidos. Espere um minuto e tente de novo.", status: 429 };
   if (e instanceof Anthropic.BadRequestError) {
@@ -65,7 +65,12 @@ Deno.serve(async (req) => {
     return resposta({ erro: "Pedido inválido." }, 400);
   }
 
-  const chave = Deno.env.get("ANTHROPIC_API_KEY");
+  // Chave: primeiro o cofre do banco (vault, 'anthropic_api_key'); se não houver, o secret ANTHROPIC_API_KEY.
+  const servidor = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  const { data: chaveCofre } = await servidor.rpc("chave_ia");
+  const chave = (typeof chaveCofre === "string" && chaveCofre.trim()) || Deno.env.get("ANTHROPIC_API_KEY");
   if (corpo?.verificar) return resposta({ configurada: Boolean(chave), modelo: MODELO });
   if (!chave) return resposta({ erro: "A chave da API ainda não foi cadastrada no Supabase." }, 503);
 
