@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pacienteDados, pacienteFotos, pacienteMarcarDia, urlVideo } from '../lib/api.js'
 import { situacaoProtocolo } from '../lib/protocolo.js'
+import { idExercicio } from '../lib/linguagem.js'
 import { supabaseConfigurado } from '../lib/supabase.js'
 import { formatarData, formatarDataCurta } from '../lib/datas.js'
 import { TEXTOS } from '../lib/textos.js'
@@ -304,10 +305,6 @@ function Conteudo({ dados, acesso }) {
             </Revelar>
           )}
 
-          <Revelar atraso={100} className="mt-7">
-            <AvaliacaoGoogle />
-          </Revelar>
-
           {sessoes.length > 0 && (
             <Revelar atraso={150} className="mt-8 grid grid-cols-3 gap-2.5">
               <Estatistica valor={<Contador valor={sessoes.length} />} rotulo={sessoes.length === 1 ? 'sessão' : 'sessões'} />
@@ -369,7 +366,7 @@ function Conteudo({ dados, acesso }) {
             <CabecalhoSecao
               numero={numeroSecao('coluna')}
               titulo="Onde trabalhamos"
-              sub="Em amarelo, os segmentos tratados. Toque numa sessão para ver só aquele dia."
+              sub="Em amarelo, onde ajustamos. Toque numa data para ver só aquele dia."
             />
           </Revelar>
           <Revelar>
@@ -402,12 +399,12 @@ function Conteudo({ dados, acesso }) {
               <CabecalhoSecao
                 numero={numeroSecao('postura')}
                 titulo="Sua postura"
-                sub={`Avaliação postural pelas fotos de ${formatarData(postura.data.slice(0, 10))}. Toque numa foto para ver maior.`}
+                sub="O que suas fotos mostram, explicado de um jeito simples."
               />
             </Revelar>
             <Revelar>
               <div className="rounded-[28px] bg-white p-3 shadow-[0_1px_0_rgba(0,0,0,0.04)] sm:p-5">
-                <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} data={formatarData(postura.data.slice(0, 10))} paciente />
+                <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} data={formatarData(postura.data.slice(0, 10))} exercicios={exercicios} paciente />
               </div>
             </Revelar>
           </section>
@@ -417,7 +414,7 @@ function Conteudo({ dados, acesso }) {
         {comDor.length > 0 && (
           <section id="evolucao" className="scroll-mt-20">
             <Revelar>
-              <CabecalhoSecao numero={numeroSecao('evolucao')} titulo="Sua evolução" sub="Sua dor numa escala de 0 (sem dor) a 10 (pior dor possível)." />
+              <CabecalhoSecao numero={numeroSecao('evolucao')} titulo="Sua evolução" sub="Sua dor de 0 (nenhuma) a 10 (a pior possível)." />
             </Revelar>
             <Revelar>
               <Evolucao sessoes={comDor} checkins={dados.checkins} />
@@ -429,7 +426,7 @@ function Conteudo({ dados, acesso }) {
         {exercicios.length > 0 && (
           <section id="exercicios" className="scroll-mt-20">
             <Revelar>
-              <CabecalhoSecao numero={numeroSecao('exercicios')} titulo="Exercícios do Dr. Pablo" sub="Seus exercícios de casa. Faça no seu ritmo. Se a dor aumentar durante um exercício, pare e avise o Dr. Pablo." />
+              <CabecalhoSecao numero={numeroSecao('exercicios')} titulo="Exercícios do Dr. Pablo" sub="Seus exercícios de casa. Se a dor aumentar, pare e avise o Dr. Pablo." />
             </Revelar>
             {protocolo && (
               <Revelar className="mb-5">
@@ -456,7 +453,7 @@ function Conteudo({ dados, acesso }) {
         {treinos.length > 0 && (
           <section id="treino" className="scroll-mt-20">
             <Revelar>
-              <CabecalhoSecao numero={numeroSecao('treino')} titulo="Exercícios para academia" sub="Sugestão de treino para a academia, dividida em A, B e C." />
+              <CabecalhoSecao numero={numeroSecao('treino')} titulo="Exercícios para academia" sub="Sugestão de treino em A, B e C." />
             </Revelar>
             <SugestaoTreino treinos={treinos} orientacoes={treino?.observacao} />
           </section>
@@ -488,10 +485,13 @@ function Conteudo({ dados, acesso }) {
           </div>
         </Revelar>
 
-        {/* 06. Indicar */}
-        <section id="indicar" className="scroll-mt-20">
+        {/* Fim do funil: indicar e avaliar */}
+        <section id="indicar" className="scroll-mt-20 space-y-4">
           <Revelar>
             <Indicacao nome={paciente.primeiro_nome} />
+          </Revelar>
+          <Revelar>
+            <AvaliacaoGoogle />
           </Revelar>
         </section>
 
@@ -642,7 +642,7 @@ function Exercicios({ exercicios, aoTerminarTodos }) {
         {exercicios.map((e, i) => {
           const feito = feitos.includes(e.nome)
           return (
-            <article key={i} className="w-[84%] shrink-0 snap-center overflow-hidden rounded-[28px] bg-white sm:w-auto">
+            <article key={i} id={idExercicio(e.nome)} className="w-[84%] shrink-0 snap-center scroll-mt-24 overflow-hidden rounded-[28px] bg-white transition-shadow sm:w-auto">
               {e.video_path ? (
                 <div className="relative">
                   {/* Vídeos próprios (gravados no celular) são verticais; as animações, quadradas. */}
@@ -707,7 +707,7 @@ function Indicacao({ nome }) {
   return (
     <div className="relative overflow-hidden rounded-[32px] bg-petroleo-escuro p-7 text-white">
       <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -top-6 h-56 opacity-[0.08] invert" />
-      <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-destaque">07 · Indique</p>
+      <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-destaque">Indique</p>
       <h2 className="mt-3 text-[30px] font-extrabold leading-[1.05] tracking-tight">
         Conhece alguém que vive com dor nas costas?
       </h2>
@@ -860,10 +860,10 @@ function AvaliacaoGoogle() {
   }
 
   return (
-    <div className="rounded-[28px] bg-petroleo-escuro p-5 text-white">
+    <div className="rounded-[28px] border border-destaque/40 bg-white p-5 text-petroleo-escuro">
       <Estrelas />
       <h2 className="mt-3 text-[22px] font-extrabold leading-tight tracking-tight">Faça uma avaliação e me ajude no Google</h2>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-white/75">
+      <p className="mt-1.5 text-[15px] leading-relaxed text-cinza-600">
         Leva menos de um minuto e ajuda outras pessoas com dor nas costas a encontrar atendimento.
       </p>
       <a

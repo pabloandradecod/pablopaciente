@@ -5,6 +5,9 @@ import { linhaReferencia, medidas, nomeVista } from '../../lib/postura.js'
 import { corMedida, CORES_DIFERENCA } from './FotoAnotada.jsx'
 import { MiniCorpo } from './MapaAchados.jsx'
 import Icone from '../ui/Icone.jsx'
+import { urlFoto } from '../../lib/api.js'
+import { explicacaoRegiao, idExercicio, normalizarNome, simplificar, tituloSimples } from '../../lib/linguagem.js'
+import { ehVideoGuiado } from '../VideoGuiado.jsx'
 
 const CIANO = '#7FE7DC'
 const AMARELO = '#F4C542'
@@ -326,7 +329,108 @@ const MEDIDAS_DA_REGIAO = {
   'Tronco (alinhamento geral)': ['Tronco', 'ombro-quadril']
 }
 
-export function AchadosDetalhados({ achados = [], marcacoes = [], aoRemover }) {
+// Capa pequena do exercício (foto/animação 3D ou quadro do vídeo do Dr. Pablo).
+function capaExercicio(e) {
+  if (e?.video_path && ehVideoGuiado(e.video_path)) return `/${e.video_path.replace(/\.mp4$/, '.webp')}`
+  if (e?.fotos?.length) return urlFoto(e.fotos[0])
+  return null
+}
+
+// Cartãozinho do exercício dentro do achado: toca e vai direto para ele na lista de exercícios.
+function MiniExercicio({ nome, ex }) {
+  const capa = capaExercicio(ex)
+  const ir = () => {
+    const el = document.getElementById(idExercicio(ex.nome))
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+    el.classList.add('ex-destaque')
+    setTimeout(() => el.classList.remove('ex-destaque'), 2200)
+  }
+  return (
+    <button type="button" onClick={ir} className="flex w-full items-center gap-3 rounded-2xl border border-petroleo/15 bg-petroleo-claro/60 p-2 text-left transition active:scale-[0.99]">
+      <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-white">
+        {capa ? <img src={capa} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-petroleo"><Icone nome="haltere" tamanho={22} /></span>}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-bold leading-tight text-petroleo-escuro">{ex.nome || nome}</span>
+        {(ex.series || ex.reps) && <span className="mt-0.5 block text-[12px] font-semibold text-cinza-600">{ex.series}× {ex.reps}</span>}
+      </span>
+      <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-petroleo px-2.5 py-1 text-[11px] font-bold text-white">
+        Ver <Icone nome="seta" tamanho={12} espessura={2.6} />
+      </span>
+    </button>
+  )
+}
+
+function acharExercicio(nome, exercicios) {
+  const n = normalizarNome(nome)
+  if (!n) return null
+  return exercicios.find((e) => normalizarNome(e.nome) === n) || exercicios.find((e) => { const m = normalizarNome(e.nome); return m && (m.includes(n) || n.includes(m)) })
+}
+
+// Achado na versão do paciente: título curto em palavras simples, o que isso quer dizer,
+// os exercícios que cuidam disso (com capa) e o texto técnico guardado em "Detalhes técnicos".
+function AchadoPaciente({ a, cor, meds, exercicios }) {
+  const titulo = tituloSimples(a.achado)
+  const lado = (a.lado === 'Direito' || a.lado === 'Esquerdo') && !/direit|esquerd/i.test(titulo) ? `lado ${a.lado.toLowerCase()}` : null
+  const exs = (a.exercicios || []).map((nome) => ({ nome, ex: acharExercicio(nome, exercicios) }))
+  return (
+    <div className="flex gap-3 p-3.5 pl-4">
+      <div className="w-12 shrink-0 self-start rounded-2xl bg-[#04191b] p-1.5">
+        <MiniCorpo regiao={a.regiao} lado={a.lado} cor={cor} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-petroleo/70">{a.regiao.replace(' (alinhamento geral)', '')}</span>
+          <span className="rounded-full px-2 py-0.5 text-[10.5px] font-extrabold" style={{ background: `${cor}26`, color: a.intensidade === 'Leve' ? '#9A7608' : cor === COR_INT.Acentuada ? '#C8373C' : '#C2571A' }}>
+            {a.intensidade}
+          </span>
+        </div>
+        <p className="mt-1 text-[17px] font-extrabold leading-snug text-tinta">
+          {titulo}{lado && <span className="font-semibold text-cinza-600"> · {lado}</span>}
+        </p>
+        {explicacaoRegiao(a.regiao) && <p className="mt-1 text-[13px] leading-snug text-cinza-600">{explicacaoRegiao(a.regiao)}</p>}
+        {exs.length > 0 && (
+          <div className="mt-3">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-petroleo">Seu exercício para isso</div>
+            <div className="mt-1.5 space-y-1.5">
+              {exs.map(({ nome, ex }) =>
+                ex ? (
+                  <MiniExercicio key={nome} nome={nome} ex={ex} />
+                ) : (
+                  <span key={nome} className="flex items-center gap-1.5 rounded-xl bg-petroleo-claro px-2.5 py-2 text-[12.5px] font-bold text-petroleo">
+                    <Icone nome="haltere" tamanho={13} /> {nome}
+                  </span>
+                )
+              )}
+            </div>
+          </div>
+        )}
+        <details className="group mt-2.5">
+          <summary className="flex cursor-pointer list-none items-center gap-1 text-[11.5px] font-bold text-cinza-400">
+            <Icone nome="seta" tamanho={12} className="transition group-open:rotate-90" /> Detalhes técnicos
+          </summary>
+          <div className="mt-1.5 space-y-1.5 rounded-xl bg-cinza-50 p-2.5 text-[12px] leading-relaxed text-cinza-600">
+            <p>{simplificar(a.achado)}</p>
+            {meds.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {meds.map((m) => (
+                  <span key={m.chave} className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-tinta">
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: corMedida(m) }} />
+                    {m.rotulo.replace(/ × .*/, '')} <strong>{m.valor}</strong>
+                  </span>
+                ))}
+              </div>
+            )}
+            {a.vista && <p className="text-[11px] text-cinza-400">Visto em: {a.vista}</p>}
+          </div>
+        </details>
+      </div>
+    </div>
+  )
+}
+
+export function AchadosDetalhados({ achados = [], marcacoes = [], aoRemover, paciente = false, exercicios = [] }) {
   if (!achados.length) return null
   const todas = marcacoes.filter(Boolean).flatMap((m) => medidas(m))
   const ordem = (r) => { const i = REGIOES_POSTURA.indexOf(r); return i < 0 ? 99 : i }
@@ -340,6 +444,7 @@ export function AchadosDetalhados({ achados = [], marcacoes = [], aoRemover }) {
         return (
           <li key={i} className="quebra-evitar relative overflow-hidden rounded-3xl border border-cinza-100 bg-white">
             <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: cor }} />
+            {paciente ? <AchadoPaciente a={a} cor={cor} meds={meds} exercicios={exercicios} /> : (
             <div className="flex gap-3 p-3 pl-4">
               <div className="w-14 shrink-0 self-start rounded-2xl bg-[#04191b] p-1.5">
                 <MiniCorpo regiao={a.regiao} lado={a.lado} cor={cor} />
@@ -390,6 +495,7 @@ export function AchadosDetalhados({ achados = [], marcacoes = [], aoRemover }) {
                 )}
               </div>
             </div>
+            )}
           </li>
         )
       })}

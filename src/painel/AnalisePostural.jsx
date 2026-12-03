@@ -5,6 +5,7 @@ import FotoAnotada, { ListaMedidas } from '../components/postura/FotoAnotada.jsx
 import MapaAchados from '../components/postura/MapaAchados.jsx'
 import { AchadosDetalhados, AlinhamentoAmpliado, CabecalhoRelatorio, Indicadores } from '../components/postura/RelatorioPostural.jsx'
 import { nomeVista } from '../lib/postura.js'
+import { simplificar } from '../lib/linguagem.js'
 
 // Endereço de cada foto: prévia local, link já pronto (link do paciente) ou link temporário do painel.
 function useUrls(fotos) {
@@ -116,35 +117,62 @@ export function LegendaTracado({ paciente = false, impressao = false }) {
 // indicadores com faixas de cor, mapa do corpo, resumo e achados detalhados por região.
 // `aoRemover(i)` (opcional) deixa o Dr. Pablo tirar um achado antes de salvar.
 // `paciente`: versão do link (sem botões de edição). `anterior`: { data, marcacoes } da avaliação postural anterior.
-export default function AnalisePostural({ postura, fotos = [], marcacoes = [], aoRemover, aoMudarMarcacao, paciente = false, data, anterior = null }) {
+export default function AnalisePostural({ postura, fotos = [], marcacoes = [], aoRemover, aoMudarMarcacao, paciente = false, data, anterior = null, exercicios = [] }) {
   if (!postura) return null
   const temMarcacao = marcacoes.some(Boolean)
+  const n = postura.achados.length
+  const resumo = postura.resumo && (
+    <div className="quebra-evitar rounded-3xl border border-petroleo/15 bg-petroleo-claro/60 p-4">
+      <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-petroleo">{paciente ? 'Em poucas palavras' : 'Resumo'}</div>
+      <p className={`mt-1.5 leading-relaxed text-tinta ${paciente ? 'text-[15px] font-semibold' : 'text-sm'}`}>{paciente ? simplificar(postura.resumo) : postura.resumo}</p>
+    </div>
+  )
+  const tituloAchados = n > 0 && (
+    <div className="flex items-baseline justify-between px-1 pt-1">
+      <h3 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-petroleo">{paciente ? 'O que encontramos' : 'Achados, da cabeça aos pés'}</h3>
+      <span className="text-[11px] font-bold text-cinza-400">{n} {paciente ? (n === 1 ? 'ponto' : 'pontos') : ''}</span>
+    </div>
+  )
+  const achados = <AchadosDetalhados achados={postura.achados} marcacoes={marcacoes} aoRemover={aoRemover} paciente={paciente} exercicios={exercicios} />
+  const medidasTecnicas = temMarcacao && (
+    <>
+      {paciente && (
+        <div className="px-1 pt-3">
+          <h3 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-petroleo">Todas as medidas</h3>
+          <p className="mt-0.5 text-[12.5px] text-cinza-600">Para quem gosta de detalhe: cada número que tiramos das suas fotos.</p>
+        </div>
+      )}
+      <AlinhamentoAmpliado marcacoes={marcacoes} paciente={paciente} />
+      <Indicadores marcacoes={marcacoes} anterior={anterior} />
+    </>
+  )
   return (
     <div className="space-y-3">
       <CabecalhoRelatorio postura={postura} marcacoes={marcacoes} fotos={fotos} data={data} paciente={paciente} />
       <FotosPosturais fotos={fotos} marcacoes={marcacoes} aoMudarMarcacao={aoMudarMarcacao} carrossel={paciente} />
-      {paciente && fotos.length > 1 && <p className="-mt-1 text-[11px] text-cinza-400">Deslize para o lado para ver as {fotos.length} fotos. Toque numa foto para ampliar.</p>}
+      {paciente && fotos.length > 1 && <p className="-mt-1 text-[11px] text-cinza-400">Deslize para ver as {fotos.length} fotos. Toque numa foto para ampliar.</p>}
       {temMarcacao && <LegendaTracado paciente={paciente} />}
-      {temMarcacao && <AlinhamentoAmpliado marcacoes={marcacoes} paciente={paciente} />}
-      {temMarcacao && <Indicadores marcacoes={marcacoes} anterior={anterior} />}
-      <MapaAchados achados={postura.achados} />
-      {postura.resumo && (
-        <div className="quebra-evitar rounded-3xl border border-petroleo/15 bg-petroleo-claro/60 p-4">
-          <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-petroleo">{paciente ? 'Em poucas palavras' : 'Resumo'}</div>
-          <p className="mt-1.5 text-sm leading-relaxed text-tinta">{postura.resumo}</p>
-        </div>
+      {paciente ? (
+        <>
+          {resumo}
+          <MapaAchados achados={postura.achados} />
+          {tituloAchados}
+          {achados}
+          {medidasTecnicas}
+        </>
+      ) : (
+        <>
+          {medidasTecnicas}
+          <MapaAchados achados={postura.achados} />
+          {resumo}
+          {n === 0 && <p className="text-sm text-cinza-600">Nenhum achado postural registrado.</p>}
+          {tituloAchados}
+          {achados}
+        </>
       )}
-      {postura.achados.length === 0 && <p className="text-sm text-cinza-600">Nenhum achado postural registrado.</p>}
-      {postura.achados.length > 0 && (
-        <div className="flex items-baseline justify-between px-1 pt-1">
-          <h3 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-petroleo">Achados, da cabeça aos pés</h3>
-          <span className="text-[11px] font-bold text-cinza-400">{postura.achados.length}</span>
-        </div>
-      )}
-      <AchadosDetalhados achados={postura.achados} marcacoes={marcacoes} aoRemover={aoRemover} />
       {postura.limitacoes && (
         <p className="rounded-xl bg-cinza-50 p-2.5 text-xs leading-relaxed text-cinza-600">
-          <strong>Limitações das fotos:</strong> {postura.limitacoes}
+          <strong>{paciente ? 'Sobre as fotos:' : 'Limitações das fotos:'}</strong> {paciente ? simplificar(postura.limitacoes) : postura.limitacoes}
         </p>
       )}
       <p className="px-1 text-[10.5px] leading-relaxed text-cinza-400">
