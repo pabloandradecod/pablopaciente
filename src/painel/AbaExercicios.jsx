@@ -4,6 +4,7 @@ import Botao from '../components/ui/Botao.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import Modal from '../components/ui/Modal.jsx'
 import Carregando from '../components/ui/Carregando.jsx'
+import EditorProtocolo from './EditorProtocolo.jsx'
 
 export default function AbaExercicios({ pacienteId }) {
   const [itens, setItens] = useState(null)
@@ -58,6 +59,8 @@ export default function AbaExercicios({ pacienteId }) {
         <Botao icone="mais" onClick={() => setAdicionando(true)}>Adicionar</Botao>
       </div>
       {erro && <p className="text-sm text-alerta">{erro}</p>}
+
+      <EditorProtocolo pacienteId={pacienteId} exercicios={itens} />
 
       {itens.length === 0 && (
         <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center text-sm text-cinza-600">

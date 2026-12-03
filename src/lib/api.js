@@ -217,17 +217,37 @@ export async function pacienteCheckin(token, chave, dor, exercicios) {
 export async function pacientePedirSOS(token, chave, triagem) {
   return checar(await supabase.rpc('paciente_pedir_sos', { p_token: token, p_chave: chave, p_triagem: triagem }))
 }
+export async function pacienteMarcarDia(token, chave, feito) {
+  return checar(await supabase.rpc('paciente_marcar_dia', { p_token: token, p_chave: chave, p_feito: feito }))
+}
+export async function pacientePedirReavaliacao(token, chave) {
+  return checar(await supabase.rpc('paciente_pedir_reavaliacao', { p_token: token, p_chave: chave }))
+}
+
+// ---------------- Protocolo de exercícios (painel) ----------------
+const CAMPOS_PROTOCOLO = 'id, protocolo_semanas, protocolo_dias_semana, protocolo_inicio, protocolo_ao_final, protocolo_minutos, protocolo_reavaliacao_em'
+export async function lerProtocolo(pacienteId) {
+  const [p, dias] = await Promise.all([
+    supabase.from('pacientes').select(CAMPOS_PROTOCOLO).eq('id', pacienteId).single().then(checar),
+    supabase.from('protocolo_dias').select('dia').eq('paciente_id', pacienteId).order('dia').then(checar)
+  ])
+  return { ...p, dias: dias.map((d) => d.dia) }
+}
+export async function salvarProtocolo(pacienteId, campos) {
+  return checar(await supabase.from('pacientes').update(campos).eq('id', pacienteId).select(CAMPOS_PROTOCOLO).single())
+}
 
 // ---------------- Retornos e plano ----------------
 export async function dadosRetornos() {
   const desde = new Date(Date.now() - 200 * 86400000).toISOString()
-  const [pacientes, sessoes, checkins, contatos] = await Promise.all([
-    supabase.from('pacientes').select('id, nome, whatsapp, plano_sessoes').then(checar),
+  const [pacientes, sessoes, checkins, contatos, protocoloDias] = await Promise.all([
+    supabase.from('pacientes').select('id, nome, whatsapp, plano_sessoes, protocolo_semanas, protocolo_dias_semana, protocolo_inicio, protocolo_ao_final, protocolo_reavaliacao_em').then(checar),
     supabase.from('sessoes').select('paciente_id, data, dor_antes, dor_depois').gte('data', desde.slice(0, 10)).then(checar),
     supabase.from('checkins').select('paciente_id, dor, exercicios, criado_em').gte('criado_em', desde).then(checar),
-    supabase.from('contatos').select('paciente_id, motivo, criado_em').gte('criado_em', desde).then(checar)
+    supabase.from('contatos').select('paciente_id, motivo, criado_em').gte('criado_em', desde).then(checar),
+    supabase.from('protocolo_dias').select('paciente_id, dia').gte('dia', desde.slice(0, 10)).then(checar).catch(() => [])
   ])
-  return { pacientes, sessoes, checkins, contatos }
+  return { pacientes, sessoes, checkins, contatos, protocoloDias }
 }
 export async function registrarContato(pacienteId, motivo) {
   return checar(await supabase.from('contatos').insert({ paciente_id: pacienteId, motivo }).select().single())

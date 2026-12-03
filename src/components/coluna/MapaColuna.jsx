@@ -2,14 +2,30 @@ import { useState } from 'react'
 import { CX, GEOMETRIA, LARGURA, nomeSegmento, REGIOES } from './segmentos.js'
 
 // Cores do mapa
-const COR = {
+const COR_CLARO = {
   base: '#E4E8E8',
   baseTraco: '#B7C0C1',
   tratado: '#F4C542',
   tratadoTraco: '#B98B0E',
   foco: '#0E5C62',
   detalhe: '#9AA3A4',
-  rotulo: '#5C6668'
+  rotulo: '#5C6668',
+  rotuloOn: '#0A4247',
+  sacroOn: '#D9A91F',
+  sacroOff: '#C9D0D1'
+}
+// Versão para fundo escuro (estilo holograma, como a análise postural)
+const COR_ESCURO = {
+  base: 'rgba(127,231,220,0.10)',
+  baseTraco: 'rgba(127,231,220,0.55)',
+  tratado: '#F4C542',
+  tratadoTraco: '#FFE08A',
+  foco: '#7FE7DC',
+  detalhe: 'rgba(255,255,255,0.45)',
+  rotulo: 'rgba(255,255,255,0.5)',
+  rotuloOn: '#F4C542',
+  sacroOn: '#D9A91F',
+  sacroOff: 'rgba(127,231,220,0.25)'
 }
 
 /**
@@ -24,8 +40,10 @@ export default function MapaColuna({
   rotulos = true,
   className = '',
   titulo = 'Mapa da coluna, vista posterior',
-  animar = false
+  animar = false,
+  escuro = false
 }) {
+  const COR = escuro ? COR_ESCURO : COR_CLARO
   const marcados = new Set(selecionados)
   const editavel = modo === 'editar'
   const [foco, setFoco] = useState(null)
@@ -115,7 +133,7 @@ export default function MapaColuna({
         <path d={sacro.d} {...estilo('SACRO')} strokeLinejoin="round" />
         <path d={sacro.crista} stroke={marcados.has('SACRO') ? COR.tratadoTraco : COR.detalhe} strokeWidth={1.4} strokeLinecap="round" strokeDasharray="5 3.5" fill="none" />
         {sacro.detalhes.map((d, i) => (
-          <path key={i} d={d} fill={marcados.has('SACRO') ? '#D9A91F' : '#C9D0D1'} />
+          <path key={i} d={d} fill={marcados.has('SACRO') ? COR.sacroOn : COR.sacroOff} />
         ))}
       </g>
 
@@ -136,7 +154,7 @@ export default function MapaColuna({
               textAnchor="end"
               fontSize={v.tipo === 'C' ? 7.5 : 8.5}
               fontWeight={marcados.has(v.codigo) ? 700 : 500}
-              fill={marcados.has(v.codigo) ? '#0A4247' : COR.rotulo}
+              fill={marcados.has(v.codigo) ? COR.rotuloOn : COR.rotulo}
             >
               {v.codigo}
             </text>
@@ -152,7 +170,7 @@ export default function MapaColuna({
               textAnchor="middle"
               fontSize={9}
               fontWeight={marcados.has(il.codigo) ? 700 : 500}
-              fill={marcados.has(il.codigo) ? '#0A4247' : COR.rotulo}
+              fill={marcados.has(il.codigo) ? COR.rotuloOn : COR.rotulo}
             >
               {il.lado < 0 ? 'Ilíaco esq.' : 'Ilíaco dir.'}
             </text>
@@ -183,6 +201,7 @@ export default function MapaColuna({
 
 // Legenda simples para o link do paciente.
 export function LegendaMapa() {
+  const COR = COR_CLARO
   return (
     <div className="flex items-center justify-center gap-5 text-xs font-medium text-cinza-600">
       <span className="flex items-center gap-1.5">

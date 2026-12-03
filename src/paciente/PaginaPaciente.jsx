@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { pacienteDados, pacienteFotos, urlVideo } from '../lib/api.js'
+import { pacienteDados, pacienteFotos, pacienteMarcarDia, urlVideo } from '../lib/api.js'
+import { situacaoProtocolo } from '../lib/protocolo.js'
 import { supabaseConfigurado } from '../lib/supabase.js'
 import { formatarData, formatarDataCurta } from '../lib/datas.js'
 import { TEXTOS } from '../lib/textos.js'
@@ -7,19 +8,19 @@ import { WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import { gravarAcesso, limparChave, tokenDoLink } from './acesso.js'
 import Confirmacao, { Tela } from './Confirmacao.jsx'
 import BotaoSOS from './BotaoSOS.jsx'
+import CartaoProtocolo from './Protocolo.jsx'
+import { AvaliacaoVisual, ColunaVisual } from './Visuais.jsx'
 import { BoasFestas, CordaoLuzes, ehNatal, GorroNatal, Neve } from './Natal.jsx'
 import { CheckinCard, CheckinsAnteriores, PlanoCard, RotinaCrise } from './Retorno.jsx'
 import Logo, { Simbolo } from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import Carregando from '../components/ui/Carregando.jsx'
-import MapaColuna, { LegendaMapa } from '../components/coluna/MapaColuna.jsx'
 import { nomeSegmento, TODOS_CODIGOS } from '../components/coluna/segmentos.js'
-import GraficoEvolucao, { corDor } from '../components/GraficoEvolucao.jsx'
+import GraficoEvolucao from '../components/GraficoEvolucao.jsx'
 import VideoLoop from '../components/VideoLoop.jsx'
 import { FotosExercicio } from '../components/MidiaExercicio.jsx'
 import VideoGuiado, { ehVideoGuiado } from '../components/VideoGuiado.jsx'
 import Impressao from './Impressao.jsx'
-import { paraLista } from '../components/ui/Campo.jsx'
 import AnalisePostural from '../painel/AnalisePostural.jsx'
 import { normalizarPostura } from '../lib/assistente.js'
 
@@ -200,6 +201,15 @@ function Conteudo({ dados, acesso }) {
   const treinos = (treino?.treinos || []).filter((t) => t.itens?.length)
   const postura = usePostura(dados.postura, acesso)
   const natal = useMemo(() => ehNatal(), [])
+  const [protocolo, setProtocolo] = useState(dados.protocolo || null)
+  const protoSit = useMemo(() => situacaoProtocolo(protocolo), [protocolo])
+  const marcarDiaAuto = async () => {
+    if (!protoSit || protoSit.hojeFeito || protoSit.terminou || !protoSit.comecou) return
+    try {
+      const r = await pacienteMarcarDia(acesso.token, acesso.chave, true)
+      if (r?.ok) setProtocolo((p) => ({ ...p, hoje: r.dia, dias: [...new Set([...(p.dias || []), r.dia])] }))
+    } catch { /* o botão do cartão continua disponível */ }
+  }
   const [sessaoSel, setSessaoSel] = useState(null)
   const [parteImpressao, setParteImpressao] = useState('completo')
   const [imprimir, setImprimir] = useState(0)
@@ -241,8 +251,10 @@ function Conteudo({ dados, acesso }) {
   const comDor = sessoes.filter((s) => s.dor_antes != null)
   const itens = (avaliacao?.itens || []).filter((i) => temValor(i))
   const secoes = SECOES.filter(
-    (s) => (s.id !== 'avaliacao' || itens.length) && (s.id !== 'evolucao' || comDor.length) && (s.id !== 'exercicios' || exercicios.length) && (s.id !== 'treino' || treinos.length) && (s.id !== 'postura' || postura)
+    (s) => (s.id !== 'avaliacao' || itens.length) && (s.id !== 'evolucao' || comDor.length) && (s.id !== 'exercicios' || exercicios.length) && (s.id !== 'treino' || treinos.length) && (s.id !== 'postura' || postura) && (s.id !== 'coluna' || sessoes.length)
   )
+
+  const numeroSecao = (id) => String(secoes.filter((x) => x.id !== 'indicar').findIndex((x) => x.id === id) + 1).padStart(2, '0')
 
   // Destaca no menu a seção que está na tela.
   useEffect(() => {
@@ -342,32 +354,26 @@ function Conteudo({ dados, acesso }) {
         {itens.length > 0 && (
           <section id="avaliacao" className="scroll-mt-20">
             <Revelar>
-              <CabecalhoSecao numero="01" titulo="Sua avaliação" sub={`O que conversamos no dia ${formatarData(avaliacao.data)}.`} />
+              <CabecalhoSecao numero={numeroSecao('avaliacao')} titulo="Sua avaliação" sub={`O que conversamos no dia ${formatarData(avaliacao.data)}.`} />
             </Revelar>
-            <div className="grid grid-cols-2 gap-2.5">
-              {itens.map((i, idx) => (
-                <Revelar key={i.chave} atraso={Math.min(idx, 6) * 60} className={['lista', 'sim_nao'].includes(i.tipo) ? '' : 'col-span-2'}>
-                  <ItemAvaliacao item={i} />
-                </Revelar>
-              ))}
-            </div>
+            <Revelar>
+              <AvaliacaoVisual itens={itens} data={formatarData(avaliacao.data)} />
+            </Revelar>
           </section>
         )}
 
-        {/* 02. Coluna */}
+        {/* 02. Coluna (só com sessões: quem faz só a avaliação postural não vê) */}
+        {sessoes.length > 0 && (
         <section id="coluna" className="scroll-mt-20">
           <Revelar>
             <CabecalhoSecao
-              numero="02"
+              numero={numeroSecao('coluna')}
               titulo="Onde trabalhamos"
               sub="Em amarelo, os segmentos tratados. Toque numa sessão para ver só aquele dia."
             />
           </Revelar>
           <Revelar>
-            <div className="rounded-[28px] bg-white p-5 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-              <MapaColuna selecionados={segmentos} animar className="mx-auto w-full max-w-[300px]" />
-              <div className="mt-3"><LegendaMapa /></div>
-            </div>
+            <ColunaVisual segmentos={segmentos} sessoes={sessoes} sessaoSel={sessaoSel} />
           </Revelar>
           {sessoes.length > 0 && (
             <div className="sem-barra -mx-5 mt-4 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
@@ -387,13 +393,14 @@ function Conteudo({ dados, acesso }) {
             </div>
           )}
         </section>
+        )}
 
         {/* 03. Postura */}
         {postura && (
           <section id="postura" className="scroll-mt-20">
             <Revelar>
               <CabecalhoSecao
-                numero="03"
+                numero={numeroSecao('postura')}
                 titulo="Sua postura"
                 sub={`Avaliação postural pelas fotos de ${formatarData(postura.data.slice(0, 10))}. Toque numa foto para ver maior.`}
               />
@@ -410,7 +417,7 @@ function Conteudo({ dados, acesso }) {
         {comDor.length > 0 && (
           <section id="evolucao" className="scroll-mt-20">
             <Revelar>
-              <CabecalhoSecao numero="04" titulo="Sua evolução" sub="Sua dor numa escala de 0 (sem dor) a 10 (pior dor possível)." />
+              <CabecalhoSecao numero={numeroSecao('evolucao')} titulo="Sua evolução" sub="Sua dor numa escala de 0 (sem dor) a 10 (pior dor possível)." />
             </Revelar>
             <Revelar>
               <Evolucao sessoes={comDor} checkins={dados.checkins} />
@@ -422,9 +429,14 @@ function Conteudo({ dados, acesso }) {
         {exercicios.length > 0 && (
           <section id="exercicios" className="scroll-mt-20">
             <Revelar>
-              <CabecalhoSecao numero="05" titulo="Exercícios do Dr. Pablo" sub="Seus exercícios de casa. Faça no seu ritmo. Se a dor aumentar durante um exercício, pare e avise o Dr. Pablo." />
+              <CabecalhoSecao numero={numeroSecao('exercicios')} titulo="Exercícios do Dr. Pablo" sub="Seus exercícios de casa. Faça no seu ritmo. Se a dor aumentar durante um exercício, pare e avise o Dr. Pablo." />
             </Revelar>
-            <Exercicios exercicios={exercicios} />
+            {protocolo && (
+              <Revelar className="mb-5">
+                <CartaoProtocolo protocolo={protocolo} exercicios={exercicios} acesso={acesso} nome={paciente.primeiro_nome} aoMudar={setProtocolo} />
+              </Revelar>
+            )}
+            <Exercicios exercicios={exercicios} aoTerminarTodos={marcarDiaAuto} />
             {dados.crise?.length > 0 && (
               <details className="group mt-4 rounded-[28px] bg-white p-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
@@ -444,7 +456,7 @@ function Conteudo({ dados, acesso }) {
         {treinos.length > 0 && (
           <section id="treino" className="scroll-mt-20">
             <Revelar>
-              <CabecalhoSecao numero="06" titulo="Exercícios para academia" sub="Sugestão de treino para a academia, dividida em A, B e C." />
+              <CabecalhoSecao numero={numeroSecao('treino')} titulo="Exercícios para academia" sub="Sugestão de treino para a academia, dividida em A, B e C." />
             </Revelar>
             <SugestaoTreino treinos={treinos} orientacoes={treino?.observacao} />
           </section>
@@ -528,54 +540,6 @@ function temValor(i) {
   return true
 }
 
-function ItemAvaliacao({ item }) {
-  const v = item.valor
-  let conteudo
-  if (item.tipo === 'escala') {
-    conteudo = (
-      <div>
-        <div className="flex items-baseline gap-1">
-          <span className="text-5xl font-extrabold tracking-tight" style={{ color: corDor(v) === '#F4C542' ? '#B98B0E' : corDor(v) }}>{v}</span>
-          <span className="text-sm font-semibold text-cinza-600">de 10</span>
-        </div>
-        <div className="relative mt-3 h-2.5 rounded-full" style={{ background: 'linear-gradient(90deg,#0E5C62,#F4C542 55%,#E58A3A)' }}>
-          <span className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-petroleo-escuro shadow" style={{ left: `${v * 10}%` }} />
-        </div>
-      </div>
-    )
-  } else if (item.tipo === 'multipla') {
-    conteudo = <Etiquetas lista={paraLista(v)} />
-  } else if (item.tipo === 'sim_nao_texto') {
-    const extras = [...paraLista(v.opcoes), ...(v.detalhe ? [v.detalhe] : [])]
-    conteudo = (
-      <div>
-        <div className="text-lg font-bold text-tinta">{v.resposta === 'sim' ? 'Sim' : 'Não'}</div>
-        {v.resposta === 'sim' && extras.length > 0 && <div className="mt-2"><Etiquetas lista={extras} /></div>}
-      </div>
-    )
-  } else if (item.tipo === 'sim_nao') {
-    conteudo = <div className="text-lg font-bold text-tinta">{v === 'sim' ? 'Sim' : 'Não'}</div>
-  } else {
-    conteudo = <div className="text-base font-bold leading-snug text-tinta">{String(v)}</div>
-  }
-  return (
-    <div className="h-full rounded-3xl bg-white p-4">
-      <div className="mb-1.5 text-[10px] font-extrabold uppercase leading-tight tracking-[0.12em] text-cinza-600">{item.rotulo}</div>
-      {conteudo}
-    </div>
-  )
-}
-
-function Etiquetas({ lista }) {
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {lista.map((t) => (
-        <span key={t} className="rounded-full bg-petroleo-claro px-3 py-1.5 text-sm font-semibold text-petroleo-escuro">{t}</span>
-      ))}
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------- evolução
 
 function Evolucao({ sessoes, checkins }) {
@@ -631,11 +595,12 @@ function BlocoDor({ rotulo, valor }) {
 
 // ---------------------------------------------------------------- exercícios
 
-function Exercicios({ exercicios }) {
+function Exercicios({ exercicios, aoTerminarTodos }) {
   const [feitos, setFeitos] = useState(lerFeitos)
   const alternar = (nome) => {
     const novo = feitos.includes(nome) ? feitos.filter((n) => n !== nome) : [...feitos, nome]
     setFeitos(novo)
+    if (exercicios.every((e) => novo.includes(e.nome))) aoTerminarTodos?.()
     try {
       localStorage.setItem(hojeChave(), JSON.stringify(novo))
     } catch {

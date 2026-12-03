@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { dadosRetornos, registrarContato } from '../lib/api.js'
 import { montarRetornos, mensagemRetorno } from '../lib/retornos.js'
+import { formatarDia, situacaoProtocolo } from '../lib/protocolo.js'
 import { linkWhatsapp } from '../lib/whatsapp.js'
 import { corDor } from '../components/GraficoEvolucao.jsx'
 import Botao from '../components/ui/Botao.jsx'
@@ -35,6 +36,17 @@ export default function Retornos() {
       .sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em))
       .map((c) => ({ ...c, paciente: nomes[c.paciente_id] }))
       .filter((c) => c.paciente)
+  }, [dados])
+
+  const protocolos = useMemo(() => {
+    if (!dados) return []
+    const porPac = {}
+    for (const d of dados.protocoloDias || []) (porPac[d.paciente_id] ||= []).push(d.dia)
+    return dados.pacientes
+      .filter((p) => p.protocolo_semanas && p.protocolo_inicio)
+      .map((p) => ({ p, s: situacaoProtocolo({ semanas: p.protocolo_semanas, dias_semana: p.protocolo_dias_semana, inicio: p.protocolo_inicio, dias: porPac[p.id] || [] }) }))
+      .filter(({ s: st }) => st && (!st.terminou || Date.now() - st.fim < 30 * 86400000))
+      .sort((a, b) => a.s.fim - b.s.fim)
   }, [dados])
 
   async function contatar(item, abrir) {
@@ -91,6 +103,11 @@ export default function Retornos() {
                           {item.paciente.nome}
                         </Link>
                         <p className="mt-0.5 text-sm text-cinza-600">{item.detalhe}</p>
+                        {item.protocolo && (
+                          <div className="mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-cinza-100">
+                            <div className="h-full rounded-full bg-petroleo" style={{ width: `${Math.min(100, (item.protocolo.feitos / item.protocolo.meta) * 100)}%` }} />
+                          </div>
+                        )}
                       </div>
                       {item.checkin && (
                         <span className="shrink-0 rounded-xl px-2.5 py-1 text-sm font-extrabold text-white" style={{ background: corDor(item.checkin.dor) }} title="Dor no check-in">
@@ -116,10 +133,38 @@ export default function Retornos() {
           <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center">
             <Icone nome="check" tamanho={28} className="mx-auto text-ok" />
             <p className="mt-2 font-bold text-petroleo-escuro">Ninguém para chamar agora</p>
-            <p className="mt-1 text-sm text-cinza-600">Os pacientes aparecem aqui quando a dor sobe no check-in, quando param os exercícios ou quando ficam sem retorno.</p>
+            <p className="mt-1 text-sm text-cinza-600">Os pacientes aparecem aqui quando a dor sobe no check-in, quando param os exercícios, quando o protocolo termina ou quando ficam sem retorno.</p>
           </div>
         )}
       </div>
+
+      {protocolos.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-bold text-petroleo-escuro">Protocolos de exercícios</h2>
+          <p className="mb-2 text-xs text-cinza-600">Quem está com protocolo ativo ou terminou há pouco, com os dias marcados como feitos no link.</p>
+          <ul className="divide-y divide-cinza-100 rounded-2xl border border-cinza-100 bg-white">
+            {protocolos.map(({ p, s: st }) => (
+              <li key={p.id} className="px-4 py-3 text-sm">
+                <div className="flex items-baseline justify-between gap-3">
+                  <Link to={`/painel/pacientes/${p.id}`} className="min-w-0 truncate font-semibold hover:text-petroleo">{p.nome}</Link>
+                  <span className="shrink-0 text-xs font-bold text-petroleo">{st.feitos}/{st.total} dias</span>
+                </div>
+                <div className="mt-1.5 flex gap-1">
+                  {st.semanas.map((w) => (
+                    <div key={w.numero} className="h-2 flex-1 overflow-hidden rounded-full bg-cinza-100" title={`Semana ${w.numero}: ${w.feitos} de ${w.meta}`}>
+                      <div className="h-full rounded-full bg-petroleo" style={{ width: `${Math.min(100, (w.feitos / w.meta) * 100)}%` }} />
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-1 text-[11px] text-cinza-600">
+                  {st.terminou ? `Terminou em ${formatarDia(st.fim)}` : `Semana ${st.semanaAtual} de ${st.semanas.length} · termina em ${formatarDia(st.fim)}`}
+                  {p.protocolo_reavaliacao_em && <span className="ml-1.5 font-bold text-alerta">· pediu reavaliação</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {respostasSemana.length > 0 && (
         <section className="mt-8">
