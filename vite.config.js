@@ -3,9 +3,22 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Identificador da versão publicada: vai dentro do app e num arquivo version.json fora do cache.
+// O app compara os dois e, se houver versão nova no servidor, limpa o cache e recarrega.
+const VERSAO = String(Date.now())
+const versaoJson = {
+  name: 'versao-json',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ versao: VERSAO }) })
+  }
+}
+
 export default defineConfig({
   build: { chunkSizeWarningLimit: 600 },
+  define: { __VERSAO__: JSON.stringify(VERSAO) },
   plugins: [
+    versaoJson,
     react(),
     tailwindcss(),
     VitePWA({
