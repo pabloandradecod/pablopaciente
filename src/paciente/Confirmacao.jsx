@@ -44,10 +44,50 @@ export function LinkInativo() {
 
 export function Tela({ children }) {
   return (
-    <div className="min-h-screen bg-papel px-5 py-8">
-      <div className="mx-auto max-w-sm">
-        <Logo altura={50} className="mx-auto" />
-        <div className="mt-10 rounded-[28px] bg-white p-7 shadow-[0_20px_60px_-30px_rgba(10,66,71,0.35)]">{children}</div>
+    <div className="relative min-h-screen overflow-hidden bg-[#041b1d] px-5 py-10 text-white">
+      <FundoMarca />
+      <div className="relative mx-auto max-w-sm">
+        <Logo claro altura={50} className="tela-entra mx-auto" />
+        <div className="tela-entra mt-10 rounded-[28px] bg-white p-7 text-tinta shadow-[0_30px_80px_-30px_rgba(0,0,0,0.7)]" style={{ animationDelay: '.08s' }}>
+          {children}
+        </div>
+        <p className="tela-entra mt-6 flex items-center justify-center gap-1.5 text-[12px] font-semibold text-white/50" style={{ animationDelay: '.16s' }}>
+          <Icone nome="cadeado" tamanho={14} /> Seu acompanhamento é privado e protegido
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// Fundo escuro da marca: degradê, grade de avaliação postural e linha de prumo.
+export function FundoMarca() {
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_85%_0%,#137882_0%,#0A4247_50%,#041b1d_100%)]" />
+      <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(#7FE7DC_1px,transparent_1px),linear-gradient(90deg,#7FE7DC_1px,transparent_1px)] [background-size:32px_32px]" />
+      <div className="absolute left-1/2 top-0 h-full border-l-2 border-dashed border-[#F4C542]/15" />
+      <div className="absolute -right-24 top-24 h-72 w-72 rounded-full bg-[#7FE7DC] opacity-[0.08] blur-3xl" />
+    </div>
+  )
+}
+
+// Tela de abertura enquanto os dados do paciente carregam.
+export function Abertura() {
+  return (
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#041b1d] px-6 text-white">
+      <FundoMarca />
+      <div className="relative flex flex-col items-center">
+        <div className="relative flex h-28 w-28 items-center justify-center">
+          <span className="abertura-anel absolute inset-0 rounded-full border-2 border-[#7FE7DC]/40" />
+          <span className="abertura-anel absolute inset-0 rounded-full border-2 border-[#7FE7DC]/40" style={{ animationDelay: '.8s' }} />
+          <span className="absolute inset-3 rounded-full bg-white/[0.06] backdrop-blur" />
+          <img src="/marca/simbolo.webp" alt="" className="relative h-14 w-auto brightness-0 invert" />
+        </div>
+        <Logo claro altura={40} className="mt-8" />
+        <p className="mt-6 text-sm font-semibold text-white/70">Abrindo seu acompanhamento…</p>
+        <div className="mt-3 h-1 w-40 overflow-hidden rounded-full bg-white/10">
+          <div className="abertura-barra h-full w-1/3 rounded-full bg-gradient-to-r from-[#7FE7DC] to-[#F4C542]" />
+        </div>
       </div>
     </div>
   )
@@ -93,9 +133,7 @@ export default function Confirmacao({ token, aoConfirmar }) {
   if (inativo) return <LinkInativo />
   if (!metodo) {
     return (
-      <Tela>
-        <p className="text-center text-sm text-cinza-600">Carregando...</p>
-      </Tela>
+      <Abertura />
     )
   }
 

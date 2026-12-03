@@ -35,7 +35,10 @@ const caminhos = {
   parar: <rect x="6.5" y="6.5" width="11" height="11" rx="2" />,
   colar: <><rect x="6" y="4.5" width="12" height="16" rx="2" /><path d="M9 4.5V3.5h6v1M9 11h6M9 15h4" /></>,
   externo: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" /></>,
-  estrela: <path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />
+  estrela: <path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />,
+  enviar: <><path d="M21 3 10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></>,
+  download: <><path d="M12 4v12M7 11l5 5 5-5" /><path d="M4 16v3.5h16V16" /></>,
+  compartilhar: <><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" /></>
 }
 
 export default function Icone({ nome, tamanho = 20, className = '', espessura = 1.75 }) {

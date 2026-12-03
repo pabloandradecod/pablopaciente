@@ -7,7 +7,7 @@ import { formatarData, formatarDataCurta } from '../lib/datas.js'
 import { TEXTOS } from '../lib/textos.js'
 import { WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import { gravarAcesso, limparChave, tokenDoLink } from './acesso.js'
-import Confirmacao, { Tela } from './Confirmacao.jsx'
+import Confirmacao, { Abertura, Tela } from './Confirmacao.jsx'
 import BotaoSOS from './BotaoSOS.jsx'
 import CartaoProtocolo from './Protocolo.jsx'
 import { AvaliacaoVisual, ColunaVisual } from './Visuais.jsx'
@@ -15,13 +15,13 @@ import { BoasFestas, CordaoLuzes, ehNatal, GorroNatal, Neve } from './Natal.jsx'
 import { CheckinCard, CheckinsAnteriores, PlanoCard, RotinaCrise } from './Retorno.jsx'
 import Logo, { Simbolo } from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
-import Carregando from '../components/ui/Carregando.jsx'
 import { nomeSegmento, TODOS_CODIGOS } from '../components/coluna/segmentos.js'
 import GraficoEvolucao from '../components/GraficoEvolucao.jsx'
 import VideoLoop from '../components/VideoLoop.jsx'
 import { FotosExercicio } from '../components/MidiaExercicio.jsx'
 import VideoGuiado, { ehVideoGuiado } from '../components/VideoGuiado.jsx'
 import Impressao from './Impressao.jsx'
+import CompartilharStory from './CardStory.jsx'
 import AnalisePostural from '../painel/AnalisePostural.jsx'
 import { normalizarPostura } from '../lib/assistente.js'
 
@@ -55,7 +55,7 @@ export default function PaginaPaciente() {
     }
   }, [acesso])
 
-  if (estado === 'carregando') return <Carregando texto="Abrindo seu acompanhamento..." />
+  if (estado === 'carregando') return <Abertura />
   if (estado === 'sem-link') {
     return (
       <Tela>
@@ -495,7 +495,7 @@ function Conteudo({ dados, acesso }) {
         {/* Fim do funil: indicar e avaliar */}
         <section id="indicar" className="scroll-mt-20 space-y-4">
           <Revelar>
-            <Indicacao nome={paciente.primeiro_nome} />
+            <Indicacao nome={paciente.primeiro_nome} protocolo={protocolo} />
           </Revelar>
           <Revelar>
             <AvaliacaoGoogle />
@@ -706,7 +706,8 @@ function Exercicios({ exercicios, aoTerminarTodos }) {
 
 // ---------------------------------------------------------------- indicação
 
-function Indicacao({ nome }) {
+function Indicacao({ nome, protocolo }) {
+  const [story, setStory] = useState(false)
   const telefone = '(35) 99873-2804'
   const mensagem =
     `Oi! Faço acompanhamento de quiropraxia com o Dr. Pablo Andrade, fisioterapeuta em Três Pontas. ` +
@@ -725,11 +726,20 @@ function Indicacao({ nome }) {
         href={`https://wa.me/?text=${encodeURIComponent(mensagem)}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-6 inline-flex h-14 items-center gap-2.5 rounded-2xl bg-destaque px-5 text-base font-bold text-petroleo-escuro"
+        className="mt-6 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-destaque px-5 text-base font-bold text-petroleo-escuro sm:inline-flex sm:w-auto"
       >
         <Icone nome="whatsapp" tamanho={22} />
         Indicar pelo WhatsApp
       </a>
+      <button
+        type="button"
+        onClick={() => setStory(true)}
+        className="mt-3 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-white/20 px-5 text-base font-bold text-white sm:inline-flex sm:w-auto"
+      >
+        <Icone nome="compartilhar" tamanho={20} />
+        Postar no story
+      </button>
+      {story && <CompartilharStory protocolo={protocolo} aoFechar={() => setStory(false)} />}
     </div>
   )
 }
