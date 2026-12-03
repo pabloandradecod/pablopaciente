@@ -92,7 +92,21 @@ button, a { -webkit-tap-highlight-color: transparent; }
 /* ---------- Impressão / PDF do resumo do paciente ---------- */
 .so-impressao { display: none; }
 @media print {
-  @page { size: A4; margin: 14mm 13mm; }
+  @page {
+    size: A4;
+    margin: 12mm 12mm 15mm;
+    @bottom-left { content: "Dr. Pablo Andrade  ·  Quiropraxia e Fisioterapia"; font: 600 7.5pt Montserrat, sans-serif; color: #8AA0A2; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 800 7.5pt Montserrat, sans-serif; color: #0E5C62; }
+  }
+  @page :first {
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+  .so-impressao { font-family: Montserrat, sans-serif; }
+  .pdf-capa { height: 268mm; break-after: page; }
+  .pdf-nova-pagina { break-before: page; margin-top: 0 !important; }
+  .pdf-bloco { break-inside: avoid; }
+  .pdf-cabeca { break-after: avoid; }
   html, body { background: #fff !important; }
   .nao-imprimir { display: none !important; }
   .so-impressao { display: block !important; }

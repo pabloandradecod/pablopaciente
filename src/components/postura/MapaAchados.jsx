@@ -156,3 +156,30 @@ export default function MapaAchados({ achados = [], estatico = false }) {
     </div>
   )
 }
+
+// Só a silhueta com as regiões acesas (sem legenda), para a capa do PDF.
+export function SilhuetaAchados({ achados = [], className = '' }) {
+  const mapa = porRegiao(achados)
+  const acende = (regiao, lado) => {
+    const r = mapa[regiao]
+    if (!r) return null
+    if (lado === 'c' || r.lados.has('ambos')) return r.max
+    return r.lados.has(lado) ? r.max : null
+  }
+  return (
+    <svg viewBox="40 6 120 380" className={className} aria-hidden="true">
+      <g fill="rgba(127,231,220,0.07)" stroke="rgba(127,231,220,0.45)" strokeWidth="1">{BASE}</g>
+      {Object.entries(FORMAS).map(([regiao, formas]) =>
+        formas.map(([lado, el], i) => {
+          const cor = COR[acende(regiao, lado)]
+          return (
+            <g key={`${regiao}-${i}`} fill={cor || 'rgba(127,231,220,0.07)'} fillOpacity={cor ? 0.75 : 1} stroke={cor || 'rgba(127,231,220,0.45)'} strokeWidth={cor ? 1.6 : 1}>
+              {el}
+            </g>
+          )
+        })
+      )}
+      <line x1="100" y1="10" x2="100" y2="380" stroke="#F4C542" strokeWidth="1" strokeDasharray="4 4" opacity="0.6" />
+    </svg>
+  )
+}
