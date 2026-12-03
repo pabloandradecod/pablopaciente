@@ -117,3 +117,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .pa-traco, .pa-surge, .pa-pop { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important; }
   .pa-pulso { display: none; }
 }
+
+/* Escaneamento da foto postural (link do paciente) */
+.pa-varrer { top: -32%; animation: pa-varrer 1.7s cubic-bezier(.45,0,.3,1) forwards; }
+@keyframes pa-varrer { to { top: 100%; } }
+@media (prefers-reduced-motion: reduce) { .pa-varrer { animation: none; display: none; } }

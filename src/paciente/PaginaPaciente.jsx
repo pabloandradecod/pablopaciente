@@ -163,7 +163,7 @@ const SECOES = [
 ]
 
 // Análise postural liberada pelo Dr. Pablo: os dados vêm com o resto; as fotos, por links temporários.
-function usePostura(bruto, acesso) {
+function usePostura(bruto, acesso, anteriorBruto) {
   const [urls, setUrls] = useState(null)
   useEffect(() => {
     if (!bruto?.postura) return
@@ -173,13 +173,20 @@ function usePostura(bruto, acesso) {
     const postura = normalizarPostura(bruto?.postura)
     if (!postura) return null
     const vistas = bruto.vistas || []
+    // As fotos chegam numa lista só: primeiro as da análise atual, depois as da anterior.
+    const ant = anteriorBruto?.postura ? anteriorBruto : null
     return {
       data: String(bruto.data || ''),
       postura,
       marcacoes: bruto.marcacoes || [],
-      fotos: vistas.map((v, i) => ({ vista: v, url: urls?.[i] || null }))
+      fotos: vistas.map((v, i) => ({ vista: v, url: urls?.[i] || null })),
+      anterior: ant && {
+        data: new Date(ant.data).toLocaleDateString('pt-BR'),
+        marcacoes: ant.marcacoes || [],
+        fotos: (ant.vistas || []).map((v, i) => ({ vista: v, url: urls?.[vistas.length + i] || null }))
+      }
     }
-  }, [bruto, urls])
+  }, [bruto, anteriorBruto, urls])
 }
 
 function CabecalhoSecao({ numero, titulo, sub }) {
@@ -200,7 +207,7 @@ function CabecalhoSecao({ numero, titulo, sub }) {
 function Conteudo({ dados, acesso }) {
   const { paciente, avaliacao, sessoes, exercicios, treino } = dados
   const treinos = (treino?.treinos || []).filter((t) => t.itens?.length)
-  const postura = usePostura(dados.postura, acesso)
+  const postura = usePostura(dados.postura, acesso, dados.postura_anterior)
   const natal = useMemo(() => ehNatal(), [])
   const [protocolo, setProtocolo] = useState(dados.protocolo || null)
   const protoSit = useMemo(() => situacaoProtocolo(protocolo), [protocolo])
@@ -404,7 +411,7 @@ function Conteudo({ dados, acesso }) {
             </Revelar>
             <Revelar>
               <div className="rounded-[28px] bg-white p-3 shadow-[0_1px_0_rgba(0,0,0,0.04)] sm:p-5">
-                <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} data={formatarData(postura.data.slice(0, 10))} exercicios={exercicios} paciente />
+                <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} data={formatarData(postura.data.slice(0, 10))} exercicios={exercicios} anterior={postura.anterior} paciente />
               </div>
             </Revelar>
           </section>

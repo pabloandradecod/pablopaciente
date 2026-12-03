@@ -3,6 +3,7 @@ import { urlsFotosPosturais } from '../lib/api.js'
 import Icone from '../components/ui/Icone.jsx'
 import FotoAnotada, { ListaMedidas } from '../components/postura/FotoAnotada.jsx'
 import MapaAchados from '../components/postura/MapaAchados.jsx'
+import AntesDepois from '../components/postura/AntesDepois.jsx'
 import { AchadosDetalhados, AlinhamentoAmpliado, CabecalhoRelatorio, Indicadores } from '../components/postura/RelatorioPostural.jsx'
 import { nomeVista } from '../lib/postura.js'
 import { simplificar } from '../lib/linguagem.js'
@@ -20,7 +21,7 @@ function useUrls(fotos) {
 
 // Fotos com a avaliação biomecânica desenhada (grade, prumo, pontos, ângulos) e as medidas.
 // Com `aoMudarMarcacao`, a foto ampliada deixa arrastar os pontos para corrigir.
-export function FotosPosturais({ fotos, marcacoes = [], aoMudarMarcacao, carrossel = false }) {
+export function FotosPosturais({ fotos, marcacoes = [], aoMudarMarcacao, carrossel = false, escanear = false }) {
   const src = useUrls(fotos)
   const [aberta, setAberta] = useState(null)
   if (!fotos.length) return null
@@ -32,7 +33,7 @@ export function FotosPosturais({ fotos, marcacoes = [], aoMudarMarcacao, carross
           <div key={i} className={`quebra-evitar overflow-hidden rounded-2xl border border-cinza-100 bg-white ${carrossel ? 'w-[62%] shrink-0 snap-start sm:w-[34%]' : ''}`}>
             <button type="button" onClick={() => setAberta(i)} className="block w-full text-left" aria-label={`Ampliar foto ${i + 1}`}>
               {src(f) ? (
-                marcacoes[i] ? <FotoAnotada src={src(f)} marcacao={marcacoes[i]} mostrarRotulos={false} /> : <img src={src(f)} alt={f.vista} className="w-full" />
+                marcacoes[i] ? <FotoAnotada src={src(f)} marcacao={marcacoes[i]} mostrarRotulos={false} escanear={escanear} /> : <img src={src(f)} alt={f.vista} className="w-full" />
               ) : (
                 <div className="aspect-[3/4] w-full animate-pulse bg-cinza-100" />
               )}
@@ -149,11 +150,12 @@ export default function AnalisePostural({ postura, fotos = [], marcacoes = [], a
   return (
     <div className="space-y-3">
       <CabecalhoRelatorio postura={postura} marcacoes={marcacoes} fotos={fotos} data={data} paciente={paciente} />
-      <FotosPosturais fotos={fotos} marcacoes={marcacoes} aoMudarMarcacao={aoMudarMarcacao} carrossel={paciente} />
+      <FotosPosturais fotos={fotos} marcacoes={marcacoes} aoMudarMarcacao={aoMudarMarcacao} carrossel={paciente} escanear={paciente} />
       {paciente && fotos.length > 1 && <p className="-mt-1 text-[11px] text-cinza-400">Deslize para ver as {fotos.length} fotos. Toque numa foto para ampliar.</p>}
       {temMarcacao && <LegendaTracado paciente={paciente} />}
       {paciente ? (
         <>
+          {anterior?.fotos?.length > 0 && <AntesDepois atual={{ fotos, marcacoes, data }} anterior={anterior} />}
           {resumo}
           <MapaAchados achados={postura.achados} />
           {tituloAchados}

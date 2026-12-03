@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { NOME_PONTO, linhaReferencia, medidas, nomeVista } from '../../lib/postura.js'
 
 const AMARELO = '#F4C542'
@@ -27,7 +27,7 @@ const NOME_LATERAL = { orelha: 'Orelha', ombro: 'Ombro', quadril: 'Quadril', joe
 // eixo do corpo, linhas entre os pontos coloridas pela diferença, arcos de ângulo, posição ideal (pontos vazados)
 // e etiquetas nas bordas. Com `aoMudar`, os pontos podem ser arrastados para corrigir.
 // `controles`: camadas liga/desliga e régua de comparação. `estatico`: sem animação nem escurecimento (PDF).
-export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = true, className = '', estatico = false, controles = false }) {
+export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = true, className = '', estatico = false, controles = false, escanear = false }) {
   const [tam, setTam] = useState(null) // tamanho natural da foto
   const [camadas, setCamadas] = useState({ grade: true, prumo: true, medidas: true, ideal: true })
   const [corte, setCorte] = useState(100)
@@ -35,6 +35,27 @@ export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = t
   const arrastando = useRef(null)
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const animar = !estatico && !semMovimento()
+  // Escaneamento: a foto espera aparecer na tela, passa a linha de luz e só então o traçado é desenhado.
+  const caixa = useRef(null)
+  const [fase, setFase] = useState(escanear && animar ? 'espera' : 'pronto')
+  useEffect(() => {
+    if (fase !== 'espera' || !tam || !caixa.current) return
+    const obs = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return
+        obs.disconnect()
+        setFase('scan')
+      },
+      { threshold: 0.55 }
+    )
+    obs.observe(caixa.current)
+    return () => obs.disconnect()
+  }, [fase, tam])
+  useEffect(() => {
+    if (fase !== 'scan') return
+    const t = setTimeout(() => setFase('pronto'), 1900)
+    return () => clearTimeout(t)
+  }, [fase])
 
   const W = tam?.w || 3
   const H = tam?.h || 4
@@ -212,16 +233,23 @@ export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = t
 
   return (
     <div className={className}>
-      <div className={`relative overflow-hidden ${estatico ? 'bg-white' : 'bg-[#061f22]'}`}>
+      <div ref={caixa} className={`relative overflow-hidden ${estatico ? 'bg-white' : 'bg-[#061f22]'}`}>
         <img
           src={src}
           alt={nomeVista(marcacao)}
           onLoad={(e) => setTam({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
           className="block w-full select-none"
-          style={estatico || !medivel ? undefined : { filter: 'saturate(.88) contrast(1.06) brightness(.94)' }}
+          style={
+            fase !== 'pronto'
+              ? { filter: `saturate(.5) brightness(${fase === 'scan' ? 0.72 : 0.6})`, transition: 'filter .5s' }
+              : estatico || !medivel
+                ? undefined
+                : { filter: 'saturate(.88) contrast(1.06) brightness(.94)', transition: 'filter .6s' }
+          }
           draggable={false}
         />
-        {tam && (
+        {fase !== 'pronto' && <Varredura ativa={fase === 'scan'} pontos={Object.keys(P).length} />}
+        {tam && fase === 'pronto' && (
           <svg
             ref={svg}
             viewBox={`0 0 ${W} ${H}`}
@@ -421,6 +449,42 @@ export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = t
           </label>
         </div>
       )}
+    </div>
+  )
+}
+
+// Linha de luz que percorre a foto antes do traçado aparecer (link do paciente).
+function Varredura({ ativa, pontos }) {
+  const [pct, setPct] = useState(0)
+  useEffect(() => {
+    if (!ativa) return
+    let r
+    const t0 = performance.now()
+    const passo = (t) => {
+      const p = Math.min(100, Math.round(((t - t0) / 1700) * 100))
+      setPct(p)
+      if (p < 100) r = requestAnimationFrame(passo)
+    }
+    r = requestAnimationFrame(passo)
+    return () => cancelAnimationFrame(r)
+  }, [ativa])
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'linear-gradient(rgba(127,231,220,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(127,231,220,.35) 1px, transparent 1px)', backgroundSize: '10% 7.5%' }} />
+      {ativa && (
+        <div className="pa-varrer absolute inset-x-0 h-[32%]" style={{ background: 'linear-gradient(180deg, rgba(127,231,220,0) 0%, rgba(127,231,220,.16) 70%, rgba(127,231,220,.5) 100%)' }}>
+          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C9FFF8]" style={{ boxShadow: '0 0 14px 3px #7FE7DC, 0 0 34px 8px rgba(127,231,220,.55)' }} />
+        </div>
+      )}
+      {[['left-2 top-2', 'border-l-2 border-t-2'], ['right-2 top-2', 'border-r-2 border-t-2'], ['left-2 bottom-2', 'border-l-2 border-b-2'], ['right-2 bottom-2', 'border-r-2 border-b-2']].map(([pos, b]) => (
+        <span key={pos} className={`absolute h-5 w-5 border-[#7FE7DC] ${pos} ${b}`} />
+      ))}
+      <div className="absolute inset-x-0 bottom-3 flex justify-center">
+        <span className="flex items-center gap-1.5 rounded-full bg-[#041e21]/80 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#7FE7DC] backdrop-blur">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#7FE7DC]" />
+          {ativa ? (pct < 100 ? `Analisando ${pct}%` : `${pontos} pontos`) : 'Postura'}
+        </span>
+      </div>
     </div>
   )
 }
