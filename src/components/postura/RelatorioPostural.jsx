@@ -1,0 +1,398 @@
+// Relatório postural completo: cabeçalho com os números, alinhamento ampliado (frente e perfil),
+// indicadores com faixas de cor, comparação com a avaliação anterior e achados detalhados por região.
+import { REGIOES_POSTURA } from '../../lib/assistente.js'
+import { linhaReferencia, medidas, nomeVista } from '../../lib/postura.js'
+import { corMedida, CORES_DIFERENCA } from './FotoAnotada.jsx'
+import { MiniCorpo } from './MapaAchados.jsx'
+import Icone from '../ui/Icone.jsx'
+
+const CIANO = '#7FE7DC'
+const AMARELO = '#F4C542'
+const COR_INT = { Leve: '#F4C542', Moderada: '#FF9F43', Acentuada: '#FF5A5F' }
+const NIVEL = { Leve: 1, Moderada: 2, Acentuada: 3 }
+const num = (v) => Math.abs(parseFloat(String(v ?? '').replace(',', '.')))
+const fmt = (n, casas = 1) => n.toFixed(casas).replace('.', ',')
+const AMPLIA = 4
+
+// ---------------------------------------------------------------- cabeçalho
+
+export function CabecalhoRelatorio({ postura, marcacoes = [], fotos = [], data, paciente = false }) {
+  const medidas_ = marcacoes.reduce((n, m) => n + (m ? medidas(m).length : 0), 0)
+  const pontos = marcacoes.reduce((n, m) => n + Object.keys(m?.pontos || {}).length, 0)
+  const achados = postura?.achados || []
+  const por = Object.fromEntries(Object.keys(COR_INT).map((k) => [k, achados.filter((a) => a.intensidade === k).length]))
+  const itens = [
+    ['Fotos', fotos.length],
+    ['Pontos', pontos],
+    ['Medidas', medidas_],
+    ['Achados', achados.length]
+  ]
+  return (
+    <div className="quebra-evitar relative overflow-hidden rounded-3xl bg-[#04191b] p-4 text-white shadow-xl">
+      {/* grade de fundo */}
+      <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.18]" aria-hidden="true">
+        <defs>
+          <pattern id="rp-grade" width="22" height="22" patternUnits="userSpaceOnUse">
+            <path d="M22 0H0V22" fill="none" stroke={CIANO} strokeWidth="0.6" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#rp-grade)" />
+      </svg>
+      <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#0E5C62] opacity-60 blur-3xl" />
+      <div className="relative">
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-[#7FE7DC]">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#7FE7DC] opacity-60 motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#7FE7DC]" />
+            </span>
+            Relatório postural
+          </span>
+          {data && <span className="text-[11px] font-bold text-white/50">{data}</span>}
+        </div>
+        <p className="mt-2 text-[22px] font-extrabold leading-tight">{paciente ? 'Sua postura, medida ponto a ponto' : 'Avaliação biomecânica por fotos'}</p>
+        <div className="mt-4 grid grid-cols-4 gap-1.5">
+          {itens.map(([rotulo, valor]) => (
+            <div key={rotulo} className="rounded-2xl border border-white/10 bg-white/[0.04] px-1.5 py-2.5 text-center">
+              <div className="text-[22px] font-extrabold leading-none text-white tabular-nums">{valor}</div>
+              <div className="mt-1 text-[9.5px] font-bold uppercase leading-tight tracking-wide text-white/50">{rotulo}</div>
+            </div>
+          ))}
+        </div>
+        {achados.length > 0 && (
+          <div className="mt-3">
+            <div className="flex h-2 overflow-hidden rounded-full bg-white/10">
+              {Object.entries(por).map(([k, n]) => n > 0 && <div key={k} style={{ width: `${(n / achados.length) * 100}%`, background: COR_INT[k] }} />)}
+            </div>
+            <div className="mt-1.5 flex gap-3 text-[10.5px] font-bold text-white/60">
+              {Object.entries(por).map(([k, n]) => (
+                <span key={k} className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full" style={{ background: COR_INT[k] }} />{k} {n}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- alinhamento ampliado
+
+// Pontos da foto em unidades da altura do corpo, com x relativo à linha de referência.
+function pontosNormalizados(m) {
+  const prop = m?.proporcao || 0.75
+  const P = m?.pontos || {}
+  const ref = linhaReferencia(m, { largura: prop, altura: 1 })
+  if (!ref) return null
+  const topo = P.topo_cabeca ? P.topo_cabeca.y / 1000 : null
+  const base = ref.base ?? null
+  if (topo == null || base == null || base - topo < 0.2) return null
+  const h = base - topo
+  const out = {}
+  for (const [id, p] of Object.entries(P)) out[id] = { x: ((p.x / 1000) * prop - ref.x) / h, y: (p.y / 1000 - topo) / h }
+  return out
+}
+
+function PainelEsquema({ titulo, sub, children }) {
+  return (
+    <div className="min-w-0 rounded-2xl border border-white/10 bg-[#06272a] p-2">
+      <div className="px-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#7FE7DC]">{titulo}</div>
+      <svg viewBox="0 0 200 300" className="mt-1 w-full" role="img" aria-label={`${titulo}: ${sub}`}>
+        <defs>
+          <filter id="esq-brilho" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2" result="b" />
+            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+        </defs>
+        {/* grade */}
+        <g stroke={CIANO} strokeWidth="0.4" opacity="0.14">
+          {Array.from({ length: 11 }, (_, i) => <line key={`v${i}`} x1={i * 20} x2={i * 20} y1="0" y2="300" />)}
+          {Array.from({ length: 16 }, (_, i) => <line key={`h${i}`} y1={i * 20} y2={i * 20} x1="0" x2="200" />)}
+        </g>
+        <line x1="100" x2="100" y1="8" y2="292" stroke={AMARELO} strokeWidth="1.2" strokeDasharray="5 3.5" opacity="0.9" />
+        {children}
+      </svg>
+      <div className="px-1 text-[10px] font-semibold leading-tight text-white/45">{sub}</div>
+    </div>
+  )
+}
+
+const E = 255 // escala: altura do corpo em unidades do desenho
+const Y0 = 22
+const tx = (x) => 100 + x * E
+const ty = (y) => Y0 + y * E
+
+function EsquemaFrontal({ m }) {
+  const p = pontosNormalizados(m)
+  if (!p) return null
+  const meds = medidas(m)
+  const cor = (chave) => corMedida(meds.find((x) => x.chave === chave))
+  // pares ampliados: o ponto médio afasta da linha 4× e o desnível cresce 4×
+  const par = (a, b) => {
+    if (!p[a] || !p[b]) return null
+    const mx = (p[a].x + p[b].x) / 2, my = (p[a].y + p[b].y) / 2
+    const dx = (p[b].x - p[a].x) / 2, dy = (p[b].y - p[a].y) / 2
+    // ampliado, mas sem passar de 20° (diferenças grandes já aparecem bem sem exagero)
+    const lim = Math.abs(dx) * Math.tan((20 * Math.PI) / 180)
+    const dyA = Math.max(-lim, Math.min(lim, dy * AMPLIA))
+    return { a: { x: mx * AMPLIA - dx, y: my - dyA }, b: { x: mx * AMPLIA + dx, y: my + dyA }, ideal: { a: { x: -Math.abs(dx), y: my }, b: { x: Math.abs(dx), y: my } }, meio: { x: mx * AMPLIA, y: my } }
+  }
+  const om = par('ombro_d', 'ombro_e'), qu = par('quadril_d', 'quadril_e'), jo = par('joelho_d', 'joelho_e'), to = par('tornozelo_d', 'tornozelo_e')
+  const cab = p.cabeca && { x: p.cabeca.x * AMPLIA, y: p.cabeca.y }
+  const L = (a, b, c, w = 2.4, extra = {}) => a && b && <line x1={tx(a.x)} y1={ty(a.y)} x2={tx(b.x)} y2={ty(b.y)} stroke={c} strokeWidth={w} strokeLinecap="round" {...extra} />
+  const fantasma = [om, qu, jo, to].filter(Boolean)
+  const esq = (q) => (q.a.x < q.b.x ? q.a : q.b), dir = (q) => (q.a.x < q.b.x ? q.b : q.a)
+  return (
+    <PainelEsquema titulo="Frente" sub={`${nomeVista(m) === 'Foto' ? 'Vista frontal' : nomeVista(m)} · ampliado ${AMPLIA}×`}>
+      {/* ideal */}
+      <g stroke="#fff" strokeWidth="1" strokeDasharray="2.5 2.5" opacity="0.45" fill="none">
+        {fantasma.map((q, i) => <line key={i} x1={tx(q.ideal.a.x)} x2={tx(q.ideal.b.x)} y1={ty(q.ideal.a.y)} y2={ty(q.ideal.b.y)} />)}
+        {cab && <circle cx={tx(0)} cy={ty(cab.y)} r="13" />}
+      </g>
+      {/* corpo ampliado */}
+      <g filter="url(#esq-brilho)">
+        {om && qu && L(esq(om), esq(qu), CIANO, 1.6, { opacity: 0.7 })}
+        {om && qu && L(dir(om), dir(qu), CIANO, 1.6, { opacity: 0.7 })}
+        {qu && jo && L(esq(qu), esq(jo), CIANO, 1.6, { opacity: 0.7 })}
+        {qu && jo && L(dir(qu), dir(jo), CIANO, 1.6, { opacity: 0.7 })}
+        {jo && to && L(esq(jo), esq(to), CIANO, 1.6, { opacity: 0.7 })}
+        {jo && to && L(dir(jo), dir(to), CIANO, 1.6, { opacity: 0.7 })}
+        {cab && om && L(cab, om.meio, CIANO, 1.6, { opacity: 0.7 })}
+        {om && L(om.a, om.b, cor('ombro_d'), 3)}
+        {qu && L(qu.a, qu.b, cor('quadril_d'), 3)}
+        {jo && L(jo.a, jo.b, cor('joelho_d'), 3)}
+        {to && L(to.a, to.b, CIANO, 2.2)}
+        {cab && <circle cx={tx(cab.x)} cy={ty(cab.y)} r="13" fill="rgba(127,231,220,0.12)" stroke={cor('Cabeça')} strokeWidth="2.2" />}
+      </g>
+      {[om, qu, jo, to].filter(Boolean).flatMap((q, i) => [q.a, q.b].map((pt, k) => <circle key={`${i}-${k}`} cx={tx(pt.x)} cy={ty(pt.y)} r="3.2" fill={AMARELO} stroke="#04191b" strokeWidth="1.2" />))}
+    </PainelEsquema>
+  )
+}
+
+function EsquemaLateral({ m }) {
+  const p = pontosNormalizados(m)
+  if (!p) return null
+  const meds = medidas(m)
+  const frente = m.frente === 'esquerda' ? -1 : 1 // desenha sempre olhando para a direita
+  const cadeia = ['orelha', 'ombro', 'quadril', 'joelho', 'tornozelo'].filter((id) => p[id]).map((id) => ({ id, x: p[id].x * frente * AMPLIA, y: p[id].y }))
+  if (cadeia.length < 3) return null
+  const cor = (id) => corMedida(meds.find((x) => x.chave === id))
+  const orelha = cadeia.find((c) => c.id === 'orelha')
+  return (
+    <PainelEsquema titulo="Perfil" sub={`${nomeVista(m) === 'Foto' ? 'Vista lateral' : nomeVista(m)} · ampliado ${AMPLIA}×`}>
+      <g fill="none" stroke="#fff" strokeDasharray="2.5 2.5" opacity="0.45">
+        {orelha && <circle cx={tx(0)} cy={ty(orelha.y) - 8} r="11" />}
+        {cadeia.map((c) => <circle key={c.id} cx={tx(0)} cy={ty(c.y)} r="4" />)}
+      </g>
+      <g filter="url(#esq-brilho)">
+        <polyline points={cadeia.map((c) => `${tx(c.x)},${ty(c.y)}`).join(' ')} fill="none" stroke={CIANO} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        {orelha && <circle cx={tx(orelha.x)} cy={ty(orelha.y) - 8} r="11" fill="rgba(127,231,220,0.12)" stroke={cor('orelha')} strokeWidth="2.2" />}
+        {cadeia.filter((c) => c.id !== 'tornozelo').map((c) => {
+          const dx = tx(c.x) - tx(0)
+          if (Math.abs(dx) < 3) return null
+          const s = Math.sign(dx)
+          return (
+            <g key={c.id} stroke={cor(c.id)} strokeWidth="1.8" fill="none" strokeLinecap="round">
+              <line x1={tx(0)} y1={ty(c.y)} x2={tx(c.x) - s * 4} y2={ty(c.y)} />
+              <path d={`M${tx(c.x) - s * 8},${ty(c.y) - 3.5} L${tx(c.x) - s * 4},${ty(c.y)} L${tx(c.x) - s * 8},${ty(c.y) + 3.5}`} />
+            </g>
+          )
+        })}
+      </g>
+      {cadeia.map((c) => <circle key={c.id} cx={tx(c.x)} cy={ty(c.y)} r="3.4" fill={AMARELO} stroke="#04191b" strokeWidth="1.2" />)}
+      <text x="192" y="296" textAnchor="end" fontSize="8" fontWeight="800" fill="rgba(255,255,255,0.45)">FRENTE →</text>
+    </PainelEsquema>
+  )
+}
+
+export function AlinhamentoAmpliado({ marcacoes = [], paciente = false }) {
+  const fr = marcacoes.find((m) => m?.tipo === 'frontal' && pontosNormalizados(m))
+  const la = marcacoes.find((m) => m?.tipo === 'lateral' && pontosNormalizados(m))
+  if (!fr && !la) return null
+  return (
+    <div className="quebra-evitar rounded-3xl bg-[#04191b] p-3 text-white">
+      <div className="flex items-baseline justify-between gap-2 px-1">
+        <h3 className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#7FE7DC]">{paciente ? 'Seu alinhamento' : 'Alinhamento'}</h3>
+        <span className="text-[10px] font-bold text-white/45">pontilhado = ideal</span>
+      </div>
+      <p className="mt-1 px-1 text-[11.5px] leading-snug text-white/60">
+        As diferenças medidas nas fotos foram aumentadas {AMPLIA} vezes para ficarem fáceis de ver. As proporções reais estão nas medidas abaixo.
+      </p>
+      <div className={`mt-2 grid gap-2 ${fr && la ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {fr && <EsquemaFrontal m={fr} />}
+        {la && <EsquemaLateral m={la} />}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- indicadores
+
+const ESCALA = { grau: { max: 8, lim: [1, 2.5, 5] }, pct: { max: 6, lim: [1, 2.5, 4] }, angLat: { max: 28, lim: [4, 8, 14] } }
+const escalaDe = (m) => (String(m.valor).endsWith('%') ? ESCALA.pct : String(m.chave).includes('-') ? ESCALA.angLat : ESCALA.grau)
+
+function juntarMedidas(marcacoes) {
+  const grupos = { frontal: new Map(), lateral: new Map() }
+  for (const m of marcacoes) {
+    if (!m || !grupos[m.tipo]) continue
+    for (const x of medidas(m)) {
+      const g = grupos[m.tipo]
+      if (!g.has(x.chave)) g.set(x.chave, { ...x, valores: [] })
+      g.get(x.chave).valores.push({ v: num(x.valor), detalhe: x.detalhe, unidade: String(x.valor).replace(/[\d.,\s]/g, '') })
+    }
+  }
+  for (const g of Object.values(grupos)) for (const x of g.values()) {
+    x.media = x.valores.reduce((s, v) => s + v.v, 0) / x.valores.length
+    x.unidade = x.valores[0].unidade
+  }
+  return grupos
+}
+
+function Medidor({ item, anterior }) {
+  const esc = escalaDe(item)
+  const pos = (v) => `${Math.min(100, (v / esc.max) * 100)}%`
+  const cor = corMedida({ ...item, valor: `${fmt(item.media)}${item.unidade}` })
+  const zonas = [0, ...esc.lim, esc.max]
+  const delta = anterior != null ? item.media - anterior : null
+  return (
+    <div className="py-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="min-w-0 text-[12.5px] font-bold leading-tight text-white">{item.rotulo}</span>
+        <span className="shrink-0 text-[15px] font-extrabold tabular-nums" style={{ color: cor }}>{fmt(item.media)}{item.unidade}</span>
+      </div>
+      <div className="relative mt-1.5 h-2.5">
+        <div className="absolute inset-0 flex overflow-hidden rounded-full">
+          {zonas.slice(0, -1).map((z, i) => (
+            <div key={i} style={{ width: `${((zonas[i + 1] - z) / esc.max) * 100}%`, background: CORES_DIFERENCA[i], opacity: 0.32 }} />
+          ))}
+        </div>
+        {item.valores.length > 1 && item.valores.map((v, i) => <span key={i} className="absolute top-1/2 h-2 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded bg-white/60" style={{ left: pos(v.v) }} />)}
+        {anterior != null && <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-white/70" style={{ left: pos(anterior) }} title="Avaliação anterior" />}
+        <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#04191b]" style={{ left: pos(item.media), background: cor, boxShadow: `0 0 12px ${cor}` }} />
+      </div>
+      <div className="mt-1 flex items-baseline justify-between gap-2 text-[10.5px] leading-tight">
+        <span className="text-white/55">{item.valores[0].detalhe}{item.valores.length > 1 ? ` · média de ${item.valores.length} fotos` : ''}</span>
+        {delta != null && Math.abs(delta) >= 0.05 && (
+          <span className={`shrink-0 font-extrabold ${delta < 0 ? 'text-[#3DDC97]' : 'text-[#FF9F43]'}`}>
+            {delta < 0 ? '▼' : '▲'} {fmt(Math.abs(delta))}{item.unidade} {delta < 0 ? 'menor' : 'maior'}
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function Indicadores({ marcacoes = [], anterior = null }) {
+  const atual = juntarMedidas(marcacoes)
+  const antes = anterior ? juntarMedidas(anterior.marcacoes || []) : null
+  const blocos = [['frontal', 'Vista de frente ou de costas'], ['lateral', 'Vista de perfil']].filter(([k]) => atual[k].size)
+  if (!blocos.length) return null
+  return (
+    <div className="quebra-evitar rounded-3xl bg-[#04191b] p-4 text-white">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#7FE7DC]">Indicadores</h3>
+        <span className="flex items-center gap-1 text-[10px] font-bold text-white/45">
+          {CORES_DIFERENCA.map((c) => <span key={c} className="h-1.5 w-3 rounded-full" style={{ background: c }} />)} menor → maior
+        </span>
+      </div>
+      {anterior && (
+        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-white/60">
+          <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-dashed border-white/70" /> avaliação anterior ({anterior.data})
+        </p>
+      )}
+      {blocos.map(([k, titulo]) => (
+        <div key={k} className="mt-3">
+          <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/40">{titulo}</div>
+          <div className="divide-y divide-white/[0.07]">
+            {[...atual[k].values()].map((it) => <Medidor key={it.chave} item={it} anterior={antes?.[k].get(it.chave)?.media ?? null} />)}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- achados detalhados
+
+const MEDIDAS_DA_REGIAO = {
+  'Cabeça e pescoço': ['Cabeça', 'orelha', 'orelha-ombro'],
+  'Ombros e escápulas': ['ombro_d', 'ombro'],
+  'Coluna torácica': ['ombro-quadril'],
+  'Coluna lombar': ['quadril'],
+  Pelve: ['quadril_d'],
+  Quadril: ['quadril'],
+  Joelhos: ['joelho_d', 'joelho'],
+  'Pés e tornozelos': [],
+  'Tronco (alinhamento geral)': ['Tronco', 'ombro-quadril']
+}
+
+export function AchadosDetalhados({ achados = [], marcacoes = [], aoRemover }) {
+  if (!achados.length) return null
+  const todas = marcacoes.filter(Boolean).flatMap((m) => medidas(m))
+  const ordem = (r) => { const i = REGIOES_POSTURA.indexOf(r); return i < 0 ? 99 : i }
+  const lista = achados.map((a, i) => ({ a, i })).sort((x, y) => ordem(x.a.regiao) - ordem(y.a.regiao) || NIVEL[y.a.intensidade] - NIVEL[x.a.intensidade])
+  return (
+    <ul className="space-y-2.5">
+      {lista.map(({ a, i }) => {
+        const cor = COR_INT[a.intensidade] || COR_INT.Leve
+        const vistas = new Set()
+        const meds = todas.filter((m) => (MEDIDAS_DA_REGIAO[a.regiao] || []).includes(m.chave) && !vistas.has(m.chave) && vistas.add(m.chave))
+        return (
+          <li key={i} className="quebra-evitar relative overflow-hidden rounded-3xl border border-cinza-100 bg-white">
+            <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: cor }} />
+            <div className="flex gap-3 p-3 pl-4">
+              <div className="w-14 shrink-0 self-start rounded-2xl bg-[#04191b] p-1.5">
+                <MiniCorpo regiao={a.regiao} lado={a.lado} cor={cor} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-petroleo/70">
+                      {a.regiao}{a.lado && <span className="font-semibold normal-case tracking-normal text-cinza-600"> · {a.lado}</span>}
+                    </div>
+                    <p className="mt-0.5 text-[15px] font-bold leading-snug text-tinta">{a.achado}</p>
+                  </div>
+                  {aoRemover && (
+                    <button type="button" onClick={() => aoRemover(i)} aria-label="Remover achado" className="nao-imprimir -mr-1 -mt-1 shrink-0 rounded p-1 text-cinza-400 hover:bg-cinza-100">
+                      <Icone nome="x" tamanho={14} />
+                    </button>
+                  )}
+                </div>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <div className="flex gap-0.5" aria-label={`Intensidade ${a.intensidade}`}>
+                    {[1, 2, 3].map((n) => <span key={n} className="h-1.5 w-5 rounded-full" style={{ background: n <= (NIVEL[a.intensidade] || 1) ? cor : '#ECEEEE' }} />)}
+                  </div>
+                  <span className="text-[11px] font-extrabold" style={{ color: a.intensidade === 'Leve' ? '#B98E0B' : cor }}>{a.intensidade}</span>
+                  {a.vista && <span className="truncate text-[11px] text-cinza-400">· {a.vista}</span>}
+                </div>
+                {meds.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {meds.map((m) => (
+                      <span key={m.chave} className="flex items-center gap-1 rounded-full bg-cinza-50 px-2 py-0.5 text-[11px] font-semibold text-tinta">
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: corMedida(m) }} />
+                        {m.rotulo.replace(/ × .*/, '')} <strong>{m.valor}</strong>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {a.relevancia && <p className="mt-2 text-xs leading-relaxed text-cinza-600">{a.relevancia}</p>}
+                {a.exercicios?.length > 0 && (
+                  <div className="mt-2 border-t border-cinza-100 pt-2">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-cinza-400">Trabalhado com</div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {a.exercicios.map((e) => (
+                        <span key={e} className="flex items-center gap-1 rounded-full bg-petroleo-claro px-2 py-0.5 text-[11px] font-bold text-petroleo">
+                          <Icone nome="haltere" tamanho={11} /> {e}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

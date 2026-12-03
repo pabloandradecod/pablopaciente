@@ -3,13 +3,8 @@ import { urlsFotosPosturais } from '../lib/api.js'
 import Icone from '../components/ui/Icone.jsx'
 import FotoAnotada, { ListaMedidas } from '../components/postura/FotoAnotada.jsx'
 import MapaAchados from '../components/postura/MapaAchados.jsx'
+import { AchadosDetalhados, AlinhamentoAmpliado, CabecalhoRelatorio, Indicadores } from '../components/postura/RelatorioPostural.jsx'
 import { nomeVista } from '../lib/postura.js'
-
-const COR_INTENSIDADE = {
-  Leve: 'bg-petroleo-claro text-petroleo',
-  Moderada: 'bg-destaque-claro text-petroleo-escuro',
-  Acentuada: 'bg-alerta-claro text-alerta'
-}
 
 // Endereço de cada foto: prévia local, link já pronto (link do paciente) ou link temporário do painel.
 function useUrls(fotos) {
@@ -117,56 +112,44 @@ export function LegendaTracado({ paciente = false, impressao = false }) {
   )
 }
 
-// Análise postural: fotos marcadas, resumo, achados por região e limitações.
+// Análise postural completa: cabeçalho com os números, fotos marcadas, alinhamento ampliado,
+// indicadores com faixas de cor, mapa do corpo, resumo e achados detalhados por região.
 // `aoRemover(i)` (opcional) deixa o Dr. Pablo tirar um achado antes de salvar.
-// `paciente`: versão do link (sem botões de edição).
-export default function AnalisePostural({ postura, fotos = [], marcacoes = [], aoRemover, aoMudarMarcacao, paciente = false }) {
+// `paciente`: versão do link (sem botões de edição). `anterior`: { data, marcacoes } da avaliação postural anterior.
+export default function AnalisePostural({ postura, fotos = [], marcacoes = [], aoRemover, aoMudarMarcacao, paciente = false, data, anterior = null }) {
   if (!postura) return null
+  const temMarcacao = marcacoes.some(Boolean)
   return (
     <div className="space-y-3">
+      <CabecalhoRelatorio postura={postura} marcacoes={marcacoes} fotos={fotos} data={data} paciente={paciente} />
       <FotosPosturais fotos={fotos} marcacoes={marcacoes} aoMudarMarcacao={aoMudarMarcacao} carrossel={paciente} />
-      {paciente && fotos.length > 1 && <p className="-mt-1 text-[11px] text-cinza-400">Deslize para o lado para ver as {fotos.length} fotos.</p>}
-      {marcacoes.some(Boolean) && <LegendaTracado paciente={paciente} />}
+      {paciente && fotos.length > 1 && <p className="-mt-1 text-[11px] text-cinza-400">Deslize para o lado para ver as {fotos.length} fotos. Toque numa foto para ampliar.</p>}
+      {temMarcacao && <LegendaTracado paciente={paciente} />}
+      {temMarcacao && <AlinhamentoAmpliado marcacoes={marcacoes} paciente={paciente} />}
+      {temMarcacao && <Indicadores marcacoes={marcacoes} anterior={anterior} />}
       <MapaAchados achados={postura.achados} />
-      {postura.resumo && <p className="text-sm leading-relaxed">{postura.resumo}</p>}
+      {postura.resumo && (
+        <div className="quebra-evitar rounded-3xl border border-petroleo/15 bg-petroleo-claro/60 p-4">
+          <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-petroleo">{paciente ? 'Em poucas palavras' : 'Resumo'}</div>
+          <p className="mt-1.5 text-sm leading-relaxed text-tinta">{postura.resumo}</p>
+        </div>
+      )}
       {postura.achados.length === 0 && <p className="text-sm text-cinza-600">Nenhum achado postural registrado.</p>}
-      <ul className="space-y-2">
-        {postura.achados.map((a, i) => (
-          <li key={i} className="quebra-evitar rounded-2xl border border-cinza-100 bg-white p-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-petroleo/70">
-                  {a.regiao}
-                  {a.lado && <span className="font-semibold normal-case tracking-normal text-cinza-600"> · {a.lado}</span>}
-                </div>
-                <p className="mt-0.5 text-sm font-semibold leading-snug text-tinta">{a.achado}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${COR_INTENSIDADE[a.intensidade] || COR_INTENSIDADE.Leve}`}>{a.intensidade}</span>
-                {aoRemover && (
-                  <button type="button" onClick={() => aoRemover(i)} aria-label="Remover achado" className="nao-imprimir rounded p-1 text-cinza-400 hover:bg-cinza-100">
-                    <Icone nome="x" tamanho={14} />
-                  </button>
-                )}
-              </div>
-            </div>
-            {a.relevancia && <p className="mt-1 text-xs leading-relaxed text-cinza-600">{a.relevancia}</p>}
-            <div className="mt-1.5 flex flex-wrap items-center gap-1">
-              {a.vista && <span className="text-[11px] text-cinza-400">{a.vista}</span>}
-              {a.exercicios.map((e) => (
-                <span key={e} className="flex items-center gap-1 rounded-full bg-cinza-50 px-2 py-0.5 text-[11px] font-semibold text-petroleo">
-                  <Icone nome="haltere" tamanho={11} /> {e}
-                </span>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>
+      {postura.achados.length > 0 && (
+        <div className="flex items-baseline justify-between px-1 pt-1">
+          <h3 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-petroleo">Achados, da cabeça aos pés</h3>
+          <span className="text-[11px] font-bold text-cinza-400">{postura.achados.length}</span>
+        </div>
+      )}
+      <AchadosDetalhados achados={postura.achados} marcacoes={marcacoes} aoRemover={aoRemover} />
       {postura.limitacoes && (
         <p className="rounded-xl bg-cinza-50 p-2.5 text-xs leading-relaxed text-cinza-600">
           <strong>Limitações das fotos:</strong> {postura.limitacoes}
         </p>
       )}
+      <p className="px-1 text-[10.5px] leading-relaxed text-cinza-400">
+        Medidas estimadas a partir de pontos marcados nas fotos: são observações para acompanhar a evolução, não um diagnóstico.
+      </p>
     </div>
   )
 }

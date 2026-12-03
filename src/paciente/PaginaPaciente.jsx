@@ -7,6 +7,7 @@ import { WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import { gravarAcesso, limparChave, tokenDoLink } from './acesso.js'
 import Confirmacao, { Tela } from './Confirmacao.jsx'
 import BotaoSOS from './BotaoSOS.jsx'
+import { BoasFestas, CordaoLuzes, ehNatal, GorroNatal, Neve } from './Natal.jsx'
 import { CheckinCard, CheckinsAnteriores, PlanoCard, RotinaCrise } from './Retorno.jsx'
 import Logo, { Simbolo } from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
@@ -198,6 +199,7 @@ function Conteudo({ dados, acesso }) {
   const { paciente, avaliacao, sessoes, exercicios, treino } = dados
   const treinos = (treino?.treinos || []).filter((t) => t.itens?.length)
   const postura = usePostura(dados.postura, acesso)
+  const natal = useMemo(() => ehNatal(), [])
   const [sessaoSel, setSessaoSel] = useState(null)
   const [parteImpressao, setParteImpressao] = useState('completo')
   const [imprimir, setImprimir] = useState(0)
@@ -258,20 +260,31 @@ function Conteudo({ dados, acesso }) {
 
   return (
     <>
-    <div className="nao-imprimir min-h-screen bg-papel pb-36">
+    <div className="nao-imprimir min-h-screen bg-papel pb-12">
       {/* Cabeçalho com a logo */}
-      <header className="bg-white px-5 pb-10 pt-7">
-        <div className="mx-auto max-w-2xl">
+      <header className={`relative overflow-hidden bg-white px-5 pb-10 ${natal ? 'pt-11' : 'pt-7'}`}>
+        {natal && <><CordaoLuzes /><Neve /></>}
+        <div className="relative mx-auto max-w-2xl">
           <Logo altura={46} className="sm:h-14" />
-          <Revelar className="mt-10">
+          <BotaoSOS token={acesso.token} chave={acesso.chave} nome={paciente.nome} crise={dados.crise} className="mt-6" />
+          <Revelar className="mt-9">
             <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-petroleo/70">Seu acompanhamento</p>
-            <h1 className="mt-3 text-[44px] font-extrabold leading-[1] tracking-tight text-petroleo-escuro sm:text-6xl">
-              Olá, <span className="marca-texto">{paciente.primeiro_nome}</span>.
+            <h1 className={`${natal ? 'mt-10' : 'mt-3'} text-[44px] font-extrabold leading-[1] tracking-tight text-petroleo-escuro sm:text-6xl`}>
+              <span className="relative inline-block">
+                Olá
+                {natal && <GorroNatal className="natal-gorro absolute -left-[0.32em] -top-[0.62em] w-[1.25em]" />}
+              </span>, <span className="marca-texto">{paciente.primeiro_nome}</span>.
             </h1>
             <p className="mt-4 max-w-md text-base leading-relaxed text-cinza-600">
               Este é o resumo do que fizemos juntos. Volte aqui sempre que quiser rever seus exercícios.
             </p>
           </Revelar>
+
+          {natal && (
+            <Revelar atraso={40} className="mt-7">
+              <BoasFestas nome={paciente.primeiro_nome} />
+            </Revelar>
+          )}
 
           {dados.checkin_pendente && (
             <Revelar atraso={60} className="mt-7">
@@ -386,8 +399,8 @@ function Conteudo({ dados, acesso }) {
               />
             </Revelar>
             <Revelar>
-              <div className="rounded-[28px] bg-white p-5 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-                <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} paciente />
+              <div className="rounded-[28px] bg-white p-3 shadow-[0_1px_0_rgba(0,0,0,0.04)] sm:p-5">
+                <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} data={formatarData(postura.data.slice(0, 10))} paciente />
               </div>
             </Revelar>
           </section>
@@ -477,7 +490,6 @@ function Conteudo({ dados, acesso }) {
         </footer>
       </main>
 
-      <BotaoSOS token={acesso.token} chave={acesso.chave} nome={paciente.nome} crise={dados.crise} />
     </div>
     <Impressao dados={dados} parte={parteImpressao} postura={postura} />
     </>
@@ -755,42 +767,82 @@ function Indicacao({ nome }) {
 function SugestaoTreino({ treinos, orientacoes }) {
   const [ativo, setAtivo] = useState(treinos[0].letra)
   const atual = treinos.find((t) => t.letra === ativo) || treinos[0]
+  const totalSeries = atual.itens.reduce((n, it) => n + (parseInt(it.series, 10) || 0), 0)
   return (
     <div>
-      <div className="mb-3 flex gap-2">
-        {treinos.map((t) => (
-          <button
-            key={t.letra}
-            onClick={() => setAtivo(t.letra)}
-            aria-pressed={ativo === t.letra}
-            className={`flex-1 rounded-2xl px-3 py-3 text-left transition ${ativo === t.letra ? 'bg-petroleo-escuro text-white' : 'bg-white text-tinta'}`}
-          >
-            <span className="block text-2xl font-extrabold leading-none">{t.letra}</span>
-            <span className={`mt-1 block line-clamp-2 text-[11px] font-semibold leading-tight ${ativo === t.letra ? 'text-white/75' : 'text-cinza-600'}`}>{t.foco || `Treino ${t.letra}`}</span>
-          </button>
-        ))}
-      </div>
+      {/* Seletor A / B / C */}
+      {treinos.length > 1 && (
+        <div className="mb-3 flex gap-1 rounded-[22px] bg-white p-1.5 shadow-[0_1px_0_rgba(0,0,0,0.04)]" role="tablist" aria-label="Treinos">
+          {treinos.map((t) => {
+            const sel = ativo === t.letra
+            return (
+              <button
+                key={t.letra}
+                role="tab"
+                aria-selected={sel}
+                onClick={() => setAtivo(t.letra)}
+                className={`flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-2xl px-2.5 py-2 text-left transition sm:flex-row sm:items-center sm:gap-2 ${sel ? 'bg-petroleo-escuro text-white shadow-md' : 'text-tinta hover:bg-papel'}`}
+              >
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base font-extrabold ${sel ? 'bg-destaque text-petroleo-escuro' : 'bg-petroleo-claro text-petroleo'}`}>{t.letra}</span>
+                <span className={`min-w-0 line-clamp-2 text-[11px] font-bold leading-tight [overflow-wrap:normal] ${sel ? 'text-white/85' : 'text-cinza-600'}`}>{t.foco || `Treino ${t.letra}`}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
 
-      <div className="rounded-[28px] bg-white p-4">
-        <div className="mb-3 flex items-baseline justify-between px-1">
-          <h3 className="text-lg font-extrabold text-petroleo-escuro">Treino {atual.letra}</h3>
-          <span className="text-xs font-semibold text-cinza-600">{atual.itens.length} exercícios</span>
-        </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          {atual.itens.map((it, i) => (
-            <div key={`${atual.letra}-${i}`} className="overflow-hidden rounded-2xl border border-cinza-100">
-              <VideoLoop src={urlVideo(it.video)} proporcao="aspect-square" />
-              <div className="p-2.5">
-                <div className="text-[13px] font-bold leading-tight text-tinta">{it.nome}</div>
-                <div className="mt-1 text-sm font-extrabold text-petroleo-escuro">
-                  {it.series}× <span className="font-bold">{it.reps}</span>
-                </div>
-                {it.observacao && <p className="mt-1 text-[11px] leading-snug text-cinza-600">{it.observacao}</p>}
-              </div>
+      <div className="overflow-hidden rounded-[28px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+        {/* Cabeçalho do treino */}
+        <div className="relative overflow-hidden bg-gradient-to-br from-petroleo-escuro to-petroleo px-5 py-4 text-white">
+          <span className="pointer-events-none absolute -right-3 -top-8 select-none text-[120px] font-extrabold leading-none text-white/[0.07]">{atual.letra}</span>
+          <div className="relative">
+            <div className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-white/60">Treino {atual.letra}</div>
+            <h3 className="mt-0.5 text-xl font-extrabold leading-tight">{atual.foco || `Treino ${atual.letra}`}</h3>
+            <div className="mt-3 flex flex-wrap gap-1.5 text-[11.5px] font-bold">
+              <span className="rounded-full bg-white/15 px-2.5 py-1">{atual.itens.length} exercícios</span>
+              {totalSeries > 0 && <span className="rounded-full bg-white/15 px-2.5 py-1">{totalSeries} séries no total</span>}
             </div>
-          ))}
+          </div>
         </div>
-        {orientacoes && <p className="mt-4 rounded-2xl bg-papel p-3 text-sm leading-relaxed text-cinza-600">{orientacoes}</p>}
+
+        {/* Lista organizada */}
+        <ol className="divide-y divide-cinza-100">
+          {atual.itens.map((it, i) => (
+            <li key={`${atual.letra}-${i}`} className="flex gap-3 p-3">
+              <div className="relative w-[42%] max-w-[170px] shrink-0 overflow-hidden rounded-2xl border border-cinza-100 bg-white">
+                <VideoLoop src={urlVideo(it.video)} proporcao="aspect-square" />
+                <span className="absolute left-1.5 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-lg bg-petroleo-escuro px-1.5 text-[11px] font-extrabold text-white shadow">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col justify-center py-1">
+                <div className="text-[15px] font-bold leading-snug text-tinta">{it.nome}</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {it.series && (
+                    <span className="rounded-xl bg-petroleo-claro px-2.5 py-1 text-center leading-none">
+                      <span className="block text-base font-extrabold text-petroleo-escuro">{it.series}</span>
+                      <span className="block text-[9.5px] font-bold uppercase tracking-wider text-petroleo/70">séries</span>
+                    </span>
+                  )}
+                  {it.reps && (
+                    <span className="rounded-xl bg-destaque-claro px-2.5 py-1 text-center leading-none">
+                      <span className="block text-base font-extrabold text-petroleo-escuro">{it.reps}</span>
+                      <span className="block text-[9.5px] font-bold uppercase tracking-wider text-petroleo/70">{/^\d+\s*(s|seg|segundos|min|minutos?)\b/i.test(String(it.reps).trim()) ? 'duração' : 'repetições'}</span>
+                    </span>
+                  )}
+                </div>
+                {it.observacao && <p className="mt-2 text-[12px] leading-snug text-cinza-600">{it.observacao}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        {orientacoes && (
+          <div className="m-3 mt-0 flex gap-2.5 rounded-2xl bg-papel p-3">
+            <Icone nome="conversa" tamanho={18} className="mt-0.5 shrink-0 text-petroleo" />
+            <p className="text-sm leading-relaxed text-cinza-600">{orientacoes}</p>
+          </div>
+        )}
       </div>
 
       {/* Aviso: sugestão do fisioterapeuta, não obrigação */}

@@ -9,17 +9,22 @@ import { RotinaCrise } from './Retorno.jsx'
 
 const T = TEXTOS.sos
 
-// Botão fixo no rodapé + triagem de sinais de alerta (cauda equina).
-export default function BotaoSOS({ token, chave, nome, crise = [] }) {
+// Cartão no topo da página (sem barra fixa) + triagem de sinais de alerta (cauda equina).
+export default function BotaoSOS({ token, chave, nome, crise = [], className = '' }) {
   const [aberto, setAberto] = useState(false)
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-        <div className="mx-auto max-w-xl">
-          <Botao variante="destaque" tamanho="lg" bloco icone="sirene" onClick={() => setAberto(true)} className="shadow-[0_6px_20px_-6px_rgba(244,197,66,0.8)]">
-            {T.botao}
-          </Botao>
-        </div>
+      <div className={`flex items-center gap-3 rounded-2xl border border-destaque/50 bg-destaque-claro/70 p-2.5 pl-3 ${className}`}>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destaque text-petroleo-escuro">
+          <Icone nome="sirene" tamanho={20} />
+        </span>
+        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-petroleo-escuro">
+          Travou de novo?
+          <span className="block text-[11.5px] font-medium text-cinza-600">A dor voltou? Peça por aqui.</span>
+        </p>
+        <Botao variante="destaque" tamanho="sm" onClick={() => setAberto(true)} className="shrink-0 shadow-[0_6px_16px_-6px_rgba(244,197,66,0.9)]">
+          Pedir retorno
+        </Botao>
       </div>
       {aberto && <Triagem token={token} chave={chave} nome={nome} crise={crise} aoFechar={() => setAberto(false)} />}
     </>

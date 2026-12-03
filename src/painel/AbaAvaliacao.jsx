@@ -133,7 +133,16 @@ function Relatorios({ pacienteId, paciente, campos, respostas }) {
             <span className="block text-xs text-cinza-600">Ele vê as fotos com as marcações, as medidas e os achados, e o PDF dele inclui a análise.</span>
           </span>
         </label>
-        <AnalisePostural postura={postural.resposta.postura} fotos={postural.fotos || []} marcacoes={postural.resposta.marcacoes || []} />
+        <AnalisePostural
+          postura={postural.resposta.postura}
+          fotos={postural.fotos || []}
+          marcacoes={postural.resposta.marcacoes || []}
+          data={formatarDataHora(postural.criado_em)}
+          anterior={(() => {
+            const r = lista.find((x) => x !== postural && new Date(x.criado_em) < new Date(postural.criado_em) && x.resposta?.marcacoes?.some(Boolean))
+            return r ? { data: new Date(r.criado_em).toLocaleDateString('pt-BR'), marcacoes: r.resposta.marcacoes } : null
+          })()}
+        />
         <div className="mt-4 border-t border-cinza-100 pt-3">
           <Botao variante="secundario" tamanho="sm" icone="estrela" onClick={() => refazer(postural)} carregando={Boolean(refazendo)}>
             Refazer análise postural

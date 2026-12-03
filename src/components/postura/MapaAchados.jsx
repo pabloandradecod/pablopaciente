@@ -44,6 +44,28 @@ const BASE = [
   <path key="pne" d="M125 304 Q126 330 123 350 L108 350 Q105 330 106 304 Z" />
 ]
 
+// Corpo pequeno com uma única região acesa (cartão de cada achado).
+export function MiniCorpo({ regiao, lado, cor = COR.Leve }) {
+  const l = lado === 'Direito' ? 'd' : lado === 'Esquerdo' ? 'e' : 'ambos'
+  const geral = regiao === 'Tronco (alinhamento geral)'
+  return (
+    <svg viewBox="40 6 120 380" className="mx-auto block h-auto w-full" aria-hidden="true">
+      <g fill={NEUTRO.fill} stroke={NEUTRO.stroke} strokeWidth="1.4">{BASE}</g>
+      {Object.entries(FORMAS).map(([r, formas]) =>
+        formas.map(([ld, el], i) => {
+          const aceso = r === regiao && (ld === 'c' || l === 'ambos' || ld === l)
+          return (
+            <g key={`${r}-${i}`} fill={aceso ? cor : NEUTRO.fill} fillOpacity={aceso ? 0.85 : 1} stroke={aceso ? cor : NEUTRO.stroke} strokeWidth={aceso ? 2.4 : 1.4}>
+              {el}
+            </g>
+          )
+        })
+      )}
+      <line x1="100" y1="64" x2="100" y2="208" stroke={geral ? cor : 'rgba(127,231,220,0.3)'} strokeWidth={geral ? 4 : 1.2} strokeDasharray="6 4" />
+    </svg>
+  )
+}
+
 function porRegiao(achados) {
   const mapa = {}
   for (const a of achados || []) {

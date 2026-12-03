@@ -65,7 +65,21 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .pa-pulso { transform-box: fill-box; transform-origin: center; animation: pa-pulso 2.6s ease-out infinite; animation-delay: var(--d, 0s); }
 @keyframes pa-pulso { 0% { transform: scale(.7); opacity: .85; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
 
+/* ---------- Natal (dezembro até 6 de janeiro) ---------- */
+.natal-floco { background: radial-gradient(circle, #fff 0%, #dceeee 55%, rgba(14,92,98,0.25) 100%); box-shadow: 0 0 0 0.5px rgba(14,92,98,0.25); animation: natal-cair linear infinite; }
+@keyframes natal-cair {
+  0% { transform: translate3d(0, -10px, 0); }
+  50% { transform: translate3d(var(--deriva, 10px), 160px, 0); }
+  100% { transform: translate3d(0, 340px, 0); opacity: 0; }
+}
+.natal-luz { filter: drop-shadow(0 0 3px var(--cor)); animation: natal-pisca 1.8s ease-in-out infinite; }
+@keyframes natal-pisca { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; filter: none; } }
+.natal-gorro { transform: rotate(-14deg); transform-origin: 30% 90%; animation: natal-balanca 3.2s ease-in-out infinite; }
+@keyframes natal-balanca { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(-10deg); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .natal-neve { display: none; }
+  .natal-luz, .natal-gorro { animation: none; }
   .revelar { opacity: 1; transform: none; transition: none; }
   .seg-tratado, .barra-crescer, .marca-texto { animation: none; }
   .pa-traco, .pa-surge, .pa-pop { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; }
