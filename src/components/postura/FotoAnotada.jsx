@@ -46,7 +46,7 @@ export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = t
         obs.disconnect()
         setFase('scan')
       },
-      { threshold: 0.55 }
+      { threshold: 0, rootMargin: '0px 0px -30% 0px' }
     )
     obs.observe(caixa.current)
     return () => obs.disconnect()

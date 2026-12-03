@@ -23,7 +23,7 @@ function Animacao3D({ src, capa, nome, className, proporcaoFixa }) {
     if (!v || typeof IntersectionObserver === 'undefined') { setVisto(true); return }
     const obs = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) { setVisto(true); v.play?.().catch(() => {}) } else v.pause?.()
-    }, { threshold: 0.25 })
+    }, { threshold: 0, rootMargin: '0px 0px -15% 0px' })
     obs.observe(v)
     return () => obs.disconnect()
   }, [src])
