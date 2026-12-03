@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { urlsFotosPosturais } from '../lib/api.js'
 import Icone from '../components/ui/Icone.jsx'
 import FotoAnotada, { ListaMedidas } from '../components/postura/FotoAnotada.jsx'
+import MapaAchados from '../components/postura/MapaAchados.jsx'
 import { nomeVista } from '../lib/postura.js'
 
 const COR_INTENSIDADE = {
@@ -52,40 +53,67 @@ export function FotosPosturais({ fotos, marcacoes = [], aoMudarMarcacao, carross
       </div>
 
       {aberta != null && (
-        <div className="nao-imprimir fixed inset-0 z-50 overflow-y-auto bg-black/85 p-3" onClick={() => setAberta(null)}>
-          <div className="mx-auto max-w-lg rounded-2xl bg-white p-3" onClick={(e) => e.stopPropagation()}>
+        <div className="nao-imprimir fixed inset-0 z-50 overflow-y-auto bg-[#020f11]/90 p-3 backdrop-blur-sm" onClick={() => setAberta(null)}>
+          <div className="mx-auto max-w-lg rounded-3xl border border-[#7FE7DC]/15 bg-[#06272a] p-3 text-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="font-bold text-petroleo-escuro">Foto {aberta + 1} · {nomeVista(m, fotos[aberta].vista)}</span>
+              <span className="font-bold">
+                <span className="text-[#7FE7DC]">Foto {aberta + 1}</span> · {nomeVista(m, fotos[aberta].vista)}
+              </span>
               <div className="flex gap-1">
-                <button type="button" disabled={aberta === 0} onClick={() => setAberta(aberta - 1)} className="rounded-lg p-2 text-petroleo disabled:opacity-30" aria-label="Foto anterior"><Icone nome="voltar" tamanho={18} /></button>
-                <button type="button" disabled={aberta === fotos.length - 1} onClick={() => setAberta(aberta + 1)} className="rounded-lg p-2 text-petroleo disabled:opacity-30" aria-label="Próxima foto"><Icone nome="seta" tamanho={18} /></button>
-                <button type="button" onClick={() => setAberta(null)} className="rounded-lg p-2 text-cinza-600" aria-label="Fechar"><Icone nome="x" tamanho={18} /></button>
+                <button type="button" disabled={aberta === 0} onClick={() => setAberta(aberta - 1)} className="rounded-lg p-2 text-[#7FE7DC] disabled:opacity-30" aria-label="Foto anterior"><Icone nome="voltar" tamanho={18} /></button>
+                <button type="button" disabled={aberta === fotos.length - 1} onClick={() => setAberta(aberta + 1)} className="rounded-lg p-2 text-[#7FE7DC] disabled:opacity-30" aria-label="Próxima foto"><Icone nome="seta" tamanho={18} /></button>
+                <button type="button" onClick={() => setAberta(null)} className="rounded-lg p-2 text-white/70" aria-label="Fechar"><Icone nome="x" tamanho={18} /></button>
               </div>
             </div>
             {src(fotos[aberta]) && (
               m ? (
                 <FotoAnotada
+                  key={aberta}
                   src={src(fotos[aberta])}
                   marcacao={m}
                   aoMudar={aoMudarMarcacao ? (nova) => aoMudarMarcacao(aberta, nova) : undefined}
-                  className="rounded-xl"
+                  className="[&>div:first-child]:rounded-2xl"
+                  controles
                 />
               ) : (
-                <img src={src(fotos[aberta])} alt="" className="w-full rounded-xl" />
+                <img src={src(fotos[aberta])} alt="" className="w-full rounded-2xl" />
               )
             )}
-            {aoMudarMarcacao && m && <p className="mt-2 text-xs text-cinza-600">Pontos estimados pela IA. Arraste um ponto para corrigir; as medidas mudam na hora.</p>}
-            {m && <div className="mt-2"><ListaMedidas marcacao={m} /></div>}
+            {aoMudarMarcacao && m && <p className="mt-2 text-xs text-white/60">Pontos estimados pela IA. Arraste um ponto para corrigir; as medidas mudam na hora.</p>}
+            {m && <div className="mt-3 rounded-2xl bg-white/[0.05] p-3"><ListaMedidas marcacao={m} escuro /></div>}
             {m?.achados?.length > 0 && m.tipo !== 'adams' && (
-              <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-tinta">
+              <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-white/85">
                 {m.achados.map((a, k) => <li key={k}>{a.achado}</li>)}
               </ul>
             )}
-            {m?.observacao && <p className="mt-2 text-xs italic text-cinza-600">{m.observacao}</p>}
+            {m?.observacao && <p className="mt-2 text-xs italic text-white/50">{m.observacao}</p>}
           </div>
         </div>
       )}
     </>
+  )
+}
+
+// Legenda dos traçados (as cores seguem o tamanho da diferença medida).
+export function LegendaTracado({ paciente = false, impressao = false }) {
+  const item = (cor, texto, tracejado = false) => (
+    <span className="flex items-center gap-1.5">
+      <span className="inline-block h-0 w-4 border-t-2" style={{ borderColor: cor, borderStyle: tracejado ? 'dashed' : 'solid' }} />
+      {texto}
+    </span>
+  )
+  return (
+    <div className={`flex flex-wrap gap-x-3 gap-y-1 leading-relaxed ${impressao ? 'text-[8pt] text-[#5C6668]' : 'text-[11px] text-cinza-600'}`}>
+      {item('#F4C542', 'linha de prumo', true)}
+      {item('#7FE7DC', 'eixo do corpo')}
+      <span className="flex items-center gap-1">
+        diferença:
+        {['#3DDC97', '#F4C542', '#FF9F43', '#FF5A5F'].map((c) => <span key={c} className="inline-block h-2 w-2 rounded-full" style={{ background: c }} />)}
+        <span>(menor → maior)</span>
+      </span>
+      <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full border border-dashed border-cinza-400" /> posição ideal</span>
+      {!paciente && !impressao && <span>Toque numa foto para ampliar.</span>}
+    </div>
   )
 }
 
@@ -98,13 +126,8 @@ export default function AnalisePostural({ postura, fotos = [], marcacoes = [], a
     <div className="space-y-3">
       <FotosPosturais fotos={fotos} marcacoes={marcacoes} aoMudarMarcacao={aoMudarMarcacao} carrossel={paciente} />
       {paciente && fotos.length > 1 && <p className="-mt-1 text-[11px] text-cinza-400">Deslize para o lado para ver as {fotos.length} fotos.</p>}
-      {marcacoes.some(Boolean) && (
-        <p className="text-[11px] leading-relaxed text-cinza-600">
-          Linha amarela tracejada: linha de prumo (ou, se a foto cortou os pés, a linha média da pelve ou do trocânter). Linhas verdes: alinhamento
-          entre os pontos anatômicos. Linhas vermelhas: distância até a linha amarela.
-          {paciente ? '' : ' Toque numa foto para ampliar.'}
-        </p>
-      )}
+      {marcacoes.some(Boolean) && <LegendaTracado paciente={paciente} />}
+      <MapaAchados achados={postura.achados} />
       {postura.resumo && <p className="text-sm leading-relaxed">{postura.resumo}</p>}
       {postura.achados.length === 0 && <p className="text-sm text-cinza-600">Nenhum achado postural registrado.</p>}
       <ul className="space-y-2">

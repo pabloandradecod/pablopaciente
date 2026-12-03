@@ -76,7 +76,7 @@ REGRAS
 4. Sinais de alerta (bandeiras vermelhas) primeiro: síndrome da cauda equina (anestesia em sela, alteração urinária ou intestinal, perda de força progressiva), suspeita de fratura (trauma, osteoporose, corticoide), infecção (febre), neoplasia (histórico de câncer, perda de peso sem explicação, dor noturna que não alivia), déficit neurológico. Se houver, destaque e recomende encaminhamento médico.
 5. Considere bandeiras amarelas (medo de se movimentar, catastrofização, estresse, sono, trabalho).
 6. Não invente dados. O que faltar vai em "Pontos a investigar".
-7. Prescrição é a parte mais importante. Estes são os EXERCÍCIOS DO DR. PABLO (prescrição terapêutica). NÃO existe catálogo de animações aqui e você NÃO deve sugerir exercícios de academia ou de máquina. Monte entre 4 e 7 exercícios adequados à fase (aguda: alívio, mobilidade suave, isometria; subaguda e crônica: controle motor e fortalecimento progressivo de core, glúteos e quadril), que o paciente faça em casa, sem aparelho. Monte a prescrição PRIORIZANDO os exercícios da BIBLIOTECA DO DR. PABLO marcados "(tem vídeo do Dr. Pablo)": são os vídeos guiados que o paciente assiste. Use os outros da biblioteca só quando nenhum com vídeo servir para o caso. Se um exercício da biblioteca servir, use o código dele (ex.: p3) em "codigo" e o mesmo nome; senão, "codigo": "novo" e um nome curto e padrão em português. Para cada um: séries; em "reps", só as repetições ou o tempo de UMA série (ex.: "10", "8 por lado", "20 s"), sem repetir o número de séries; "instrucoes" passo a passo em 2 a 4 frases simples para o paciente; "observacao" com o principal cuidado.
+7. Prescrição é a parte mais importante. Estes são os EXERCÍCIOS DO DR. PABLO (prescrição terapêutica). NÃO existe catálogo de animações de academia aqui e você NÃO deve sugerir exercícios de academia ou de máquina. Monte entre 4 e 7 exercícios adequados à fase (aguda: alívio, mobilidade suave, isometria; subaguda e crônica: controle motor e fortalecimento progressivo de core, glúteos e quadril), que o paciente faça em casa, sem aparelho. Monte a prescrição PRIORIZANDO os exercícios da BIBLIOTECA DO DR. PABLO marcados "(tem vídeo do Dr. Pablo)": são os vídeos guiados que o paciente assiste. Use os outros da biblioteca só quando nenhum com vídeo servir para o caso. Se um exercício da biblioteca servir, use o código dele (ex.: p3) em "codigo" e o mesmo nome; senão, "codigo": "novo" e um nome curto e padrão em português. Para cada um: séries; em "reps", só as repetições ou o tempo de UMA série (ex.: "10", "8 por lado", "20 s"), sem repetir o número de séries; "instrucoes" passo a passo em 2 a 4 frases simples para o paciente; "observacao" com o principal cuidado.
 8. Seja direto. O relatório deve ser enxuto (até uns 250 palavras no total), em tópicos, com estes títulos: ## Resumo, ## Sinais de alerta, ## Hipóteses funcionais, ## Prescrição e progressão, ## Pontos a investigar.
 9. Quando receber uma RESPOSTA ANTERIOR e um AJUSTE PEDIDO, refaça a resposta completa aplicando o ajuste e mantendo o resto.`
 
@@ -432,8 +432,17 @@ function bibliotecaComCodigos(biblioteca) {
   return (biblioteca || []).filter((e) => e.ativo && !ehGaleria(e)).map((e, i) => ({ codigo: `p${i + 1}`, exercicio: e }))
 }
 
+// Rótulo da mídia para a IA: vídeo gravado pelo Dr. Pablo é diferente de animação 3D ou ilustração.
+function rotuloMidia(e) {
+  if (e.video_path) return ' (tem vídeo do Dr. Pablo)'
+  const f = e.fotos?.[0] || ''
+  if (!f) return ''
+  if (f.startsWith('fotos-exercicios/3d-') || f.startsWith('fotos-exercicios/desenho-')) return ' (tem animação 3D)'
+  return ' (tem fotos do Dr. Pablo)'
+}
+
 function listaBibliotecaPropria(biblioteca) {
-  const l = bibliotecaComCodigos(biblioteca).map(({ codigo, exercicio }) => `${codigo} ${exercicio.nome}${exercicio.video_path ? ' (tem vídeo do Dr. Pablo)' : exercicio.fotos?.length ? ' (tem fotos do Dr. Pablo)' : ''}`)
+  const l = bibliotecaComCodigos(biblioteca).map(({ codigo, exercicio }) => `${codigo} ${exercicio.nome}${rotuloMidia(exercicio)}`)
   return l.length ? l.join('\n') : '(vazia: use "codigo": "novo")'
 }
 
@@ -475,7 +484,7 @@ SEPARAÇÃO OBRIGATÓRIA
 REGRAS
 1. Monte entre 4 e 7 exercícios adequados à fase (aguda: alívio, mobilidade suave, isometria; subaguda e crônica: controle motor e fortalecimento progressivo de core, glúteos e quadril).
 2. Nome: curto e padrão em português, como um fisioterapeuta brasileiro chamaria (ex.: "Ponte de glúteo", "Prancha lateral com joelhos apoiados", "Gato e camelo").
-3. PRIORIZE os exercícios da biblioteca marcados "(tem vídeo do Dr. Pablo)": são os vídeos guiados que o paciente assiste em casa. Depois, os que têm fotos. Exercício novo só quando nenhum da biblioteca servir. Use o código em "codigo" e o MESMO nome. Para um exercício que não está na biblioteca, "codigo": "novo".
+3. PRIORIZE os exercícios da biblioteca marcados "(tem vídeo do Dr. Pablo)": são os vídeos guiados que o paciente assiste em casa. Depois, os que têm animação 3D, ilustração ou fotos. Exercício novo só quando nenhum da biblioteca servir. Use o código em "codigo" e o MESMO nome. Para um exercício que não está na biblioteca, "codigo": "novo".
 4. Para cada exercício: séries; em "reps", só as repetições ou o tempo de UMA série (ex.: "10", "8 por lado", "20 s"); "instrucoes" passo a passo em 2 a 4 frases simples, para o paciente entender sozinho; "observacao" com o principal cuidado ou erro a evitar.
 5. Nunca prometa cura, prazo ou resultado. Não use "vértebra fora do lugar", "deslocada" ou "colocada no lugar".
 6. "orientacao": 1 ou 2 frases para o paciente sobre frequência e quando parar.

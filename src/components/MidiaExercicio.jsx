@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { urlFoto, urlVideo } from '../lib/api.js'
 import VideoLoop from './VideoLoop.jsx'
 import VideoGuiado, { ehVideoGuiado } from './VideoGuiado.jsx'
@@ -6,9 +6,59 @@ import Icone from './ui/Icone.jsx'
 
 const semMovimento = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
+// Exercícios com animação 3D: as fotos são "fotos-exercicios/desenho-<nome>-1.webp" (início) e "-2.webp" (fim),
+// hoje quadros do manequim 3D, e o laço animado fica em "videos-exercicios/3d-<nome>.mp4".
+// As fotos continuam servindo de capa, para o PDF e as miniaturas; sem o vídeo, a capa aparece sozinha.
+export function animacao3d(fotos) {
+  const m = /^fotos-exercicios\/(?:desenho|3d)-(.+)-1\.webp$/.exec(fotos?.[0] || '')
+  return m ? `/videos-exercicios/3d-${m[1]}.mp4` : null
+}
+
+// Laço 3D: só toca enquanto está na tela (economiza bateria e dados com vários exercícios na página).
+function Animacao3D({ src, capa, nome, className, proporcaoFixa }) {
+  const ref = useRef(null)
+  const [visto, setVisto] = useState(false)
+  useEffect(() => {
+    const v = ref.current
+    if (!v || typeof IntersectionObserver === 'undefined') { setVisto(true); return }
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setVisto(true); v.play?.().catch(() => {}) } else v.pause?.()
+    }, { threshold: 0.25 })
+    obs.observe(v)
+    return () => obs.disconnect()
+  }, [src])
+  return (
+    <div className={`relative w-full overflow-hidden bg-[#eef3f3] ${proporcaoFixa || 'aspect-[4/3]'} ${className}`}>
+      <video
+        ref={ref}
+        src={visto ? src : undefined}
+        poster={capa}
+        aria-label={nome ? `Animação do exercício ${nome}` : 'Animação do exercício'}
+        className="absolute inset-0 h-full w-full object-contain"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="none"
+        disablePictureInPicture
+        controls={false}
+      />
+      <span className="nao-imprimir pointer-events-none absolute right-2 top-2 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-petroleo shadow-sm backdrop-blur">
+        Animação 3D
+      </span>
+    </div>
+  )
+}
+
 // Fotos do exercício: alternam sozinhas (início e fim do movimento), como uma animação curta.
 // A proporção segue a primeira foto (entre 3:4 e 16:9), para não cortar nem sobrar espaço.
 export function FotosExercicio({ fotos, className = '', intervalo = 1600, nome = '', proporcaoFixa = '' }) {
+  const anim = animacao3d(fotos)
+  if (anim && !semMovimento()) return <Animacao3D src={anim} capa={urlFoto(fotos[0])} nome={nome} className={className} proporcaoFixa={proporcaoFixa} />
+  return <FotosAlternadas fotos={fotos} className={className} intervalo={intervalo} nome={nome} proporcaoFixa={proporcaoFixa} />
+}
+
+function FotosAlternadas({ fotos, className = '', intervalo = 1600, nome = '', proporcaoFixa = '' }) {
   const [atual, setAtual] = useState(0)
   const [proporcao, setProporcao] = useState(4 / 3)
   const [parado, setParado] = useState(semMovimento())

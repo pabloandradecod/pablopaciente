@@ -1,0 +1,6 @@
+{
+  "name": "animacoes3d",
+  "private": true,
+  "description": "Motor 3D dos exercícios (manequim) e gerador dos laços MP4",
+  "dependencies": { "three": "0.170.0", "esbuild": "0.24.0" }
+}

@@ -55,9 +55,21 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .sem-barra { scrollbar-width: none; }
 .sem-barra::-webkit-scrollbar { display: none; }
 
+/* ---------- Análise postural 2.0 (traçados que se desenham sozinhos) ---------- */
+.pa-traco { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: pa-traco .9s cubic-bezier(.65,0,.25,1) forwards; animation-delay: var(--d, 0s); }
+@keyframes pa-traco { to { stroke-dashoffset: 0; } }
+.pa-surge { opacity: 0; animation: pa-surge .5s ease-out forwards; animation-delay: var(--d, 0s); }
+@keyframes pa-surge { to { opacity: 1; } }
+.pa-pop { transform-box: fill-box; transform-origin: center; opacity: 0; animation: pa-pop .45s cubic-bezier(.3,1.6,.5,1) forwards; animation-delay: var(--d, 0s); }
+@keyframes pa-pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+.pa-pulso { transform-box: fill-box; transform-origin: center; animation: pa-pulso 2.6s ease-out infinite; animation-delay: var(--d, 0s); }
+@keyframes pa-pulso { 0% { transform: scale(.7); opacity: .85; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .revelar { opacity: 1; transform: none; transition: none; }
   .seg-tratado, .barra-crescer, .marca-texto { animation: none; }
+  .pa-traco, .pa-surge, .pa-pop { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; }
+  .pa-pulso { animation: none; opacity: 0; }
 }
 
 /* ---------- Impressão / PDF do resumo do paciente ---------- */
@@ -71,4 +83,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .so-impressao h2 { break-after: avoid; }
   .so-impressao tr { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pa-traco, .pa-surge, .pa-pop { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; transform: none !important; }
+  .pa-pulso { display: none; }
 }
