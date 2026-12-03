@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { NOME_PONTO, linhaReferencia, medidas, nomeVista } from '../../lib/postura.js'
+import { NOME_PONTO, TIPOS_MEDIVEIS, linhaReferencia, medidas, nomeVista } from '../../lib/postura.js'
 
 const AMARELO = '#F4C542'
 const ESCURO = '#0A4247'
@@ -14,6 +14,7 @@ const numero = (v) => Math.abs(parseFloat(String(v ?? '').replace(',', '.')))
 export const CORES_DIFERENCA = ['#3DDC97', '#F4C542', '#FF9F43', '#FF5A5F']
 export function corMedida(m) {
   if (!m) return CIANO
+  if (m.falta != null) return CORES_DIFERENCA[m.falta < 10 ? 0 : m.falta < 20 ? 1 : m.falta < 35 ? 2 : 3]
   const n = numero(m.valor)
   if (!isFinite(n)) return CIANO
   const lim = String(m.valor).endsWith('%') ? [1, 2.5, 4] : String(m.chave).includes('-') ? [4, 8, 14] : [1, 2.5, 5]
@@ -63,7 +64,7 @@ export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = t
   const P = marcacao?.pontos || {}
   const pt = (id) => P[id] && { x: (P[id].x / 1000) * W, y: (P[id].y / 1000) * H }
   const tipo = marcacao?.tipo
-  const medivel = tipo === 'frontal' || tipo === 'lateral'
+  const medivel = TIPOS_MEDIVEIS.includes(tipo)
 
   function mover(e) {
     if (!arrastando.current || !svg.current) return
@@ -195,6 +196,67 @@ export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = t
       if (numero(m.valor) >= 0.6) finos.push(arco(`ang-${v}`, pv, topo, pa, Math.min(30 * s, comp * 0.45), cor, t + 0.3))
       etiquetas.push({ ax: (pv.x + pa.x) / 2, ay: (pv.y + pa.y) / 2, titulo: chave === 'orelha-ombro' ? 'Ângulo da cabeça' : 'Ângulo do tronco', valor: m.valor, sub: m.detalhe, cor, t: t + 0.6 })
       t += 0.12
+    }
+  }
+
+  if (tipo === 'agachamento') {
+    // Ombros e pelve: linha entre os lados.
+    for (const [a, b, titulo] of [['ombro_d', 'ombro_e', 'Ombros'], ['quadril_d', 'quadril_e', 'Pelve']]) {
+      const pa = pt(a), pb = pt(b), m = med(a)
+      if (!pa || !pb) continue
+      const cor = m ? corMedida(m) : CIANO
+      const [L, R] = pa.x <= pb.x ? [pa, pb] : [pb, pa]
+      finos.push(<path key={`h-${a}`} d={`M${L.x - 14 * s},${Math.min(pa.y, pb.y)} L${R.x + 14 * s},${Math.min(pa.y, pb.y)}`} stroke="#fff" strokeWidth={1.1 * s} strokeDasharray={`${3 * s} ${3 * s}`} opacity="0.7" className={cls('pa-surge')} style={atraso(t)} />)
+      linhas.push(traco(`l-${a}`, M(L, R), cor, 2.4 * s, t))
+      if (m) etiquetas.push({ ax: R.x, ay: R.y, ax2: L.x, titulo, valor: m.valor, sub: m.detalhe, cor, t: t + 0.8 })
+      t += 0.14
+    }
+    // Cada perna: quadril → joelho → tornozelo, com a linha reta ideal tracejada.
+    for (const lado of ['d', 'e']) {
+      const q = pt(`quadril_${lado}`), j = pt(`joelho_${lado}`), tz = pt(`tornozelo_${lado}`), m = med(`joelho-${lado}`)
+      if (!q || !j || !tz) continue
+      const cor = m ? corMedida(m) : CIANO
+      finos.push(<path key={`ideal-${lado}`} d={M(q, tz)} stroke="#fff" strokeWidth={1.2 * s} strokeDasharray={`${3 * s} ${3 * s}`} opacity="0.8" className={cls('pa-surge')} style={atraso(t)} />)
+      linhas.push(traco(`perna-${lado}`, `M${q.x},${q.y} L${j.x},${j.y} L${tz.x},${tz.y}`, cor, 2.6 * s, t))
+      if (camadas.ideal && m && numero(m.valor) >= 3) {
+        const yi = j.y, xi = q.x + ((tz.x - q.x) * (j.y - q.y)) / ((tz.y - q.y) || 1e-6)
+        finos.push(fantasma(`f-j-${lado}`, { x: xi, y: yi }, t + 0.5))
+        linhas.push(seta(`s-j-${lado}`, { x: xi, y: yi }, j, cor, t + 0.3))
+      }
+      if (m) etiquetas.push({ ax: j.x, ay: j.y, titulo: lado === 'd' ? 'Joelho dir.' : 'Joelho esq.', valor: m.valor, sub: m.detalhe, cor, t: t + 0.9 })
+      t += 0.14
+    }
+  }
+
+  if (tipo === 'elevacao') {
+    const cadeia = ['tornozelo', 'joelho', 'quadril', 'ombro'].map(pt).filter(Boolean)
+    if (cadeia.length > 1) linhas.push(traco('cadeia', 'M' + cadeia.map((p) => `${p.x},${p.y}`).join(' L'), CIANO, 2.4 * s, 0.6))
+    const o = pt('ombro'), q = pt('quadril'), braco = ['ombro', 'cotovelo', 'punho'].map(pt).filter(Boolean)
+    const mb = med('braco')
+    if (o && braco.length > 1) {
+      const cor = mb ? corMedida(mb) : CIANO
+      linhas.push(traco('braco', 'M' + braco.map((p) => `${p.x},${p.y}`).join(' L'), cor, 2.8 * s, t))
+      const fim = braco[braco.length - 1]
+      if (q) {
+        // linha do corpo prolongada acima do ombro: onde o braço estaria na elevação completa
+        const comp = Math.hypot(fim.x - o.x, fim.y - o.y)
+        const k = comp / (Math.hypot(o.x - q.x, o.y - q.y) || 1)
+        const ideal = { x: o.x + (o.x - q.x) * k, y: o.y + (o.y - q.y) * k }
+        finos.push(<path key="ideal-braco" d={M(o, ideal)} stroke="#fff" strokeWidth={1.2 * s} strokeDasharray={`${3 * s} ${3 * s}`} opacity="0.8" className={cls('pa-surge')} style={atraso(t)} />)
+        if (camadas.ideal) finos.push(fantasma('f-braco', ideal, t + 0.5))
+        if (mb && mb.falta >= 5) finos.push(arco('ang-braco', o, ideal, fim, Math.min(34 * s, comp * 0.4), cor, t + 0.4))
+      }
+      if (mb) etiquetas.push({ ax: fim.x, ay: fim.y, titulo: 'Braços', valor: mb.valor, sub: mb.detalhe, cor, t: t + 0.8 })
+      t += 0.2
+    }
+    const mt = med('ombro-quadril')
+    if (o && q && mt) {
+      const cor = corMedida(mt)
+      const comp = Math.hypot(o.x - q.x, o.y - q.y)
+      const topo = { x: q.x, y: q.y - comp * 0.75 }
+      finos.push(<path key="v-tronco" d={M(q, topo)} stroke="#fff" strokeWidth={1.1 * s} strokeDasharray={`${3 * s} ${3 * s}`} opacity="0.7" className={cls('pa-surge')} style={atraso(t)} />)
+      if (numero(mt.valor) >= 0.6) finos.push(arco('ang-tronco', q, topo, o, Math.min(30 * s, comp * 0.45), cor, t + 0.3))
+      etiquetas.push({ ax: (o.x + q.x) / 2, ay: (o.y + q.y) / 2, titulo: 'Tronco', valor: mt.valor, sub: mt.detalhe, cor, t: t + 0.6 })
     }
   }
 
@@ -421,9 +483,9 @@ export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = t
             )}
           </svg>
         )}
-        {(tipo === 'adams' || tipo === 'inadequada') && (
-          <span className={`absolute left-2 top-2 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${tipo === 'adams' ? 'bg-destaque text-petroleo-escuro' : 'bg-black/60 text-white'}`}>
-            {tipo === 'adams' ? 'Teste de Adams' : 'Sem medição'}
+        {['adams', 'inadequada', 'agachamento', 'elevacao'].includes(tipo) && (
+          <span className={`absolute left-2 top-2 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${tipo === 'inadequada' ? 'bg-black/60 text-white' : 'bg-destaque text-petroleo-escuro'}`}>
+            {{ adams: 'Teste de Adams', inadequada: 'Sem medição', agachamento: 'Teste de agachamento', elevacao: 'Teste dos braços' }[tipo]}
           </span>
         )}
       </div>

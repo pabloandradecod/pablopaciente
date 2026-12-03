@@ -23,8 +23,21 @@ export const PONTOS_LATERAL = [
   { id: 'joelho', nome: 'Joelho (côndilo lateral)' },
   { id: 'tornozelo', nome: 'Tornozelo (maléolo lateral)' }
 ]
-const TODOS_IDS = [...new Set([...PONTOS_FRONTAL, ...PONTOS_LATERAL].map((p) => p.id))]
-export const NOME_PONTO = Object.fromEntries([...PONTOS_FRONTAL, ...PONTOS_LATERAL].map((p) => [p.id, p.nome]))
+// Fotos extras do guia (testes funcionais)
+// Agachamento de frente: alinhamento de joelhos, pelve e ombros durante o movimento.
+export const PONTOS_AGACHAMENTO = PONTOS_FRONTAL.filter((p) => !['topo_cabeca', 'cabeca'].includes(p.id))
+// Braços para cima, de perfil: quanto o braço sobe e se a coluna compensa arqueando.
+export const PONTOS_ELEVACAO = [
+  ...PONTOS_LATERAL.filter((p) => p.id !== 'topo_cabeca'),
+  { id: 'cotovelo', nome: 'Cotovelo' },
+  { id: 'punho', nome: 'Punho' }
+]
+const PONTOS_POR_TIPO = { frontal: PONTOS_FRONTAL, lateral: PONTOS_LATERAL, agachamento: PONTOS_AGACHAMENTO, elevacao: PONTOS_ELEVACAO }
+export const TIPOS_FOTO = ['frontal', 'lateral', 'agachamento', 'elevacao', 'adams', 'inadequada']
+export const TIPOS_MEDIVEIS = ['frontal', 'lateral', 'agachamento', 'elevacao']
+const TODOS = [...PONTOS_FRONTAL, ...PONTOS_LATERAL, ...PONTOS_ELEVACAO]
+const TODOS_IDS = [...new Set(TODOS.map((p) => p.id))]
+export const NOME_PONTO = Object.fromEntries(TODOS.map((p) => [p.id, p.nome]))
 
 // Vista identificada pela IA (prevalece sobre a escolhida na hora de anexar).
 export const VISTAS_IA = {
@@ -33,6 +46,8 @@ export const VISTAS_IA = {
   lateral_direita: 'Lateral direita',
   lateral_esquerda: 'Lateral esquerda',
   adams: 'Teste de Adams',
+  agachamento: 'Agachamento',
+  bracos_elevados: 'Braços para cima',
   outra: 'Outra'
 }
 
@@ -50,19 +65,23 @@ export function montarSistemaMarcacao() {
   return `Você é um fisioterapeuta com doutorado em biomecânica e avaliação postural. Para cada foto, identifique a vista, marque os pontos anatômicos e descreva os desvios observáveis, como numa avaliação postural com simetrógrafo e fio de prumo.
 
 IDENTIFICAÇÃO DA FOTO
-1. "vista_ia": a vista que a foto realmente mostra, mesmo que a vista informada esteja errada ou seja "Automática": anterior (de frente), posterior (de costas), lateral_direita (lado direito do paciente voltado para a câmera), lateral_esquerda, adams (flexão anterior do tronco vista por trás, teste de Adams) ou outra.
-2. "tipo": "frontal" para anterior ou posterior em pé; "lateral" para perfil em pé; "adams" para o teste de Adams; "inadequada" se não dá para avaliar (pessoa sentada, muito cortada, borrada).
+1. "vista_ia": a vista que a foto realmente mostra, mesmo que a vista informada esteja errada ou seja "Automática": anterior (de frente), posterior (de costas), lateral_direita (lado direito do paciente voltado para a câmera), lateral_esquerda, adams (flexão anterior do tronco, teste de Adams), agachamento (agachamento de frente, braços estendidos à frente), bracos_elevados (de perfil com os dois braços elevados acima da cabeça) ou outra.
+2. "tipo": "frontal" para anterior ou posterior em pé e parado; "lateral" para perfil em pé com os braços ao lado do corpo; "agachamento" para o agachamento; "elevacao" para o perfil com os braços para cima; "adams" para o teste de Adams; "inadequada" só se não dá para avaliar (muito cortada, borrada, escura). Agachamento e braços para cima são testes funcionais pedidos no guia de fotos: NUNCA classifique como "inadequada" por não serem postura parada.
 
-COMO MARCAR (só para frontal e lateral)
+COMO MARCAR (frontal, lateral, agachamento e elevacao; Adams e inadequada ficam sem pontos)
 3. Coordenadas: "x" e "y" inteiros de 0 a 1000, relativos à foto como você a recebe (x=0 borda esquerda, x=1000 borda direita, y=0 topo, y=1000 base). O ponto deve ficar EXATAMENTE sobre a referência anatômica, não na roupa, no cabelo ou no fundo. Confira cada ponto antes de responder.
 4. FRONTAL: ${PONTOS_FRONTAL.map((p) => `${p.id} (${p.nome})`).join(', ')}.
    "_d" e "_e" são o lado DO PACIENTE: na vista anterior o lado direito do paciente aparece à esquerda da foto; na posterior, à direita da foto. Acrômio: a ponta óssea no alto do ombro, não a borda do deltoide. Crista ilíaca: o ponto mais alto do osso do quadril, na linha da cintura.
 5. LATERAL: ${PONTOS_LATERAL.map((p) => `${p.id} (${p.nome})`).join(', ')}.
    Orelha: o trago, a pequena cartilagem logo à frente do canal do ouvido, no meio da orelha visível (nunca no cabelo atrás da orelha). Marque também a ponta do nariz: ela mostra para que lado o paciente está virado. "frente": lado da foto para onde o rosto aponta ("esquerda" ou "direita").
+   AGACHAMENTO: ${PONTOS_AGACHAMENTO.map((p) => p.id).join(', ')}. "_d"/"_e" = lado do paciente (de frente, o direito aparece à esquerda da foto). Quadril aqui é a crista ilíaca; joelho é o centro da patela; tornozelo é o centro da articulação entre os maléolos.
+   ELEVACAO: ${PONTOS_ELEVACAO.map((p) => p.id).join(', ')}, do lado voltado para a câmera. Cotovelo e punho do braço desse lado. Marque também o nariz e informe "frente".
 6. Marque tudo o que estiver visível, mesmo se a foto cortar as pernas. Não marque o que não aparece. Não invente.
 
 ACHADOS
 7. "achados": desvios observáveis na foto, com região, lado do paciente, intensidade e uma frase objetiva. Use linguagem de observação ("aparente", "sugere"), nunca diagnóstico. Desvio lateral é "desvio lateral aparente", não "escoliose".
+8a. Agachamento: observe se os joelhos vão para dentro ou para fora em relação à linha quadril-tornozelo, se a pelve ou o tronco desviam para um lado, se os calcanhares saem do chão e se o tronco inclina muito à frente.
+8b. Braços para cima: observe se os braços alcançam a linha do corpo (elevação completa), se há diferença entre os lados e se a lombar arqueia ou as costelas abrem para compensar.
 8. Teste de Adams: avalie a simetria das costas na flexão (gibosidade costal ou lombar de um lado, assimetria paravertebral). Diga se há ou não assimetria aparente e de que lado; se houver, sugira confirmar com exame específico.
 9. "observacao": uma frase curta sobre a qualidade da foto (enquadramento, câmera, roupa) que afete a leitura.`
 }
@@ -87,7 +106,7 @@ export function montarEsquemaMarcacao() {
           properties: {
             foto: { type: 'integer' },
             vista_ia: { type: 'string', enum: Object.keys(VISTAS_IA) },
-            tipo: { type: 'string', enum: ['frontal', 'lateral', 'adams', 'inadequada'] },
+            tipo: { type: 'string', enum: TIPOS_FOTO },
             frente: { type: 'string', enum: ['esquerda', 'direita', 'nao_se_aplica'] },
             observacao: { type: 'string' },
             pontos: {
@@ -124,14 +143,16 @@ const limitar = (n) => Math.max(0, Math.min(1000, Math.round(Number(n) || 0)))
 
 // Limpa a marcação de uma foto: só pontos do tipo certo, dentro da foto.
 export function normalizarMarcacao(m, vista, proporcao) {
-  const tipo = ['frontal', 'lateral', 'adams', 'inadequada'].includes(m?.tipo) ? m.tipo : 'inadequada'
-  const validos = new Set((tipo === 'frontal' ? PONTOS_FRONTAL : tipo === 'lateral' ? PONTOS_LATERAL : []).map((p) => p.id))
+  const tipo = TIPOS_FOTO.includes(m?.tipo) ? m.tipo : 'inadequada'
+  const validos = new Set((PONTOS_POR_TIPO[tipo] || []).map((p) => p.id))
   const pontos = {}
   for (const p of Array.isArray(m?.pontos) ? m.pontos : []) {
     if (validos.has(p?.id)) pontos[p.id] = { x: limitar(p.x), y: limitar(p.y) }
   }
   let vistaIa = VISTAS_IA[m?.vista_ia] ? m.vista_ia : null
   if (tipo === 'adams') vistaIa = 'adams'
+  if (tipo === 'agachamento') vistaIa = 'agachamento'
+  if (tipo === 'elevacao') vistaIa = 'bracos_elevados'
   // Para onde o paciente olha: o nariz decide; sem nariz, vale o que a IA disse.
   let frente = m?.frente === 'esquerda' || m?.frente === 'direita' ? m.frente : null
   if (pontos.nariz && pontos.orelha && pontos.nariz.x !== pontos.orelha.x) frente = pontos.nariz.x > pontos.orelha.x ? 'direita' : 'esquerda'
@@ -152,7 +173,7 @@ export function achadosEmTexto(marcacoes, vistas) {
   return marcacoes
     .map((m, i) => {
       const nome = nomeVista(m, vistas[i])
-      const estado = m.tipo === 'inadequada' ? 'foto inadequada para avaliação' : m.tipo === 'adams' ? 'teste de Adams' : ''
+      const estado = { inadequada: 'foto inadequada para avaliação', adams: 'teste de Adams', agachamento: 'teste funcional: agachamento', elevacao: 'teste funcional: braços para cima' }[m.tipo] || ''
       const cab = `Foto ${i + 1} (${nome}): ${[estado, m.observacao].filter(Boolean).join('. ') || 'sem observação'}`
       const meds = medidas(m)
         .map((x) => `  medida: ${x.rotulo} = ${x.valor}${x.detalhe ? ` (${x.detalhe})` : ''}`)
@@ -253,6 +274,56 @@ export function medidas(m, tamanho) {
     }
     angVertical('orelha', 'ombro', 'Cabeça (orelha-ombro)', 'à frente', 'atrás')
     angVertical('ombro', 'quadril', 'Tronco (ombro-quadril)', 'inclinado à frente', 'inclinado para trás')
+  }
+  if (m?.tipo === 'agachamento') {
+    // Joelho em relação à linha quadril-tornozelo (vista de frente): ângulo no joelho e para que lado ele vai.
+    const meioX = px('quadril_d') && px('quadril_e') ? (px('quadril_d').x + px('quadril_e').x) / 2 : null
+    for (const [lado, nome] of [['d', 'direito'], ['e', 'esquerdo']]) {
+      const q = px(`quadril_${lado}`), j = px(`joelho_${lado}`), t = px(`tornozelo_${lado}`)
+      if (!q || !j || !t) continue
+      const a1 = Math.atan2(q.y - j.y, q.x - j.x), a2 = Math.atan2(t.y - j.y, t.x - j.x)
+      let ang = Math.abs(grau(a1 - a2))
+      if (ang > 180) ang = 360 - ang
+      const desvio = 180 - ang
+      const linhaX = q.x + ((t.x - q.x) * (j.y - q.y)) / ((t.y - q.y) || 1e-6)
+      const dentro = meioX == null ? null : Math.abs(j.x - meioX) < Math.abs(linhaX - meioX)
+      out.push({ chave: `joelho-${lado}`, rotulo: `Joelho ${nome}`, valor: `${fmt(desvio)}°`, detalhe: desvio < 3 || dentro == null ? 'alinhado' : dentro ? 'vai para dentro' : 'vai para fora' })
+    }
+    const par = (rotulo, a, b, chave) => {
+      const d = px(a), e = px(b)
+      if (!d || !e) return
+      const ang = grau(Math.atan2(Math.abs(d.y - e.y), Math.abs(d.x - e.x) || 1e-6))
+      const maisAlto = Math.abs(d.y - e.y) < 1e-6 ? null : d.y < e.y ? 'direito' : 'esquerdo'
+      out.push({ chave, rotulo, valor: `${fmt(ang)}°`, detalhe: ang < 1 || !maisAlto ? 'alinhado' : `${maisAlto} mais alto` })
+    }
+    par('Pelve no agachamento', 'quadril_d', 'quadril_e', 'quadril_d')
+    par('Ombros no agachamento', 'ombro_d', 'ombro_e', 'ombro_d')
+    // Tronco desviado para um lado: meio dos ombros × meio dos tornozelos, em % da largura entre os tornozelos.
+    const od = px('ombro_d'), oe = px('ombro_e'), td = px('tornozelo_d'), te = px('tornozelo_e')
+    if (od && oe && td && te) {
+      const base = Math.abs(td.x - te.x) || 1e-6
+      const dx = (od.x + oe.x) / 2 - (td.x + te.x) / 2
+      const pct = (Math.abs(dx) / base) * 100
+      // de frente, o lado direito do paciente fica à esquerda da foto
+      out.push({ chave: 'tronco-ag', rotulo: 'Tronco no agachamento', valor: `${fmt(pct, 0)}%`, detalhe: pct < 4.5 ? 'centralizado' : `desvia para a ${dx < 0 ? 'direita' : 'esquerda'} do paciente`, falta: pct / 2 })
+    }
+  }
+  if (m?.tipo === 'elevacao') {
+    const o = px('ombro'), q = px('quadril'), mao = px('punho') || px('cotovelo')
+    if (o && q && mao) {
+      // Elevação do braço: ângulo entre o tronco (ombro→quadril) e o braço (ombro→punho). 180° = braço alinhado ao corpo.
+      const a1 = Math.atan2(q.y - o.y, q.x - o.x), a2 = Math.atan2(mao.y - o.y, mao.x - o.x)
+      let ang = Math.abs(grau(a1 - a2))
+      if (ang > 180) ang = 360 - ang
+      const falta = Math.max(0, 180 - ang)
+      out.push({ chave: 'braco', rotulo: 'Elevação dos braços', valor: `${fmt(ang, 0)}°`, detalhe: falta < 10 ? 'elevação completa' : `cerca de ${fmt(falta, 0)}° abaixo da linha do corpo`, falta })
+    }
+    const frente = m.frente === 'esquerda' ? -1 : 1
+    const qq = px('quadril')
+    if (o && qq) {
+      const ang = grau(Math.atan2((o.x - qq.x) * frente, qq.y - o.y))
+      out.push({ chave: 'ombro-quadril', rotulo: 'Tronco com os braços para cima', valor: `${fmt(Math.abs(ang))}°`, detalhe: Math.abs(ang) < 3 ? 'vertical' : ang < 0 ? 'inclina para trás (lombar arqueia)' : 'inclina à frente' })
+    }
   }
   return out
 }
