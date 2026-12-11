@@ -13,6 +13,11 @@ const LIMITE_TEXTO = 400_000; // caracteres
 const MAX_IMAGENS = 4;
 const LIMITE_IMAGEM = 4_500_000; // caracteres em base64 por foto (a API aceita até 5 MB)
 const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp"];
+// Esforço de raciocínio: "high" na leitura das fotos e no raciocínio postural; "medium" no resto.
+const ESFORCOS = ["low", "medium", "high"];
+// Plano gratuito do Supabase: a função tem 150 s no total. Com esforço alto, desiste antes
+// e avisa o painel, que repete com esforço médio.
+const LIMITE_ALTO_MS = 110_000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -75,6 +80,7 @@ Deno.serve(async (req) => {
   if (!chave) return resposta({ erro: "A chave da API ainda não foi cadastrada no Supabase." }, 503);
 
   const { sistema, mensagem, esquema, esquemaReserva } = corpo ?? {};
+  const esforco = ESFORCOS.includes(corpo?.esforco) ? corpo.esforco : "medium";
   if (typeof sistema !== "string" || typeof mensagem !== "string" || typeof esquema !== "object" || !esquema) {
     return resposta({ erro: "Pedido incompleto." }, 400);
   }
@@ -99,12 +105,14 @@ Deno.serve(async (req) => {
   const cliente = new Anthropic({ apiKey: chave });
   const montar = (schema: unknown) => ({
     model: MODELO,
-    max_tokens: 16000,
+    max_tokens: 20000,
     // Sem cache: os pedidos são espaçados (mais de 5 min), e gravar cache custaria mais.
     system: sistema,
     messages: [{ role: "user", content: conteudo }],
-    output_config: { effort: "medium", format: { type: "json_schema", schema } },
+    output_config: { effort: esforco, format: { type: "json_schema", schema } },
   });
+  // Com esforço alto: tempo-limite próprio e sem repetição automática (para caber nos 150 s).
+  const opcoes = esforco === "high" ? { timeout: LIMITE_ALTO_MS, maxRetries: 0 } : undefined;
 
   // 2) Chama o Claude. Se o modelo recusar, a API tenta outro modelo sozinha (fallbacks).
   async function chamar(schema: unknown) {
@@ -113,11 +121,11 @@ Deno.serve(async (req) => {
         ...(montar(schema) as any),
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
-      } as any);
+      } as any, opcoes);
     } catch (e) {
       // Se a conta não aceitar o recurso de fallback, repete sem ele.
       if (e instanceof Anthropic.BadRequestError && /fallback/i.test(String(e.message))) {
-        return await cliente.messages.create(montar(schema) as any);
+        return await cliente.messages.create(montar(schema) as any, opcoes);
       }
       throw e;
     }
@@ -135,6 +143,8 @@ Deno.serve(async (req) => {
         const { texto, status } = mensagemDeErro(e2);
         return resposta({ erro: texto }, status);
       }
+    } else if (e instanceof Anthropic.APIConnectionTimeoutError) {
+      return resposta({ erro: "A análise demorou demais. Tente de novo.", tempo: true }, 504);
     } else {
       const { texto, status } = mensagemDeErro(e);
       console.error("assistente", e);
@@ -143,7 +153,11 @@ Deno.serve(async (req) => {
   }
 
   if (msg.stop_reason === "refusal") return resposta({ erro: "A IA não respondeu a este pedido. Reformule o relato e tente de novo." }, 422);
-  if (msg.stop_reason === "max_tokens") return resposta({ erro: "A resposta ficou longa demais. Tente um relato mais objetivo ou menos fotos." }, 422);
+  if (msg.stop_reason === "max_tokens") {
+    // Com esforço alto, o raciocínio pode gastar a cota: o painel repete com esforço médio.
+    if (esforco === "high") return resposta({ erro: "A análise ficou longa demais. Tente de novo.", tempo: true }, 422);
+    return resposta({ erro: "A resposta ficou longa demais. Tente um relato mais objetivo ou menos fotos." }, 422);
+  }
 
   const texto = (msg.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
   let dados: unknown;

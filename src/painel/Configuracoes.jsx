@@ -6,6 +6,7 @@ import { AreaTexto, Campo, Selecao } from '../components/ui/Campo.jsx'
 import Modal from '../components/ui/Modal.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import Carregando from '../components/ui/Carregando.jsx'
+import RefazerTodas from './RefazerTodas.jsx'
 
 const TIPOS = {
   texto: 'Texto curto',
@@ -63,6 +64,8 @@ export default function Configuracoes() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-petroleo-escuro">Ajustes</h1>
+
+      <RefazerTodas />
 
       <Card>
         <TituloSecao

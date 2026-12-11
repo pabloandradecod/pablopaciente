@@ -48,6 +48,7 @@ export async function salvarPrescricaoPropria({ pacienteId, sugestoes, substitui
       series: Math.max(1, Math.min(20, Number(s.series) || 1)),
       reps: s.reps || '10',
       observacao: s.observacao || null,
+      objetivo: s.objetivo?.trim() || null,
       ordem: k + 1
     })
   }
@@ -131,6 +132,17 @@ export function CartoesSugestoes({ sugestoes, setSugestoes, aoMensagem }) {
               </div>
             </div>
           </div>
+          {s.objetivo !== undefined && (
+            <label className="mt-2 block rounded-xl bg-petroleo-claro px-2.5 py-2">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-petroleo">Para que serve (o paciente vê)</span>
+              <input
+                value={s.objetivo}
+                onChange={(e) => mudar(i, 'objetivo', e.target.value)}
+                placeholder="Ex.: Solta a frente do peito para os ombros voltarem para trás."
+                className="mt-1 h-9 w-full rounded-lg border border-petroleo/20 bg-white px-2 text-sm"
+              />
+            </label>
+          )}
           <textarea value={s.instrucoes} onChange={(e) => mudar(i, 'instrucoes', e.target.value)} rows={3} placeholder="Como fazer" className="mt-2 w-full rounded-lg border border-cinza-200 px-2 py-1.5 text-sm" />
           <input value={s.observacao} onChange={(e) => mudar(i, 'observacao', e.target.value)} placeholder="Cuidado / observação" className="mt-1 h-9 w-full rounded-lg border border-cinza-200 px-2 text-sm" />
           <label

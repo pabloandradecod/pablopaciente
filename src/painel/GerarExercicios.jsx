@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   assistenteDisponivel, chamarAssistente, enviarFotoPostural, lerTreino, listarExercicios, listarPrescricao, salvarRelatorio, salvarTreino
 } from '../lib/api.js'
 import {
   ligarSugestoes, montarEsquemaExercicios, montarEsquemaTreino, montarMensagemExercicios, montarMensagemTreino, montarSistemaExercicios,
-  montarSistemaTreino, normalizarPostura, treinosDaResposta
+  montarSistemaTreino, treinosDaResposta, vincularExercicios
 } from '../lib/assistente.js'
 import Card from '../components/ui/Card.jsx'
 import Botao from '../components/ui/Botao.jsx'
@@ -13,14 +13,14 @@ import { AreaTexto } from '../components/ui/Campo.jsx'
 import { CartoesSugestoes, salvarPrescricaoPropria } from './prescricaoPropria.jsx'
 import AnexarFotos from './AnexarFotos.jsx'
 import AnalisePostural from './AnalisePostural.jsx'
-import { marcarFotos, textoRelatorioPostural } from '../lib/analisePostural.js'
-import { achadosEmTexto } from '../lib/postura.js'
+import { marcarFotos, raciocinioPostural, textoRelatorioPostural } from '../lib/analisePostural.js'
 
 const real = (v) => `US$ ${v.toFixed(3).replace('.', ',')}`
 
 // Depois da avaliação, um clique gera tudo:
-// 1) análise postural das fotos (se houver) + EXERCÍCIOS DO DR. PABLO (casa, sem animações);
-// 2) EXERCÍCIOS PARA ACADEMIA (treino A/B/C, só animações da galeria), usando os achados posturais.
+// 1) análise postural das fotos (se houver): leitura de cada foto e raciocínio clínico;
+// 2) EXERCÍCIOS DO DR. PABLO (casa, sem animações), cada um ligado aos achados, com plano em etapas;
+// 3) EXERCÍCIOS PARA ACADEMIA (treino A/B/C, só animações da galeria), usando os achados posturais.
 // São dois pedidos separados à IA, para nunca misturar as duas prescrições.
 export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar }) {
   const [api, setApi] = useState(null)
@@ -28,7 +28,7 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
   const [fotos, setFotos] = useState([])
   const [comTreino, setComTreino] = useState(true)
   const [etapa, setEtapa] = useState('') // texto do progresso enquanto gera
-  const [resultado, setResultado] = useState(null) // { postura, fotos, orientacao, treinos, orientacoesTreino, custo }
+  const [resultado, setResultado] = useState(null) // { posturaBase, plano, fotos, marcacoes, orientacao, treinos, orientacoesTreino, custo }
   const [sugestoes, setSugestoes] = useState([])
   const [atuais, setAtuais] = useState([])
   const [treinoAtual, setTreinoAtual] = useState(null)
@@ -43,6 +43,12 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
     lerTreino(paciente.id).then(setTreinoAtual).catch(() => {})
   }, [paciente.id])
 
+  // A análise postural ligada aos exercícios escolhidos (muda quando o Dr. Pablo tira ou edita um exercício).
+  const postura = useMemo(
+    () => (resultado?.posturaBase ? vincularExercicios(resultado.posturaBase, sugestoes.filter((s) => s.incluir), resultado.plano) : null),
+    [resultado?.posturaBase, resultado?.plano, sugestoes]
+  )
+
   const temAvaliacao = Boolean(avaliacao?.id) && Object.keys(avaliacao?.respostas || {}).length > 0
   const pode = temAvaliacao || fotos.length > 0
   const gerando = Boolean(etapa)
@@ -53,31 +59,37 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
     setResultado(null)
     setSugestoes([])
     const vistas = fotos.map((f) => f.vista)
+    const respostas = avaliacao?.respostas || {}
     let custo = 0
     try {
-      // 0) Fotos: a IA marca os pontos anatômicos e os desvios de cada foto (em lotes).
+      // 1) Fotos: leitura de cada foto (pontos, medidas e desvios) e raciocínio clínico sobre o conjunto.
       let marcacoes = []
+      let posturaBase = null
       if (fotos.length) {
-        const m = await marcarFotos(fotos, (feitas, total) => setEtapa(`Marcando os pontos e medindo as fotos (${feitas} de ${total})...`))
+        const m = await marcarFotos(fotos, (feitas, total) => setEtapa(`Lendo cada foto, da cabeça aos pés (${feitas} de ${total})...`))
         marcacoes = m.marcacoes
         custo += m.custo
+        setEtapa('Raciocínio clínico: cadeias, mecanismo provável e prioridades...')
+        const r0 = await raciocinioPostural({ marcacoes, vistas, paciente, campos, respostas })
+        posturaBase = r0.postura
+        custo += r0.custo
       }
-      // 1) Exercícios do Dr. Pablo + análise postural consolidada (só texto, sem reenviar as fotos)
-      setEtapa(fotos.length ? 'Consolidando a análise postural e montando os exercícios do Dr. Pablo...' : 'Montando os exercícios do Dr. Pablo...')
+      // 2) Exercícios do Dr. Pablo, cada um ligado aos achados (só texto, sem reenviar as fotos)
+      setEtapa(fotos.length ? 'Escolhendo os exercícios para cada achado...' : 'Montando os exercícios do Dr. Pablo...')
       const biblioteca = await listarExercicios()
       const r1 = await chamarAssistente({
-        sistema: montarSistemaExercicios({ biblioteca, comFotos: fotos.length > 0 }),
-        mensagem: montarMensagemExercicios({
-          paciente, campos, respostas: avaliacao?.respostas || {}, notas, fotos: vistas, analiseFotos: fotos.length ? achadosEmTexto(marcacoes, vistas) : ''
-        }),
-        esquema: montarEsquemaExercicios({ biblioteca, comFotos: fotos.length > 0 })
+        sistema: montarSistemaExercicios({ biblioteca, comFotos: Boolean(posturaBase) }),
+        mensagem: montarMensagemExercicios({ paciente, campos, respostas, notas, postura: posturaBase }),
+        esquema: montarEsquemaExercicios({ biblioteca, postura: posturaBase })
       })
       custo += r1.custo_usd || 0
       const novas = ligarSugestoes(r1.dados, biblioteca)
-      const postura = normalizarPostura(r1.dados?.postura)
+      const plano = r1.dados?.plano || null
+      const postura = posturaBase ? vincularExercicios(posturaBase, novas, plano) : null
       setSugestoes(novas)
       const base = {
-        postura,
+        posturaBase,
+        plano,
         fotos: fotos.map((f) => ({ blob: f.blob, previa: f.previa, vista: f.vista })),
         marcacoes,
         orientacao: r1.dados?.orientacao || '',
@@ -126,14 +138,14 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
         partes.push('treino de academia A, B e C')
       }
 
-      if (resultado.postura) {
+      if (postura) {
         // Fotos no espaço privado; a análise fica nos relatórios da ficha.
         const fotosSalvas = []
         for (const f of resultado.fotos) fotosSalvas.push({ caminho: await enviarFotoPostural(paciente.id, f.blob), vista: f.vista })
         await salvarRelatorio({
           paciente_id: paciente.id,
-          relatorio: textoRelatorioPostural(resultado.postura),
-          resposta: { postura: resultado.postura, marcacoes: resultado.marcacoes, exercicios: sugestoes.filter((s) => s.incluir).map((s) => s.nome), alertas: [] },
+          relatorio: textoRelatorioPostural(postura),
+          resposta: { postura, marcacoes: resultado.marcacoes, exercicios: sugestoes.filter((s) => s.incluir).map((s) => s.nome), alertas: [] },
           origem: 'api',
           fotos: fotosSalvas,
           visivel_paciente: true
@@ -201,23 +213,23 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
             {etapa}
           </p>
         )}
-        {gerando && <p className="mt-1 text-xs text-cinza-600">{fotos.length > 4 ? 'Com muitas fotos leva de 2 a 4 minutos.' : comTreino ? 'O conjunto leva de 1 a 2 minutos.' : 'Leva de 20 a 60 segundos.'}</p>}
+        {gerando && <p className="mt-1 text-xs text-cinza-600">{fotos.length ? 'A análise completa das fotos leva de 3 a 6 minutos. Pode deixar a tela aberta.' : comTreino ? 'O conjunto leva de 1 a 2 minutos.' : 'Leva de 20 a 60 segundos.'}</p>}
       </div>
 
       {resultado && (
         <div className="mt-5 space-y-5">
           {resultado.custo > 0 && !gerando && <p className="text-xs text-cinza-600">Custo total: cerca de {real(resultado.custo)}</p>}
 
-          {resultado.postura && (
+          {postura && (
             <section>
               <h3 className="mb-2 flex items-center gap-2 font-bold text-petroleo-escuro"><Icone nome="camera" tamanho={18} /> Análise postural</h3>
               <div className="rounded-2xl bg-cinza-50 p-3">
                 <AnalisePostural
-                  postura={resultado.postura}
+                  postura={postura}
                   fotos={resultado.fotos}
                   marcacoes={resultado.marcacoes}
                   aoMudarMarcacao={(i, m) => setResultado((r) => ({ ...r, marcacoes: r.marcacoes.map((x, k) => (k === i ? m : x)) }))}
-                  aoRemover={(i) => setResultado((r) => ({ ...r, postura: { ...r.postura, achados: r.postura.achados.filter((_, k) => k !== i) } }))}
+                  aoRemover={(i) => setResultado((r) => ({ ...r, posturaBase: { ...r.posturaBase, achados: r.posturaBase.achados.filter((_, k) => k !== i) } }))}
                 />
               </div>
             </section>

@@ -78,12 +78,20 @@ COMO MARCAR (frontal, lateral, agachamento e elevacao; Adams e inadequada ficam 
    ELEVACAO: ${PONTOS_ELEVACAO.map((p) => p.id).join(', ')}, do lado voltado para a câmera. Cotovelo e punho do braço desse lado. Marque também o nariz e informe "frente".
 6. Marque tudo o que estiver visível, mesmo se a foto cortar as pernas. Não marque o que não aparece. Não invente.
 
-ACHADOS
-7. "achados": desvios observáveis na foto, com região, lado do paciente, intensidade e uma frase objetiva. Use linguagem de observação ("aparente", "sugere"), nunca diagnóstico. Desvio lateral é "desvio lateral aparente", não "escoliose".
-8a. Agachamento: observe se os joelhos vão para dentro ou para fora em relação à linha quadril-tornozelo, se a pelve ou o tronco desviam para um lado, se os calcanhares saem do chão e se o tronco inclina muito à frente.
-8b. Braços para cima: observe se os braços alcançam a linha do corpo (elevação completa), se há diferença entre os lados e se a lombar arqueia ou as costelas abrem para compensar.
-8. Teste de Adams: avalie a simetria das costas na flexão (gibosidade costal ou lombar de um lado, assimetria paravertebral). Diga se há ou não assimetria aparente e de que lado; se houver, sugira confirmar com exame específico.
-9. "observacao": uma frase curta sobre a qualidade da foto (enquadramento, câmera, roupa) que afete a leitura.`
+ACHADOS (olhar de especialista: varra a foto da cabeça aos pés, como no simetrógrafo, e use o roteiro da vista abaixo)
+7. "achados": TODOS os desvios observáveis nesta foto, um por item (não junte dois desvios no mesmo item), com região, lado do paciente, intensidade e confiança. "achado" é uma frase técnica e específica: o quê, de que lado e quanto, com a referência visual usada (ex.: "acrômio direito mais baixo que o esquerdo, cerca de um dedo", "trago bem à frente da linha do acrômio", "borda medial da escápula esquerda descolada das costelas").
+   "confianca": "Alta" quando o desvio é nítido e a foto é boa; "Media" quando depende do ângulo, da roupa ou do cabelo; "Baixa" quando é só sugestivo.
+   Use linguagem de observação ("aparente", "sugere"), nunca diagnóstico. Desvio lateral é "desvio lateral aparente", não "escoliose".
+8. "alinhados": o que está BEM nesta foto, em itens curtos (ex.: "Pelve nivelada", "Joelhos alinhados na linha quadril-tornozelo"). Lista vazia se nada estiver bem.
+
+ROTEIRO POR VISTA (olhe cada item; registre só o que realmente aparece)
+- Anterior: inclinação e rotação da cabeça; altura dos olhos e das orelhas; altura dos ombros e das clavículas; ombros rodados para dentro (dorso da mão virado para a frente); espaço entre braço e tronco de cada lado (triângulo de Tales); desvio do esterno e da linha média do tronco; altura das cristas ilíacas e das espinhas ilíacas anteriores; rotação da pelve; patelas (convergentes, divergentes, alturas); joelhos para dentro ou para fora; rotação das pernas; pés virados para fora, arco plantar aparentemente baixo, apoio mais de um lado.
+- Posterior: inclinação da cabeça; altura dos ombros; escápulas (altura, distância da coluna, abdução, borda medial descolada, rotação); alinhamento da coluna (desvio lateral aparente e para que lado fica a convexidade); volume da musculatura ao lado da coluna; triângulo de Tales; altura das cristas ilíacas; pregas dos glúteos e atrás dos joelhos; tendão de Aquiles e calcanhar (para dentro ou para fora); apoio dos pés.
+- Lateral: cabeça à frente (trago à frente da linha do acrômio) e queixo projetado; curva do pescoço; ombro à frente da linha de prumo; curvatura torácica (aumentada ou retificada); curva lombar (aumentada ou retificada); inclinação da pelve (anteversão ou retroversão, pela linha do cinto e das espinhas ilíacas); tronco para trás com a pelve à frente (sway back); joelhos em hiperextensão ou dobrados; peso mais na frente do pé ou no calcanhar; abdome projetado.
+- Agachamento: joelhos para dentro ou para fora em relação à linha quadril-tornozelo; pelve ou tronco desviando para um lado (peso mais de um lado); calcanhares saindo do chão (pouca dobra do tornozelo); pés girando para fora; tronco inclinando muito à frente; profundidade alcançada; ombros e braços caindo.
+- Braços para cima: se os braços alcançam a linha do corpo (elevação completa); diferença entre os lados; lombar arqueando ou costelas abrindo para compensar; cabeça indo à frente; ombros subindo em direção às orelhas; cotovelos dobrando.
+- Teste de Adams: simetria das costas na flexão (gibosidade costal ou lombar de um lado, assimetria da musculatura ao lado da coluna). Diga se há ou não assimetria aparente e de que lado; se houver, sugira confirmar com exame específico.
+9. "observacao": uma frase curta sobre a qualidade da foto (enquadramento, altura da câmera, roupa) que afete a leitura.`
 }
 
 export function montarMensagemMarcacao(vistas, inicio) {
@@ -102,7 +110,7 @@ export function montarEsquemaMarcacao() {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['foto', 'vista_ia', 'tipo', 'frente', 'observacao', 'pontos', 'achados'],
+          required: ['foto', 'vista_ia', 'tipo', 'frente', 'observacao', 'pontos', 'achados', 'alinhados'],
           properties: {
             foto: { type: 'integer' },
             vista_ia: { type: 'string', enum: Object.keys(VISTAS_IA) },
@@ -123,15 +131,17 @@ export function montarEsquemaMarcacao() {
               items: {
                 type: 'object',
                 additionalProperties: false,
-                required: ['regiao', 'achado', 'lado', 'intensidade'],
+                required: ['regiao', 'achado', 'lado', 'intensidade', 'confianca'],
                 properties: {
                   regiao: { type: 'string', enum: REGIOES_POSTURA },
                   achado: { type: 'string' },
                   lado: { type: 'string', enum: ['Direito', 'Esquerdo', 'Bilateral', 'Central'] },
-                  intensidade: { type: 'string', enum: INTENSIDADES }
+                  intensidade: { type: 'string', enum: INTENSIDADES },
+                  confianca: { type: 'string', enum: ['Alta', 'Media', 'Baixa'] }
                 }
               }
-            }
+            },
+            alinhados: { type: 'array', items: { type: 'string' } }
           }
         }
       }
@@ -164,7 +174,8 @@ export function normalizarMarcacao(m, vista, proporcao) {
     frente,
     observacao: String(m?.observacao || ''),
     pontos,
-    achados: (Array.isArray(m?.achados) ? m.achados : []).filter((a) => a?.achado)
+    achados: (Array.isArray(m?.achados) ? m.achados : []).filter((a) => a?.achado),
+    alinhados: (Array.isArray(m?.alinhados) ? m.alinhados : []).map(String).filter(Boolean)
   }
 }
 
@@ -178,8 +189,11 @@ export function achadosEmTexto(marcacoes, vistas) {
       const meds = medidas(m)
         .map((x) => `  medida: ${x.rotulo} = ${x.valor}${x.detalhe ? ` (${x.detalhe})` : ''}`)
         .join('\n')
-      const ach = m.achados.map((a) => `  - ${a.regiao} (${a.lado}, ${a.intensidade.toLowerCase()}): ${a.achado}`).join('\n')
-      return [cab, meds, ach].filter(Boolean).join('\n')
+      const ach = m.achados
+        .map((a) => `  - ${a.regiao} (${a.lado}, ${String(a.intensidade || '').toLowerCase()}${a.confianca ? `, confiança ${a.confianca.toLowerCase()}` : ''}): ${a.achado}`)
+        .join('\n')
+      const bem = m.alinhados?.length ? `  bem alinhado: ${m.alinhados.join('; ')}` : ''
+      return [cab, meds, ach, bem].filter(Boolean).join('\n')
     })
     .join('\n')
 }

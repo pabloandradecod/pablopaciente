@@ -43,7 +43,9 @@ export default function AbaExercicios({ pacienteId }) {
   }
   async function persistir(item) {
     try {
-      await atualizarPrescricao(item.id, { series: Number(item.series) || 1, reps: item.reps || '1', observacao: item.observacao || null })
+      await atualizarPrescricao(item.id, {
+        series: Number(item.series) || 1, reps: item.reps || '1', observacao: item.observacao || null, objetivo: item.objetivo?.trim() || null
+      })
     } catch (e) {
       setErro(e.message)
     }
@@ -117,6 +119,14 @@ export default function AbaExercicios({ pacienteId }) {
                 />
               </label>
             </div>
+            <input
+              placeholder="Para que serve (o paciente vê no card do exercício)"
+              value={i.objetivo || ''}
+              onChange={(e) => atualizar(i.id, 'objetivo', e.target.value)}
+              onBlur={() => persistir(i)}
+              className="mt-2 h-10 w-full rounded-lg border border-petroleo/20 bg-petroleo-claro/50 px-2 text-sm"
+              aria-label="Para que serve"
+            />
             <input
               placeholder="Observação para este paciente (opcional)"
               value={i.observacao || ''}

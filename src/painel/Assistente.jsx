@@ -4,7 +4,10 @@ import {
   assistenteDisponivel, chamarAssistente, contarSessoes, enviarFotoPostural, listarCampos, listarExercicios, listarPacientes, listarPrescricao, salvarAvaliacao,
   salvarRelatorio, ultimaAvaliacao
 } from '../lib/api.js'
-import { filtrarAvaliacao, ligarSugestoes, lerResposta, montarEsquema, montarMensagem, montarPrompt, montarSistema, normalizarRespostaApi } from '../lib/assistente.js'
+import {
+  filtrarAvaliacao, ligarSugestoes, lerResposta, montarEsquema, montarMensagem, montarPrompt, montarSistema, normalizarRespostaApi, posturaEmTexto,
+  vincularExercicios
+} from '../lib/assistente.js'
 import { hojeISO, primeiroNome } from '../lib/datas.js'
 import { useDitado } from './useDitado.js'
 import Botao from '../components/ui/Botao.jsx'
@@ -15,8 +18,7 @@ import CampoAvaliacao from './CampoAvaliacao.jsx'
 import { CartoesSugestoes, salvarPrescricaoPropria } from './prescricaoPropria.jsx'
 import AnalisePostural from './AnalisePostural.jsx'
 import AnexarFotos from './AnexarFotos.jsx'
-import { marcarFotos } from '../lib/analisePostural.js'
-import { achadosEmTexto } from '../lib/postura.js'
+import { marcarFotos, raciocinioPostural } from '../lib/analisePostural.js'
 
 const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -127,31 +129,41 @@ export default function Assistente() {
     setErroIa('')
     try {
       const vistas = fotos.map((f) => f.vista)
-      // Fotos: marca os pontos uma vez; num ajuste, reaproveita a marcação já feita.
-      let marcacoes = ajuste && leitura?.marcacoes?.length === fotos.length ? leitura.marcacoes : []
+      // Fotos: leitura de cada foto e raciocínio clínico, feitos uma vez; num ajuste, reaproveita os dois.
+      const reaproveita = ajuste && leitura?.marcacoes?.length === fotos.length && leitura?.posturaBase
+      let marcacoes = reaproveita ? leitura.marcacoes : []
+      let posturaBase = reaproveita ? leitura.posturaBase : null
       let custoFotos = 0
-      if (fotos.length && !marcacoes.length) {
-        const m = await marcarFotos(fotos, (feitas, total) => setProgresso(`Marcando os pontos e medindo as fotos (${feitas} de ${total})...`))
+      if (fotos.length && !reaproveita) {
+        const m = await marcarFotos(fotos, (feitas, total) => setProgresso(`Lendo cada foto, da cabeça aos pés (${feitas} de ${total})...`))
         marcacoes = m.marcacoes
         custoFotos = m.custo
+        setProgresso('Raciocínio clínico: cadeias, mecanismo provável e prioridades...')
+        const r0 = await raciocinioPostural({
+          marcacoes, vistas, paciente, campos: contexto.campos, respostas: contexto.avaliacaoAnterior?.respostas || {}, relato
+        })
+        posturaBase = r0.postura
+        custoFotos += r0.custo
       }
-      setProgresso('')
+      setProgresso(fotos.length ? 'Escolhendo os exercícios para cada achado e escrevendo o relatório...' : '')
       const sistema = montarSistema({ ...contexto, modo: 'api', fotos: vistas })
       const mensagem = montarMensagem({
         paciente, ...contexto, relato, anterior: ajuste ? leitura?.bruto : null, ajuste, modo: 'api', fotos: vistas,
-        analiseFotos: fotos.length ? achadosEmTexto(marcacoes, vistas) : ''
+        analiseFotos: posturaBase ? posturaEmTexto(posturaBase) : ''
       })
       const r = await chamarAssistente({
         sistema,
         mensagem,
-        esquema: montarEsquema({ ...contexto, comFotos: fotos.length > 0 })
+        esquema: montarEsquema({ ...contexto, comFotos: fotos.length > 0, idsAchados: posturaBase ? posturaBase.achados.map((a) => a.id) : [] })
       })
+      setProgresso('')
       r.custo_usd = (r.custo_usd || 0) + custoFotos
       const n = normalizarRespostaApi(r.dados)
       setLeitura({
         versao: Date.now(),
         relatorio: n.relatorio,
-        dados: { ...n.dados, avaliacao: filtrarAvaliacao(n.dados.avaliacao, contexto.campos) },
+        dados: { ...n.dados, postura: posturaBase, avaliacao: filtrarAvaliacao(n.dados.avaliacao, contexto.campos) },
+        posturaBase,
         bruto: r.dados,
         custo: r.custo_usd,
         origem: 'api',
@@ -160,6 +172,7 @@ export default function Assistente() {
       })
     } catch (e) {
       setErroIa(e.message)
+      setProgresso('')
     }
     setGerando(false)
   }
@@ -250,9 +263,9 @@ export default function Assistente() {
           <Assist>
             <p className="flex items-center gap-2 font-semibold text-petroleo">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-petroleo border-t-transparent" />
-              {progresso || (fotos.length ? 'Consolidando a análise postural e montando a prescrição...' : 'Analisando a avaliação e montando a prescrição...')}
+              {progresso || (fotos.length ? 'Preparando a análise postural...' : 'Analisando a avaliação e montando a prescrição...')}
             </p>
-            <p className="mt-1 text-sm text-cinza-600">{fotos.length > 4 ? 'Com muitas fotos leva de 2 a 4 minutos.' : fotos.length ? 'Com fotos leva de 1 a 2 minutos.' : 'Leva de 20 a 60 segundos.'}</p>
+            <p className="mt-1 text-sm text-cinza-600">{fotos.length ? 'A análise completa das fotos leva de 3 a 6 minutos. Pode deixar a tela aberta.' : 'Leva de 20 a 60 segundos.'}</p>
           </Assist>
         )}
 
@@ -416,7 +429,12 @@ function Revisao({ paciente, contexto, leitura, setLeitura, aoSalvar, aoAjustar,
   // Exercícios do Dr. Pablo: liga à biblioteca própria (nunca à galeria de academia).
   const [sugestoes, setSugestoes] = useState(() => ligarSugestoes(leitura.dados, biblioteca))
   const [msgVideo, setMsgVideo] = useState('')
-  const [postura, setPostura] = useState(leitura.dados.postura || null)
+  // Análise postural ligada aos exercícios escolhidos (muda quando o Dr. Pablo tira ou edita um exercício).
+  const [posturaBase, setPosturaBase] = useState(leitura.dados.postura || null)
+  const postura = useMemo(
+    () => (posturaBase ? vincularExercicios(posturaBase, sugestoes.filter((s) => s.incluir), leitura.dados.plano) : null),
+    [posturaBase, sugestoes, leitura.dados.plano]
+  )
   const [marcacoes, setMarcacoes] = useState(leitura.marcacoes || [])
   const av = leitura.dados.avaliacao
   const preenchidos = campos.filter((c) => av[c.chave] !== undefined)
@@ -491,7 +509,7 @@ function Revisao({ paciente, contexto, leitura, setLeitura, aoSalvar, aoAjustar,
               fotos={leitura.fotos || []}
               marcacoes={marcacoes}
               aoMudarMarcacao={(i, m) => setMarcacoes((l) => l.map((x, k) => (k === i ? m : x)))}
-              aoRemover={(i) => setPostura((p) => ({ ...p, achados: p.achados.filter((_, k) => k !== i) }))}
+              aoRemover={(i) => setPosturaBase((p) => ({ ...p, achados: p.achados.filter((_, k) => k !== i) }))}
             />
           </div>
         </div>

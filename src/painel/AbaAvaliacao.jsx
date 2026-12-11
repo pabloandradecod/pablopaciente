@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { atualizarRelatorio, definirRelatorioVisivel, listarCampos, listarRelatorios, salvarAvaliacao, ultimaAvaliacao } from '../lib/api.js'
-import { refazerAnalise, textoRelatorioPostural } from '../lib/analisePostural.js'
+import { definirRelatorioVisivel, listarCampos, listarRelatorios, salvarAvaliacao, ultimaAvaliacao } from '../lib/api.js'
+import { custoRefazer, refazerAnalise } from '../lib/analisePostural.js'
 import TextoRelatorio from '../components/TextoRelatorio.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import GerarExercicios from './GerarExercicios.jsx'
@@ -89,17 +89,11 @@ function Relatorios({ pacienteId, paciente, campos, respostas }) {
 
   async function refazer(r) {
     const n = (r.fotos || []).length
-    if (!confirm(`Refazer a análise das ${n} fotos com a versão mais nova? Os exercícios prescritos continuam os mesmos. Custo aproximado: US$ ${(0.035 * n + 0.03).toFixed(2).replace('.', ',')}.`)) return
+    if (!confirm(`Refazer a análise das ${n} fotos com a versão mais nova (leitura de cada foto, raciocínio clínico e ligação de cada exercício aos achados)? Os exercícios prescritos continuam os mesmos e ganham o "para que serve". Leva alguns minutos. Custo aproximado: US$ ${custoRefazer(n).toFixed(2).replace('.', ',')}.`)) return
     setMsgRefazer('')
     try {
-      const novo = await refazerAnalise({
-        relatorio: r, paciente, campos, respostas: respostas || {}, exercicios: r.resposta?.exercicios || [], aoProgresso: setRefazendo
-      })
-      const atualizado = await atualizarRelatorio(r.id, {
-        resposta: { ...r.resposta, postura: novo.postura, marcacoes: novo.marcacoes },
-        relatorio: textoRelatorioPostural(novo.postura)
-      })
-      setLista((l) => l.map((x) => (x.id === r.id ? atualizado : x)))
+      const novo = await refazerAnalise({ relatorio: r, paciente, campos, respostas: respostas || {}, aoProgresso: setRefazendo })
+      setLista((l) => l.map((x) => (x.id === r.id ? novo.relatorio : x)))
       setMsgRefazer(`Análise refeita. Custo: cerca de US$ ${novo.custo.toFixed(3).replace('.', ',')}.`)
     } catch (e) {
       setMsgRefazer(e.message)

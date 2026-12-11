@@ -293,6 +293,16 @@ export async function listarRelatorios(pacienteId) {
     await supabase.from('relatorios_ia').select('*').eq('paciente_id', pacienteId).order('criado_em', { ascending: false })
   )
 }
+// Todas as análises posturais salvas (com fotos), de todos os pacientes: usado para refazer em lote.
+export async function listarAnalisesPosturais() {
+  const rows = checar(
+    await supabase
+      .from('relatorios_ia')
+      .select('id, paciente_id, fotos, resposta, criado_em, pacientes(id, nome, data_nascimento)')
+      .order('criado_em', { ascending: false })
+  )
+  return rows.filter((r) => r.resposta?.postura && (r.fotos || []).length > 0)
+}
 export async function salvarRelatorio(r) {
   return checar(await supabase.from('relatorios_ia').insert(r).select().single())
 }
@@ -319,16 +329,31 @@ export async function chamarAssistente(corpo) {
   const { data, error } = await supabase.functions.invoke('assistente', { body: corpo })
   if (error) {
     // Tenta ler a mensagem amigável devolvida pela função.
-    let texto = ''
+    let corpoErro = null
     try {
-      texto = (await error.context?.json?.())?.erro || ''
+      corpoErro = await error.context?.json?.()
     } catch {
       /* sem corpo */
     }
-    throw new Error(texto || 'Não foi possível falar com a IA agora.')
+    const e = new Error(corpoErro?.erro || 'Não foi possível falar com a IA agora.')
+    e.status = error.context?.status || 0
+    // Demorou demais (aviso da função) ou a plataforma cortou a função sem resposta.
+    e.tempo = Boolean(corpoErro?.tempo) || (!corpoErro?.erro && (e.status === 0 || e.status >= 500))
+    throw e
   }
   if (data?.erro) throw new Error(data.erro)
   return data
+}
+
+// Pedido com raciocínio mais profundo (esforço alto). Se não couber no tempo da função,
+// repete com o esforço médio, para a análise nunca ficar sem resposta.
+export async function chamarAssistenteProfundo(corpo) {
+  try {
+    return await chamarAssistente({ ...corpo, esforco: 'high' })
+  } catch (e) {
+    if (!e.tempo) throw e
+    return await chamarAssistente({ ...corpo, esforco: 'medium' })
+  }
 }
 
 // ---------------- Sugestão de treino A/B/C ----------------

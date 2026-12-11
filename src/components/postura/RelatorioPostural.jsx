@@ -16,6 +16,8 @@ const NIVEL = { Leve: 1, Moderada: 2, Acentuada: 3 }
 const num = (v) => Math.abs(parseFloat(String(v ?? '').replace(',', '.')))
 const fmt = (n, casas = 1) => n.toFixed(casas).replace('.', ',')
 const AMPLIA = 4
+const COR_PRIORIDADE = { Alta: '#C8373C', Média: '#C2571A', Baixa: '#5C6668' }
+const FUNDO_PRIORIDADE = { Alta: '#FDECEC', Média: '#FFF1E5', Baixa: '#F6F7F7' }
 
 // ---------------------------------------------------------------- cabeçalho
 
@@ -371,7 +373,8 @@ function acharExercicio(nome, exercicios) {
 // Achado na versão do paciente: título curto em palavras simples, o que isso quer dizer,
 // os exercícios que cuidam disso (com capa) e o texto técnico guardado em "Detalhes técnicos".
 function AchadoPaciente({ a, cor, meds, exercicios }) {
-  const titulo = tituloSimples(a.achado)
+  const titulo = a.titulo_paciente || tituloSimples(a.achado)
+  const explicacao = a.explicacao_paciente || explicacaoRegiao(a.regiao)
   const lado = (a.lado === 'Direito' || a.lado === 'Esquerdo') && !/direit|esquerd/i.test(titulo) ? `lado ${a.lado.toLowerCase()}` : null
   const exs = (a.exercicios || []).map((nome) => ({ nome, ex: acharExercicio(nome, exercicios) }))
   return (
@@ -385,11 +388,14 @@ function AchadoPaciente({ a, cor, meds, exercicios }) {
           <span className="rounded-full px-2 py-0.5 text-[10.5px] font-extrabold" style={{ background: `${cor}26`, color: a.intensidade === 'Leve' ? '#9A7608' : cor === COR_INT.Acentuada ? '#C8373C' : '#C2571A' }}>
             {a.intensidade}
           </span>
+          {a.prioridade === 'Alta' && (
+            <span className="rounded-full bg-petroleo px-2 py-0.5 text-[10.5px] font-extrabold text-white">Foco principal</span>
+          )}
         </div>
         <p className="mt-1 text-[17px] font-extrabold leading-snug text-tinta">
           {titulo}{lado && <span className="font-semibold text-cinza-600"> · {lado}</span>}
         </p>
-        {explicacaoRegiao(a.regiao) && <p className="mt-1 text-[13px] leading-snug text-cinza-600">{explicacaoRegiao(a.regiao)}</p>}
+        {explicacao && <p className="mt-1 text-[13px] leading-snug text-cinza-600">{explicacao}</p>}
         {exs.length > 0 && (
           <div className="mt-3">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-petroleo">Seu exercício para isso</div>
@@ -412,6 +418,7 @@ function AchadoPaciente({ a, cor, meds, exercicios }) {
           </summary>
           <div className="mt-1.5 space-y-1.5 rounded-xl bg-cinza-50 p-2.5 text-[12px] leading-relaxed text-cinza-600">
             <p>{simplificar(a.achado)}</p>
+            {a.mecanismo && <p><strong className="text-tinta">Por que acontece:</strong> {a.mecanismo}</p>}
             {meds.length > 0 && (
               <div className="flex flex-wrap gap-1">
                 {meds.map((m) => (
@@ -463,11 +470,16 @@ export function AchadosDetalhados({ achados = [], marcacoes = [], aoRemover, pac
                     </button>
                   )}
                 </div>
-                <div className="mt-1.5 flex items-center gap-2">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <div className="flex gap-0.5" aria-label={`Intensidade ${a.intensidade}`}>
                     {[1, 2, 3].map((n) => <span key={n} className="h-1.5 w-5 rounded-full" style={{ background: n <= (NIVEL[a.intensidade] || 1) ? cor : '#ECEEEE' }} />)}
                   </div>
                   <span className="text-[11px] font-extrabold" style={{ color: a.intensidade === 'Leve' ? '#B98E0B' : cor }}>{a.intensidade}</span>
+                  {a.prioridade && (
+                    <span className="whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-extrabold" style={{ background: FUNDO_PRIORIDADE[a.prioridade], color: COR_PRIORIDADE[a.prioridade] }}>
+                      Prioridade {a.prioridade.toLowerCase()}
+                    </span>
+                  )}
                   {a.vista && <span className="truncate text-[11px] text-cinza-400">· {a.vista}</span>}
                 </div>
                 {meds.length > 0 && (
@@ -480,7 +492,22 @@ export function AchadosDetalhados({ achados = [], marcacoes = [], aoRemover, pac
                     ))}
                   </div>
                 )}
-                {a.relevancia && <p className="mt-2 text-xs leading-relaxed text-cinza-600">{a.relevancia}</p>}
+                {(a.mecanismo || a.teste) && (
+                  <div className="mt-2 space-y-1.5 rounded-2xl bg-cinza-50 p-2.5 text-xs leading-relaxed">
+                    {a.mecanismo && (
+                      <p><span className="font-extrabold text-petroleo-escuro">Provável mecanismo: </span><span className="text-tinta">{a.mecanismo}</span></p>
+                    )}
+                    {a.teste && (
+                      <p><span className="font-extrabold text-petroleo-escuro">Para confirmar no consultório: </span><span className="text-tinta">{a.teste}</span></p>
+                    )}
+                  </div>
+                )}
+                {a.relevancia && (
+                  <p className="mt-2 text-xs leading-relaxed text-cinza-600">
+                    {a.mecanismo && <span className="font-bold text-cinza-600">Relação com a queixa: </span>}
+                    {a.relevancia}
+                  </p>
+                )}
                 {a.exercicios?.length > 0 && (
                   <div className="mt-2 border-t border-cinza-100 pt-2">
                     <div className="text-[10px] font-extrabold uppercase tracking-wider text-cinza-400">Trabalhado com</div>
@@ -500,5 +527,97 @@ export function AchadosDetalhados({ achados = [], marcacoes = [], aoRemover, pac
         )
       })}
     </ul>
+  )
+}
+
+// ---------------------------------------------------------------- raciocínio clínico (análise completa)
+
+// O que está bem alinhado: o paciente se vê por inteiro, não só pelos desvios.
+export function PontosFortes({ itens = [], paciente = false }) {
+  if (!itens.length) return null
+  return (
+    <div className="quebra-evitar rounded-3xl border border-ok/20 bg-[#EAF5EF] p-4">
+      <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-ok">
+        <Icone nome="check" tamanho={14} espessura={2.6} /> {paciente ? 'O que está bem' : 'Pontos fortes'}
+      </div>
+      <ul className="mt-2 space-y-1.5">
+        {itens.map((t, i) => (
+          <li key={i} className="flex gap-2 text-[13.5px] leading-snug text-tinta">
+            <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-ok" />
+            <span>{paciente ? simplificar(t) : t}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// Como os achados se ligam (cadeias): o porquê do padrão, para o Dr. Pablo e para o paciente.
+export function CadeiasPosturais({ cadeias = [], achados = [], paciente = false }) {
+  if (!cadeias.length) return null
+  const porId = Object.fromEntries(achados.map((a) => [a.id, a]))
+  return (
+    <div className="quebra-evitar rounded-3xl bg-petroleo-escuro p-4 text-white">
+      <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-destaque">{paciente ? 'Como tudo se conecta' : 'Raciocínio clínico'}</div>
+      {!paciente && <p className="mt-0.5 text-[11.5px] text-white/60">Cadeias e padrões que ligam os achados (tendência observada, não diagnóstico).</p>}
+      <ol className="mt-3 space-y-3">
+        {cadeias.map((c, i) => {
+          const ligados = c.achados.map((id) => porId[id]).filter(Boolean)
+          return (
+            <li key={i} className="flex gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-destaque text-[12px] font-extrabold text-petroleo-escuro">{i + 1}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[14.5px] font-extrabold leading-snug">{c.titulo}</p>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-white/80">{paciente ? c.para_paciente || simplificar(c.explicacao) : c.explicacao}</p>
+                {ligados.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {ligados.map((a) => (
+                      <span key={a.id} className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-white/90">
+                        {paciente ? a.titulo_paciente || tituloSimples(a.achado) : a.regiao.replace(' (alinhamento geral)', '')}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
+// Plano em etapas (soltar, ativar, fortalecer...), com os exercícios de cada etapa.
+export function PlanoTratamento({ plano = [], exercicios = [], paciente = false }) {
+  if (!plano.length) return null
+  return (
+    <div className="quebra-evitar rounded-3xl border border-petroleo/15 bg-white p-4">
+      <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-petroleo">{paciente ? 'Como vamos trabalhar' : 'Plano de tratamento'}</div>
+      <p className="mt-0.5 text-[12px] text-cinza-600">{paciente ? 'Os exercícios seguem esta ordem, cada etapa preparando a próxima.' : 'Etapas na ordem em que o paciente faz.'}</p>
+      <ol className="mt-3 space-y-0">
+        {plano.map((e, i) => (
+          <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
+            {i < plano.length - 1 && <span className="absolute bottom-0 left-[13px] top-7 w-0.5 bg-petroleo/15" />}
+            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-petroleo text-[13px] font-extrabold text-white">{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-extrabold leading-tight text-petroleo-escuro">{e.etapa}</p>
+              {e.objetivo && <p className="mt-0.5 text-[13px] leading-snug text-cinza-600">{e.objetivo}</p>}
+              <div className={paciente ? 'mt-2 space-y-1.5' : 'mt-1.5 flex flex-wrap gap-1'}>
+                {e.exercicios.map((nome) => {
+                  const ex = paciente ? acharExercicio(nome, exercicios) : null
+                  return ex ? (
+                    <MiniExercicio key={nome} nome={nome} ex={ex} />
+                  ) : (
+                    <span key={nome} className="inline-flex items-center gap-1 rounded-full bg-petroleo-claro px-2 py-0.5 text-[11.5px] font-bold text-petroleo">
+                      <Icone nome="haltere" tamanho={11} /> {nome}
+                    </span>
+                  )
+                })}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }

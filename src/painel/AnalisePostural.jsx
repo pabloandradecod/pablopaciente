@@ -4,7 +4,7 @@ import Icone from '../components/ui/Icone.jsx'
 import FotoAnotada, { ListaMedidas } from '../components/postura/FotoAnotada.jsx'
 import MapaAchados from '../components/postura/MapaAchados.jsx'
 import AntesDepois from '../components/postura/AntesDepois.jsx'
-import { AchadosDetalhados, AlinhamentoAmpliado, CabecalhoRelatorio, Indicadores } from '../components/postura/RelatorioPostural.jsx'
+import { AchadosDetalhados, AlinhamentoAmpliado, CabecalhoRelatorio, CadeiasPosturais, Indicadores, PlanoTratamento, PontosFortes } from '../components/postura/RelatorioPostural.jsx'
 import { nomeVista } from '../lib/postura.js'
 import { simplificar } from '../lib/linguagem.js'
 
@@ -125,7 +125,7 @@ export default function AnalisePostural({ postura, fotos = [], marcacoes = [], a
   const resumo = postura.resumo && (
     <div className="quebra-evitar rounded-3xl border border-petroleo/15 bg-petroleo-claro/60 p-4">
       <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-petroleo">{paciente ? 'Em poucas palavras' : 'Resumo'}</div>
-      <p className={`mt-1.5 leading-relaxed text-tinta ${paciente ? 'text-[15px] font-semibold' : 'text-sm'}`}>{paciente ? simplificar(postura.resumo) : postura.resumo}</p>
+      <p className={`mt-1.5 leading-relaxed text-tinta ${paciente ? 'text-[15px] font-semibold' : 'text-sm'}`}>{paciente ? postura.resumo_paciente || simplificar(postura.resumo) : postura.resumo}</p>
     </div>
   )
   const tituloAchados = n > 0 && (
@@ -134,6 +134,9 @@ export default function AnalisePostural({ postura, fotos = [], marcacoes = [], a
       <span className="text-[11px] font-bold text-cinza-400">{n} {paciente ? (n === 1 ? 'ponto' : 'pontos') : ''}</span>
     </div>
   )
+  const fortes = <PontosFortes itens={postura.pontos_fortes || []} paciente={paciente} />
+  const cadeias = <CadeiasPosturais cadeias={postura.cadeias || []} achados={postura.achados} paciente={paciente} />
+  const plano = <PlanoTratamento plano={postura.plano || []} exercicios={exercicios} paciente={paciente} />
   const achados = <AchadosDetalhados achados={postura.achados} marcacoes={marcacoes} aoRemover={aoRemover} paciente={paciente} exercicios={exercicios} />
   const medidasTecnicas = temMarcacao && (
     <>
@@ -157,9 +160,12 @@ export default function AnalisePostural({ postura, fotos = [], marcacoes = [], a
         <>
           {anterior?.fotos?.length > 0 && <AntesDepois atual={{ fotos, marcacoes, data }} anterior={anterior} />}
           {resumo}
+          {fortes}
           <MapaAchados achados={postura.achados} />
+          {cadeias}
           {tituloAchados}
           {achados}
+          {plano}
           {medidasTecnicas}
         </>
       ) : (
@@ -167,9 +173,12 @@ export default function AnalisePostural({ postura, fotos = [], marcacoes = [], a
           {medidasTecnicas}
           <MapaAchados achados={postura.achados} />
           {resumo}
+          {fortes}
+          {cadeias}
           {n === 0 && <p className="text-sm text-cinza-600">Nenhum achado postural registrado.</p>}
           {tituloAchados}
           {achados}
+          {plano}
         </>
       )}
       {postura.limitacoes && (

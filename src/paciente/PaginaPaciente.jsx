@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pacienteDados, pacienteFotos, pacienteMarcarDia, urlVideo } from '../lib/api.js'
 import { situacaoProtocolo } from '../lib/protocolo.js'
-import { idExercicio } from '../lib/linguagem.js'
+import { idExercicio, normalizarNome, tituloSimples } from '../lib/linguagem.js'
 import { supabaseConfigurado } from '../lib/supabase.js'
 import { formatarData, formatarDataCurta } from '../lib/datas.js'
 import { TEXTOS } from '../lib/textos.js'
@@ -440,7 +440,7 @@ function Conteudo({ dados, acesso }) {
                 <CartaoProtocolo protocolo={protocolo} exercicios={exercicios} acesso={acesso} nome={paciente.primeiro_nome} aoMudar={setProtocolo} />
               </Revelar>
             )}
-            <Exercicios exercicios={exercicios} aoTerminarTodos={marcarDiaAuto} />
+            <Exercicios exercicios={exercicios} aoTerminarTodos={marcarDiaAuto} postura={postura?.postura} />
             {dados.crise?.length > 0 && (
               <details className="group mt-4 rounded-[28px] bg-white p-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
@@ -602,7 +602,16 @@ function BlocoDor({ rotulo, valor }) {
 
 // ---------------------------------------------------------------- exercícios
 
-function Exercicios({ exercicios, aoTerminarTodos }) {
+// "Para que serve": o texto salvo na prescrição ou, se não houver, o que a análise postural diz que o exercício trabalha.
+function paraQueServe(e, postura) {
+  if (e.objetivo) return e.objetivo
+  const alvos = (postura?.achados || []).filter((a) => (a.exercicios || []).some((n) => normalizarNome(n) === normalizarNome(e.nome)))
+  if (!alvos.length) return ''
+  const titulos = alvos.slice(0, 2).map((a) => (a.titulo_paciente || tituloSimples(a.achado)).replace(/\.$/, '').toLowerCase())
+  return `Trabalha o que vimos na sua postura: ${titulos.join(' e ')}.`
+}
+
+function Exercicios({ exercicios, aoTerminarTodos, postura }) {
   const [feitos, setFeitos] = useState(lerFeitos)
   const alternar = (nome) => {
     const novo = feitos.includes(nome) ? feitos.filter((n) => n !== nome) : [...feitos, nome]
@@ -683,6 +692,12 @@ function Exercicios({ exercicios, aoTerminarTodos }) {
                   <span className="text-lg font-bold text-tinta">{e.reps}</span>
                 </div>
                 <div className="text-xs font-semibold text-cinza-600">séries × repetições</div>
+                {paraQueServe(e, postura) && (
+                  <div className="mt-3 rounded-2xl bg-petroleo-claro p-3">
+                    <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-petroleo">Para que serve</div>
+                    <p className="mt-0.5 text-[14px] font-semibold leading-snug text-petroleo-escuro">{paraQueServe(e, postura)}</p>
+                  </div>
+                )}
                 {e.instrucoes && <p className="mt-3 text-[15px] leading-relaxed text-cinza-600">{e.instrucoes}</p>}
                 {e.observacao && <p className="mt-3 rounded-2xl bg-destaque-claro p-3 text-sm font-semibold text-petroleo-escuro">{e.observacao}</p>}
                 <button

@@ -242,6 +242,11 @@ function CartaoExercicio({ e, k }) {
             {e.reps}
           </span>
         </div>
+        {e.objetivo && (
+          <p className="mt-[2mm] text-[8.3pt] font-semibold leading-snug" style={{ color: PET }}>
+            <b>Para que serve:</b> {e.objetivo}
+          </p>
+        )}
         {e.instrucoes && <p className="mt-[2mm] text-[8.6pt] leading-[1.45] text-[#3D5153]">{e.instrucoes}</p>}
         {e.observacao && (
           <p className="mt-[2mm] rounded-[2mm] border border-[#F4DB8A] bg-[#FFF6DC] px-[2.5mm] py-[1.5mm] text-[8pt] leading-snug text-[#5d4a0c]">
@@ -569,6 +574,31 @@ export default function Impressao({ dados, parte, postura }) {
             </div>
           )}
 
+          {postura.postura.pontos_fortes?.length > 0 && (
+            <div className="pdf-bloco mt-[3mm] rounded-[3.5mm] border border-[#CFE8DA] bg-[#EEF7F2] px-[4.5mm] py-[3mm]">
+              <Rotulo className="!text-[#127A4B]">Pontos fortes</Rotulo>
+              <p className="mt-[1mm] text-[8.8pt] leading-[1.5] text-[#1f3b2c]">{postura.postura.pontos_fortes.join(' · ')}</p>
+            </div>
+          )}
+
+          {postura.postura.cadeias?.length > 0 && (
+            <div className="pdf-bloco mt-[3mm] rounded-[3.5mm] border border-[#E3EEEF] bg-white px-[4.5mm] py-[3mm]">
+              <Rotulo>Raciocínio clínico: como os achados se ligam</Rotulo>
+              <div className="mt-[1.5mm] space-y-[1.8mm]">
+                {postura.postura.cadeias.map((c, i) => (
+                  <div key={i} className="flex gap-[2.5mm]">
+                    <span className="flex h-[5mm] w-[5mm] shrink-0 items-center justify-center rounded-full text-[7.5pt] font-black" style={{ background: OURO, color: ESC }}>
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1 text-[8.6pt] leading-[1.45]">
+                      <b style={{ color: ESC }}>{c.titulo}.</b> <span className="text-[#3D5153]">{c.explicacao}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {achados.length > 0 && (
             <>
               <div className="mt-[5mm] flex items-baseline justify-between">
@@ -602,13 +632,30 @@ export default function Impressao({ dados, parte, postura }) {
                             {a.regiao}
                             {a.lado && a.lado !== 'Central' ? ` · ${a.lado}` : ''}
                           </Rotulo>
-                          <span className="rounded-full px-[2mm] py-[0.3mm] text-[7pt] font-extrabold" style={{ background: `${cor}1f`, color: cor }}>
-                            {a.intensidade}
+                          <span className="flex shrink-0 gap-[1mm]">
+                            {a.prioridade === 'Alta' && (
+                              <span className="rounded-full px-[2mm] py-[0.3mm] text-[7pt] font-extrabold text-white" style={{ background: PET }}>
+                                Prioridade
+                              </span>
+                            )}
+                            <span className="rounded-full px-[2mm] py-[0.3mm] text-[7pt] font-extrabold" style={{ background: `${cor}1f`, color: cor }}>
+                              {a.intensidade}
+                            </span>
                           </span>
                         </div>
                         <div className="mt-[1mm] text-[8.8pt] font-semibold leading-[1.4]" style={{ color: ESC }}>
                           {a.achado}
                         </div>
+                        {a.mecanismo && (
+                          <div className="mt-[1mm] text-[7.8pt] leading-snug text-[#3D5153]">
+                            <b>Provável mecanismo:</b> {a.mecanismo}
+                          </div>
+                        )}
+                        {a.teste && (
+                          <div className="mt-[0.6mm] text-[7.8pt] leading-snug text-[#3D5153]">
+                            <b>Para confirmar:</b> {a.teste}
+                          </div>
+                        )}
                         {a.relevancia && <div className="mt-[1mm] text-[7.8pt] leading-snug text-[#6B8284]">{a.relevancia}</div>}
                         {a.exercicios.length > 0 && (
                           <div className="mt-[1.5mm] flex flex-wrap gap-[1mm]">
@@ -625,6 +672,25 @@ export default function Impressao({ dados, parte, postura }) {
                 })}
               </div>
             </>
+          )}
+          {postura.postura.plano?.length > 0 && (
+            <div className="pdf-bloco mt-[4mm] rounded-[3.5mm] border border-[#E3EEEF] bg-[#F3F8F8] px-[4.5mm] py-[3mm]">
+              <Rotulo>Plano de tratamento</Rotulo>
+              <div className="mt-[1.5mm] grid gap-[2mm]" style={{ gridTemplateColumns: `repeat(${Math.min(postura.postura.plano.length, 4)}, minmax(0, 1fr))` }}>
+                {postura.postura.plano.map((e, i) => (
+                  <div key={i} className="rounded-[2.5mm] bg-white p-[2.5mm]">
+                    <div className="flex items-center gap-[1.5mm]">
+                      <span className="flex h-[5mm] w-[5mm] items-center justify-center rounded-full text-[7.5pt] font-black text-white" style={{ background: PET }}>
+                        {i + 1}
+                      </span>
+                      <b className="text-[9pt]" style={{ color: ESC }}>{e.etapa}</b>
+                    </div>
+                    {e.objetivo && <p className="mt-[1mm] text-[7.8pt] leading-snug text-[#3D5153]">{e.objetivo}</p>}
+                    <p className="mt-[1mm] text-[7.5pt] font-bold leading-snug" style={{ color: PET }}>{e.exercicios.join(' · ')}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
           {postura.postura.limitacoes && (
             <p className="mt-[3mm] text-[7.8pt] leading-snug text-[#6B8284]">
@@ -652,8 +718,9 @@ export default function Impressao({ dados, parte, postura }) {
                   <div className="min-w-0 flex-1">
                     <Rotulo>{a.regiao}</Rotulo>
                     <div className="mt-[0.6mm] text-[9pt] font-bold leading-snug" style={{ color: ESC }}>
-                      {tituloSimples(a.achado)}
+                      {a.titulo_paciente || tituloSimples(a.achado)}
                     </div>
+                    {a.mecanismo && <div className="mt-[0.6mm] text-[7.6pt] leading-snug text-[#6B8284]">{a.mecanismo}</div>}
                   </div>
                   <span className="shrink-0 rounded-full px-[2mm] py-[0.3mm] text-[7pt] font-extrabold" style={{ background: `${cor}1f`, color: cor }}>
                     {a.intensidade}
