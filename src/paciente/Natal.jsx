@@ -95,15 +95,15 @@ export function CordaoLuzes() {
 // Recado de boas festas do Dr. Pablo.
 export function BoasFestas({ nome }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#7A1418] via-[#A51F25] to-[#C9333A] p-4 text-white shadow-[0_12px_30px_-14px_rgba(165,31,37,0.8)]">
-      <svg viewBox="0 0 100 100" className="pointer-events-none absolute -right-4 -top-4 h-28 w-28 text-white/10" aria-hidden="true">
+    <div className="relative overflow-hidden rounded-3xl border border-destaque/50 bg-destaque-claro p-4 text-petroleo-escuro">
+      <svg viewBox="0 0 100 100" className="pointer-events-none absolute -right-4 -top-4 h-28 w-28 text-destaque/40" aria-hidden="true">
         <g stroke="currentColor" strokeWidth="5" strokeLinecap="round" fill="none">
           {[0, 60, 120].map((a) => <line key={a} x1="50" y1="8" x2="50" y2="92" transform={`rotate(${a} 50 50)`} />)}
           {[0, 60, 120, 180, 240, 300].map((a) => <path key={a} d="M40 22 L50 32 L60 22" transform={`rotate(${a} 50 50)`} />)}
         </g>
       </svg>
       <div className="relative flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white">
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
             <path d="M12 2 L16 8 H14 L18 13 H15.5 L19.5 18 H4.5 L8.5 13 H6 L10 8 H8 Z" fill="#7BD88F" />
             <rect x="10.6" y="18" width="2.8" height="3.4" rx="0.6" fill="#E9C46A" />
@@ -111,11 +111,11 @@ export function BoasFestas({ nome }) {
           </svg>
         </span>
         <div className="min-w-0">
-          <p className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-white/75">Boas festas</p>
+          <p className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-petroleo">Boas festas</p>
           <p className="mt-0.5 text-[15px] font-bold leading-snug">
             Feliz Natal, {nome}! Obrigado por confiar no nosso cuidado este ano.
           </p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-white/80">Que {anoNovo()} chegue leve, com saúde e bons momentos. — Dr. Pablo Andrade</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-cinza-600">Que {anoNovo()} chegue leve, com saúde e bons momentos. — Dr. Pablo Andrade</p>
         </div>
       </div>
     </div>

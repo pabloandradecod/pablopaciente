@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { urlVideo } from '../lib/api.js'
 import { normalizarNome, tituloSimples } from '../lib/linguagem.js'
 import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
@@ -43,14 +43,40 @@ export function rotuloReps(reps) {
 }
 
 // Animação, vídeo próprio ou fotos do exercício (o que existir).
-export function MidiaDoExercicio({ e, className = '' }) {
+// Com "controles", as animações ganham velocidade (lento/normal) e tela cheia.
+export function MidiaDoExercicio({ e, className = '', controles = false }) {
+  const caixa = useRef(null)
+  const [lento, setLento] = useState(false)
   if (e.video_path) {
+    const guiado = ehVideoGuiado(e.video_path)
+    const video = () => caixa.current?.querySelector('video')
+    const mudarVelocidade = () => {
+      const v = video()
+      if (v) v.playbackRate = lento ? 1 : 0.5
+      setLento(!lento)
+    }
+    const ampliar = () => {
+      const v = video()
+      const el = caixa.current
+      if (el?.requestFullscreen) el.requestFullscreen().catch(() => v?.webkitEnterFullscreen?.())
+      else v?.webkitEnterFullscreen?.()
+    }
     return (
-      <div className={className}>
-        {ehVideoGuiado(e.video_path) ? (
+      <div ref={caixa} className={`relative ${className}`}>
+        {guiado ? (
           <VideoGuiado caminho={e.video_path} nome={e.nome} />
         ) : (
           <VideoLoop src={urlVideo(e.video_path)} proporcao={e.video_path.startsWith('galeria/') ? 'aspect-[4/3]' : 'aspect-[3/4]'} />
+        )}
+        {controles && !guiado && (
+          <div className="absolute bottom-3 right-3 flex gap-2">
+            <button type="button" onClick={mudarVelocidade} aria-pressed={lento} className={`h-10 rounded-full px-3.5 text-sm font-extrabold shadow ${lento ? 'bg-petroleo-escuro text-white' : 'bg-white/95 text-petroleo-escuro'}`}>
+              {lento ? 'Lento 0,5×' : 'Velocidade 1×'}
+            </button>
+            <button type="button" onClick={ampliar} aria-label="Ver em tela cheia" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-petroleo-escuro shadow">
+              <Icone nome="ampliar" tamanho={18} />
+            </button>
+          </div>
         )}
       </div>
     )
@@ -65,6 +91,195 @@ export function MidiaDoExercicio({ e, className = '' }) {
   return null
 }
 
+// ---------------------------------------------------------------- séries, cronômetro e descanso
+
+// Segundos de uma série quando ela é por tempo ("30 s", "45 segundos", "1 min"); senão, null.
+export function segundosPorTempo(reps) {
+  const t = String(reps ?? '').trim().toLowerCase()
+  const m = t.match(/^(\d+(?:[.,]\d+)?)\s*(s|seg|segundos?|min|minutos?)\b/)
+  if (!m) return null
+  const n = parseFloat(m[1].replace(',', '.'))
+  return Math.round(m[2].startsWith('m') ? n * 60 : n)
+}
+const porLado = (reps) => /(cada|por)\s+(lado|perna|braço|braco)/i.test(String(reps ?? ''))
+const DESCANSO = 30
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+function bipe() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext
+    const ctx = new Ctx()
+    const o = ctx.createOscillator()
+    const g = ctx.createGain()
+    o.frequency.value = 880
+    g.gain.setValueAtTime(0.18, ctx.currentTime)
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35)
+    o.connect(g).connect(ctx.destination)
+    o.start()
+    o.stop(ctx.currentTime + 0.36)
+    setTimeout(() => ctx.close(), 600)
+  } catch { /* sem áudio */ }
+  navigator.vibrate?.(200)
+}
+function falar(texto, ligado) {
+  if (!ligado || !('speechSynthesis' in window)) return
+  try {
+    window.speechSynthesis.cancel()
+    const u = new SpeechSynthesisUtterance(texto)
+    u.lang = 'pt-BR'
+    window.speechSynthesis.speak(u)
+  } catch { /* sem voz */ }
+}
+
+// Contagem regressiva que respeita pausa; chama aoAcabar no zero.
+function useContagem(aoAcabar) {
+  const [restante, setRestante] = useState(null)
+  const [rodando, setRodando] = useState(false)
+  const acabar = useRef(aoAcabar)
+  acabar.current = aoAcabar
+  useEffect(() => {
+    if (!rodando) return
+    const t = setInterval(() => {
+      setRestante((r) => {
+        if (r <= 1) {
+          clearInterval(t)
+          setRodando(false)
+          setTimeout(() => acabar.current(), 0)
+          return 0
+        }
+        return r - 1
+      })
+    }, 1000)
+    return () => clearInterval(t)
+  }, [rodando])
+  return {
+    restante,
+    rodando,
+    iniciar: (s) => { setRestante(s); setRodando(true) },
+    pausar: () => setRodando(false),
+    continuar: () => setRodando(true),
+    parar: () => { setRodando(false); setRestante(null) }
+  }
+}
+
+// Séries uma a uma: cronômetro nas que são por tempo, descanso entre elas e voz opcional.
+function Series({ e, voz, aoTerminar }) {
+  const series = Math.max(1, parseInt(e.series, 10) || 1)
+  const tempo = segundosPorTempo(e.reps)
+  const lados = tempo && porLado(e.reps) ? 2 : 1
+  const [feitas, setFeitas] = useState(0)
+  const [lado, setLado] = useState(1)
+  const [fase, setFase] = useState('pronto') // pronto | contando | descanso
+  const relogio = useContagem(() => fimDoRelogio())
+  const faseRef = useRef(fase)
+  faseRef.current = fase
+
+  function concluirSerie() {
+    const n = feitas + 1
+    setFeitas(n)
+    setLado(1)
+    if (n >= series) {
+      relogio.parar()
+      falar('Exercício concluído.', voz)
+      aoTerminar()
+      return
+    }
+    setFase('descanso')
+    falar(`Série ${n} feita. Descanse.`, voz)
+    relogio.iniciar(DESCANSO)
+  }
+  function fimDoRelogio() {
+    bipe()
+    if (faseRef.current === 'descanso') {
+      setFase('pronto')
+      falar(`Série ${feitas + 1}. Pode começar.`, voz)
+      return
+    }
+    if (lados === 2 && lado === 1) {
+      setLado(2)
+      setFase('pronto')
+      falar('Agora o outro lado.', voz)
+      return
+    }
+    concluirSerie()
+  }
+  function comecarTempo() {
+    setFase('contando')
+    falar(lados === 2 ? `Lado ${lado}. Valendo.` : 'Valendo.', voz)
+    relogio.iniciar(tempo)
+  }
+
+  const total = fase === 'descanso' ? DESCANSO : tempo || 1
+  const pct = relogio.restante == null ? 0 : 1 - relogio.restante / total
+
+  return (
+    <div className="mt-4 rounded-[22px] bg-white p-5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[17px] font-extrabold text-petroleo-escuro">
+          {feitas >= series ? 'Séries concluídas' : `Série ${feitas + 1} de ${series}`}
+          {lados === 2 && feitas < series && <span className="text-petroleo"> · lado {lado}</span>}
+        </span>
+        <div className="flex gap-1.5" aria-hidden="true">
+          {Array.from({ length: series }, (_, k) => (
+            <span key={k} className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${k < feitas ? 'bg-petroleo text-white' : k === feitas ? 'bg-destaque text-petroleo-escuro' : 'bg-cinza-100 text-cinza-600'}`}>
+              {k < feitas ? <Icone nome="check" tamanho={14} espessura={3} /> : k + 1}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {fase === 'descanso' ? (
+        <div className="mt-4 flex items-center gap-4 rounded-2xl bg-petroleo-claro p-4">
+          <Anel pct={pct} texto={mmss(relogio.restante ?? 0)} />
+          <div className="min-w-0 flex-1">
+            <div className="text-[17px] font-extrabold text-petroleo-escuro">Descanso</div>
+            <div className="text-[15px] text-tinta/75">Respire. A próxima série começa em seguida.</div>
+            <button type="button" onClick={() => { relogio.parar(); setFase('pronto') }} className="mt-2 text-[15px] font-extrabold text-petroleo">Pular descanso</button>
+          </div>
+        </div>
+      ) : tempo ? (
+        <div className="mt-4 flex items-center gap-4">
+          <Anel pct={pct} texto={mmss(relogio.restante ?? tempo)} grande />
+          <div className="min-w-0 flex-1">
+            {fase === 'pronto' && (
+              <button type="button" onClick={comecarTempo} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-petroleo-escuro text-[15px] font-extrabold text-white">
+                <Icone nome="play" tamanho={18} /> {lados === 2 && lado === 2 ? 'Começar o outro lado' : 'Iniciar cronômetro'}
+              </button>
+            )}
+            {fase === 'contando' && (
+              <button
+                type="button"
+                onClick={relogio.rodando ? relogio.pausar : relogio.continuar}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-petroleo/25 text-[15px] font-extrabold text-petroleo"
+              >
+                <Icone nome={relogio.rodando ? 'parar' : 'play'} tamanho={18} /> {relogio.rodando ? 'Pausar' : 'Continuar'}
+              </button>
+            )}
+            <p className="mt-2 text-[14px] text-tinta/70">{lados === 2 ? 'O cronômetro conta um lado de cada vez.' : 'Um bipe avisa quando acabar.'}</p>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={concluirSerie} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-petroleo-escuro text-[15px] font-extrabold text-white">
+          <Icone nome="check" tamanho={18} espessura={2.6} /> Terminei a série {feitas + 1} ({e.reps})
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Anel({ pct, texto, grande }) {
+  const t = grande ? 92 : 72
+  return (
+    <div className="relative shrink-0" style={{ width: t, height: t }}>
+      <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90">
+        <circle cx="18" cy="18" r="15.5" fill="none" stroke="#ECEEEE" strokeWidth="3.5" />
+        <circle cx="18" cy="18" r="15.5" fill="none" stroke="#006B68" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${pct * 97.4} 97.4`} style={{ transition: 'stroke-dasharray .9s linear' }} />
+      </svg>
+      <span className={`absolute inset-0 flex items-center justify-center font-extrabold tabular-nums text-petroleo-escuro ${grande ? 'text-xl' : 'text-base'}`}>{texto}</span>
+    </div>
+  )
+}
+
 // ---------------------------------------------------------------- rotina guiada
 
 // Tela cheia, um exercício por vez. Ao marcar todos, o dia do protocolo é marcado sozinho.
@@ -73,6 +288,23 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
   const [i, setI] = useState(primeiroPendente)
   const [lista, setLista] = useState(false)
   const [fim, setFim] = useState(exercicios.every((e) => feitos.includes(e.nome)))
+  const [confirmado, setConfirmado] = useState(null) // nome do exercício recém-concluído (animação)
+  const [voz, setVoz] = useState(() => {
+    try {
+      return localStorage.getItem('pp_voz') === '1'
+    } catch {
+      return false
+    }
+  })
+  const alternarVoz = () => {
+    setVoz((v) => {
+      try {
+        localStorage.setItem('pp_voz', v ? '0' : '1')
+      } catch { /* sem armazenamento */ }
+      if (v) window.speechSynthesis?.cancel()
+      return !v
+    })
+  }
   const e = exercicios[i]
   const total = exercicios.length
 
@@ -93,6 +325,14 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
   }, [i, fim])
 
   function marcarFeito() {
+    if (confirmado) return
+    setConfirmado(e.nome)
+    setTimeout(() => {
+      setConfirmado(null)
+      avancar()
+    }, 1000)
+  }
+  function avancar() {
     const novo = feitos.includes(e.nome) ? feitos : [...feitos, e.nome]
     aoMudarFeitos(novo)
     const todos = exercicios.every((x) => novo.includes(x.nome))
@@ -118,9 +358,15 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
           <Icone nome="voltar" tamanho={20} />
         </button>
         <span className="text-[15px] font-extrabold text-petroleo-escuro">Rotina de hoje</span>
-        <span className="flex h-11 min-w-11 items-center justify-center rounded-full bg-white px-3 text-xs font-extrabold tabular-nums text-petroleo shadow-[0_1px_0_rgba(0,0,0,0.05)]">
-          {qtd}/{total}
-        </span>
+        <button
+          type="button"
+          onClick={alternarVoz}
+          aria-pressed={voz}
+          title="Avisos falados: séries, descanso e lados"
+          className={`flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-extrabold shadow-[0_1px_0_rgba(0,0,0,0.05)] ${voz ? 'bg-petroleo text-white' : 'bg-white text-petroleo'}`}
+        >
+          <Icone nome="voz" tamanho={18} /> {voz ? 'Voz ligada' : 'Voz'}
+        </button>
       </div>
 
       <div id="rotina-topo" className="flex-1 overflow-y-auto">
@@ -147,7 +393,7 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
 
               <h2 className="mt-5 text-[30px] font-extrabold leading-[1.08] tracking-tight text-petroleo-escuro">{e.nome}</h2>
 
-              <MidiaDoExercicio e={e} className="mt-4 overflow-hidden rounded-[26px] bg-white" />
+              <MidiaDoExercicio key={`m-${i}`} e={e} controles className="mt-4 overflow-hidden rounded-[26px] bg-white" />
 
               <div className="mt-4 grid grid-cols-2 divide-x divide-cinza-200 rounded-[22px] bg-white py-4 text-center">
                 <div>
@@ -160,18 +406,20 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
                 </div>
               </div>
 
+              <Series key={`s-${i}`} e={e} voz={voz} aoTerminar={marcarFeito} />
+
               {servir && (
                 <div className="mt-3 rounded-[22px] bg-white p-4">
                   <div className="flex items-center gap-2 text-[15px] font-extrabold text-petroleo-escuro">
                     <span className="h-2.5 w-2.5 rounded-full bg-destaque" /> Para que serve?
                   </div>
-                  <p className="mt-1 text-[15px] leading-relaxed text-cinza-600">{servir}</p>
+                  <p className="mt-1 text-[16px] leading-relaxed text-tinta/80">{servir}</p>
                 </div>
               )}
               {e.instrucoes && (
                 <div className="mt-3 rounded-[22px] bg-white p-4">
                   <div className="text-[15px] font-extrabold text-petroleo-escuro">Como fazer</div>
-                  <p className="mt-1 text-[15px] leading-relaxed text-cinza-600">{e.instrucoes}</p>
+                  <p className="mt-1 text-[16px] leading-relaxed text-tinta/80">{e.instrucoes}</p>
                 </div>
               )}
               {e.observacao && (
@@ -179,7 +427,7 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
                   <div className="flex items-center gap-2 text-[15px] font-extrabold text-petroleo">
                     <Icone nome="conversa" tamanho={18} /> Lembrete do Dr. Pablo
                   </div>
-                  <p className="mt-1 text-[15px] leading-relaxed text-petroleo-escuro">{e.observacao}</p>
+                  <p className="mt-1 text-[16px] leading-relaxed text-petroleo-escuro">{e.observacao}</p>
                 </div>
               )}
               <p className="mt-3 text-center text-xs text-cinza-600">Se a dor aumentar, pare e avise o Dr. Pablo.</p>
@@ -190,7 +438,7 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
                 className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro shadow-[0_8px_22px_-10px_rgba(255,205,83,0.95)] transition active:scale-[0.98]"
               >
                 <Icone nome="check" tamanho={20} espessura={2.6} />
-                {feitos.includes(e.nome) ? 'Feito. Ir para o próximo' : 'Marcar como feito'}
+                {feitos.includes(e.nome) ? 'Feito. Ir para o próximo' : 'Marcar exercício como feito'}
               </button>
               <div className="mt-4 flex items-center justify-between gap-3 text-sm font-bold">
                 <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="flex items-center gap-1.5 text-petroleo disabled:opacity-30">
@@ -207,6 +455,17 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
           )}
         </div>
       </div>
+      {confirmado && (
+        <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-petroleo-escuro/70 backdrop-blur-[2px]" role="status">
+          <div className="confirma-feito mx-6 flex flex-col items-center rounded-[28px] bg-white px-8 py-7 text-center shadow-2xl">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-destaque text-petroleo-escuro">
+              <Icone nome="check" tamanho={34} espessura={3} />
+            </span>
+            <div className="mt-3 text-xl font-extrabold text-petroleo-escuro">Exercício feito!</div>
+            <div className="mt-0.5 max-w-[16rem] text-[15px] text-cinza-600">{confirmado}</div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

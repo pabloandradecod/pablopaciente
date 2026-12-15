@@ -26,6 +26,25 @@ const MOTIVO_CURTO = {
   protocolo_parado: 'Protocolo parado',
   checkin: 'Sem check-in'
 }
+// Prioridade de contato: critérios do consultório, revisados pelo Dr. Pablo.
+export const PRIORIDADES = [
+  { id: 'alta', rotulo: 'Alta', descricao: 'Pedido de retorno ou dor que subiu', ponto: '#D9483B' },
+  { id: 'atencao', rotulo: 'Atenção', descricao: 'Dificuldade com os exercícios', ponto: '#E58A3A' },
+  { id: 'acompanhar', rotulo: 'Acompanhar', descricao: 'Protocolo parado ou sem retorno', ponto: '#E9B10E' },
+  { id: 'retorno', rotulo: 'Retorno', descricao: 'Reavaliação pedida ou próxima', ponto: '#2F7FD1' },
+  { id: 'regular', rotulo: 'Regular', descricao: 'Lembrar do check-in da semana', ponto: '#2E9E6B' }
+]
+const PRIORIDADE_DA_CATEGORIA = {
+  piorou: 'alta',
+  parou: 'atencao',
+  protocolo_parado: 'acompanhar',
+  sumiu: 'acompanhar',
+  reavaliacao: 'retorno',
+  protocolo_fim: 'retorno',
+  manutencao: 'retorno',
+  checkin: 'regular'
+}
+const ordemPrioridade = (id) => PRIORIDADES.findIndex((p) => p.id === id)
 const DIA = 86400000
 const cartao = 'rounded-[24px] border border-black/[0.04] bg-white shadow-[0_1px_0_rgba(0,0,0,0.03)]'
 
@@ -49,6 +68,7 @@ export default function VisaoGeral() {
   const [sos, setSos] = useState([])
   const [erro, setErro] = useState('')
   const [feitos, setFeitos] = useState({})
+  const [filtro, setFiltro] = useState(null)
 
   useEffect(() => {
     dadosRetornos().then(setDados).catch((e) => setErro(e.message))
@@ -69,6 +89,7 @@ export default function VisaoGeral() {
         detalhe: 'Pedido pelo link, triagem de sinais de alerta negativa.',
         quando: quando(p.criado_em),
         mensagem: `Olá, ${primeiroNome(p.pacientes.nome)}! Aqui é o Dr. Pablo. Recebi seu pedido de retorno. Tenho estes horários: `,
+        prioridade: 'alta',
         sos: true
       })),
       ...grupos.flatMap((g) =>
@@ -83,6 +104,7 @@ export default function VisaoGeral() {
             dor: i.checkin?.dor,
             mensagem: mensagemRetorno(i),
             item: i,
+            prioridade: PRIORIDADE_DA_CATEGORIA[g.categoria] || 'regular',
             categoria: g.categoria
           }))
       )
@@ -105,6 +127,7 @@ export default function VisaoGeral() {
       .sort((a, b) => a.s.fim - b.s.fim)
 
     const sessoesSemana = dados.sessoes.filter((s) => new Date(`${s.data}T12:00:00`) >= semana).length
+    fila.sort((a, b) => ordemPrioridade(a.prioridade) - ordemPrioridade(b.prioridade))
     return { fila, sosNovos, respostas, terminando, sessoesSemana, dorAlta: respostas.filter((c) => c.dor >= 6).length }
   }, [dados, sos])
 
@@ -122,7 +145,8 @@ export default function VisaoGeral() {
   if (erro && !dados) return <p className="text-sm text-alerta">{erro}</p>
   if (!painel) return <Carregando />
 
-  const fila = painel.fila.filter((f) => !feitos[f.chave])
+  const pendentes = painel.fila.filter((f) => !feitos[f.chave])
+  const fila = filtro ? pendentes.filter((f) => f.prioridade === filtro) : pendentes
   const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
@@ -145,7 +169,7 @@ export default function VisaoGeral() {
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicador para="/painel/sos" titulo="Pedidos de retorno" valor={painel.sosNovos.length} sub={painel.sosNovos.length ? 'novos na Fila SOS' : 'nenhum novo'} icone="sirene" escuro={painel.sosNovos.length > 0} />
-        <Indicador para="/painel/retornos" titulo="Para chamar" valor={fila.length} sub="contatos sugeridos" icone="telefone" />
+        <Indicador para="/painel/retornos" titulo="Para chamar" valor={pendentes.length} sub={`${pendentes.filter((f) => f.prioridade === "alta").length} com prioridade alta`} icone="telefone" />
         <Indicador para="/painel/retornos" titulo="Check-ins da semana" valor={painel.respostas.length} sub={painel.dorAlta ? `${painel.dorAlta} com dor 6 ou mais` : 'respostas no link'} icone="check" />
         <Indicador para="/painel/retornos" titulo="Protocolos acabando" valor={painel.terminando.length} sub="nos próximos 10 dias" icone="calendario" />
       </div>
@@ -158,8 +182,28 @@ export default function VisaoGeral() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-[22px] font-extrabold tracking-tight text-petroleo-escuro">Quem chamar hoje</h2>
-              <p className="text-sm text-cinza-600">Confira o motivo antes de entrar em contato. A mensagem já vai pronta.</p>
+              <p className="text-sm text-cinza-600">Em ordem de prioridade. Confira o motivo antes de entrar em contato; a mensagem já vai pronta.</p>
             </div>
+          </div>
+          <div className="sem-barra -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
+            <button type="button" onClick={() => setFiltro(null)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold ${!filtro ? 'bg-petroleo-escuro text-white' : 'bg-cinza-100 text-cinza-600'}`}>
+              Todos · {pendentes.length}
+            </button>
+            {PRIORIDADES.map((pr) => {
+              const n = pendentes.filter((f) => f.prioridade === pr.id).length
+              return (
+                <button
+                  key={pr.id}
+                  type="button"
+                  disabled={!n}
+                  onClick={() => setFiltro(filtro === pr.id ? null : pr.id)}
+                  title={pr.descricao}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold disabled:opacity-40 ${filtro === pr.id ? 'bg-petroleo-escuro text-white' : 'bg-cinza-100 text-tinta'}`}
+                >
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: pr.ponto }} /> {pr.rotulo} · {n}
+                </button>
+              )
+            })}
           </div>
           {fila.length === 0 ? (
             <div className="mt-5 rounded-2xl border border-dashed border-cinza-200 p-8 text-center">
@@ -168,9 +212,16 @@ export default function VisaoGeral() {
             </div>
           ) : (
             <ul className="mt-4 divide-y divide-cinza-100">
-              {fila.slice(0, 8).map((f) => (
+              {fila.slice(0, filtro ? 30 : 8).map((f) => (
                 <li key={f.chave} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-petroleo-claro text-sm font-extrabold text-petroleo">{iniciais(f.paciente.nome)}</span>
+                  <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-petroleo-claro text-sm font-extrabold text-petroleo">
+                    {iniciais(f.paciente.nome)}
+                    <span
+                      className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-white"
+                      style={{ background: PRIORIDADES[ordemPrioridade(f.prioridade)]?.ponto }}
+                      title={`Prioridade ${PRIORIDADES[ordemPrioridade(f.prioridade)]?.rotulo}`}
+                    />
+                  </span>
                   <div className="min-w-0 flex-1 basis-40">
                     <Link to={`/painel/pacientes/${f.paciente.id}`} className="block truncate font-bold text-tinta hover:text-petroleo">{f.paciente.nome}</Link>
                     <p className="line-clamp-1 text-xs text-cinza-600" title={f.detalhe}>{f.detalhe}</p>
@@ -197,7 +248,7 @@ export default function VisaoGeral() {
             </ul>
           )}
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-petroleo">
-            <Link to="/painel/retornos" className="flex items-center gap-1">Abrir fila de retornos{fila.length > 8 ? ` (${fila.length})` : ''} <Icone nome="seta" tamanho={16} /></Link>
+            <Link to="/painel/retornos" className="flex items-center gap-1">Abrir fila de retornos{pendentes.length > 8 ? ` (${pendentes.length})` : ''} <Icone nome="seta" tamanho={16} /></Link>
             {painel.sosNovos.length > 0 && <Link to="/painel/sos" className="flex items-center gap-1">Fila SOS <Icone nome="seta" tamanho={16} /></Link>}
           </div>
         </section>

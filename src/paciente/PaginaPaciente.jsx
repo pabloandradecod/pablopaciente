@@ -158,6 +158,8 @@ function usePostura(bruto, acesso, anteriorBruto) {
 }
 
 
+const nomeProprio = (n = '') => n.toLocaleLowerCase('pt-BR').replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase('pt-BR'))
+
 // ---------------------------------------------------------------- página
 
 const ABAS = [
@@ -193,7 +195,9 @@ function Subtitulo({ children, acao }) {
 const cartao = 'rounded-[26px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]'
 
 function Conteudo({ dados, acesso }) {
-  const { paciente, avaliacao, sessoes, exercicios, treino } = dados
+  const { avaliacao, sessoes, exercicios, treino } = dados
+  // Nome sempre em caixa normal ("Luisa"), mesmo se foi cadastrado em maiúsculas.
+  const paciente = useMemo(() => ({ ...dados.paciente, primeiro_nome: nomeProprio(dados.paciente.primeiro_nome) }), [dados.paciente])
   const treinos = (treino?.treinos || []).filter((t) => t.itens?.length)
   const postura = usePostura(dados.postura, acesso, dados.postura_anterior)
   const natal = useMemo(() => ehNatal(), [])
@@ -410,40 +414,35 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
   const dataHoje = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   const qtd = exercicios.filter((e) => feitos.includes(e.nome)).length
   const tudoFeito = exercicios.length > 0 && qtd === exercicios.length
-  const ultima = sessoes.at(-1)
 
   return (
     <>
       <header className="relative">
         {natal && <div className="pointer-events-none absolute -inset-x-5 -top-6 h-40 overflow-hidden"><CordaoLuzes /><Neve /></div>}
-        <div className="relative flex items-center justify-between">
-          <Logo altura={40} />
-        </div>
+        <Logo altura={40} className="relative" />
         <h1 className={`${natal ? 'mt-12' : 'mt-8'} text-[40px] font-extrabold leading-[1] tracking-tight text-petroleo-escuro`}>
           <span className="relative inline-block">
             Olá
             {natal && <GorroNatal className="natal-gorro absolute -left-[0.32em] -top-[0.62em] w-[1.25em]" />}
           </span>, {paciente.primeiro_nome}.
         </h1>
-        <p className="mt-2 text-[15px] font-medium text-cinza-600 first-letter:uppercase">{dataHoje}</p>
+        <p className="mt-2 text-[16px] font-medium text-cinza-600 first-letter:uppercase">{dataHoje}</p>
       </header>
-
-      {natal && <div className="mt-6"><BoasFestas nome={paciente.primeiro_nome} /></div>}
 
       {/* Rotina de hoje */}
       {exercicios.length > 0 && (
-        <div className="relative mt-6 overflow-hidden rounded-[28px] bg-petroleo-escuro p-6 text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
+        <div className="relative mt-7 overflow-hidden rounded-[28px] bg-petroleo-escuro p-6 text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
           <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-12 -top-8 h-56 opacity-[0.07] invert" />
           <div className="relative">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-destaque">{tudoFeito ? 'Rotina de hoje' : 'Sua rotina de hoje'}</p>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-destaque">Sua rotina de hoje</p>
             <h2 className="mt-2 text-[28px] font-extrabold leading-[1.08] tracking-tight">
               {tudoFeito ? 'Feita! Bom trabalho.' : protoSit && !protoSit.comecou ? 'Conheça seus exercícios' : 'Exercícios de casa'}
             </h2>
-            <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-white/75">
-              <Icone nome="relogio" tamanho={17} /> {minutos} min · {exercicios.length} {exercicios.length === 1 ? 'exercício' : 'exercícios'}
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[15px] font-semibold text-white/80">
+              <Icone nome="relogio" tamanho={17} /> {exercicios.length} {exercicios.length === 1 ? 'exercício' : 'exercícios'} · {minutos} minutos
               {qtd > 0 && !tudoFeito && <span className="text-destaque">· {qtd} feitos</span>}
             </p>
-            {protoSit && !protoSit.comecou && <p className="mt-3 text-sm text-white/70">Seu plano de exercícios começa em {formatarDia(protoSit.inicio)}.</p>}
+            {protoSit && !protoSit.comecou && <p className="mt-3 text-sm text-white/75">Seu plano de exercícios começa em {formatarDia(protoSit.inicio)}.</p>}
             <button
               type="button"
               onClick={aoComecar}
@@ -451,7 +450,7 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
                 tudoFeito ? 'border-2 border-white/25 text-white' : 'bg-destaque text-petroleo-escuro shadow-[0_8px_22px_-10px_rgba(255,205,83,0.95)]'
               }`}
             >
-              {tudoFeito ? 'Rever os exercícios' : qtd > 0 ? 'Continuar rotina' : 'Começar rotina'}
+              {tudoFeito ? 'Rever os exercícios' : qtd > 0 ? 'Continuar de onde parei' : 'Começar rotina'}
               <Icone nome="seta" tamanho={20} espessura={2.4} />
             </button>
           </div>
@@ -459,97 +458,122 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
       )}
 
       {dados.checkin_pendente && (
-        <div className="mt-6">
-          <CheckinCard acesso={acesso} nome={paciente.primeiro_nome} ultimaSessao={ultima} />
+        <div className="mt-4">
+          <CheckinCard acesso={acesso} nome={paciente.primeiro_nome} ultimaSessao={sessoes.at(-1)} />
         </div>
       )}
 
-      {/* Sua semana */}
-      {protoSit && protoSit.comecou && !protoSit.terminou && <SuaSemana protocolo={protocolo} protoSit={protoSit} />}
-
-      {/* Atalhos */}
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        {dados.plano && (
-          <Atalho
-            icone="prancheta"
-            titulo="Meu plano"
-            texto={sessoes.length >= dados.plano.sessoes ? 'Plano concluído' : `${Math.min(sessoes.length, dados.plano.sessoes)} de ${dados.plano.sessoes} consultas`}
-            onClick={() => irPara('plano')}
-          />
-        )}
-        {ultima && (
-          <Atalho
-            icone="evolucao"
-            titulo="Última consulta"
-            texto={`${formatarDataCurta(ultima.data)}${ultima.dor_antes != null ? ` · dor ${ultima.dor_antes}/10` : ''}`}
-            onClick={() => irPara('evolucao')}
-          />
-        )}
-        {!dados.plano && !ultima && <Atalho icone="prancheta" titulo="Meu plano" texto="Exercícios e avaliação" onClick={() => irPara('plano')} />}
-      </div>
+      <SeuProgresso dados={dados} sessoes={sessoes} protocolo={protocolo} protoSit={protoSit} irPara={irPara} />
 
       {/* Travou: atalho direto para a triagem (sinais de alerta antes do pedido) */}
-      <button type="button" onClick={aoPedirRetorno} className={`mt-3 flex w-full items-center gap-3 p-4 text-left ${cartao}`}>
+      <button type="button" onClick={aoPedirRetorno} className={`mt-4 flex w-full items-center gap-3 p-4 text-left ${cartao}`}>
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-destaque-claro text-petroleo-escuro">
           <Icone nome="sirene" tamanho={20} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-extrabold text-petroleo-escuro">Travou de novo?</span>
-          <span className="block text-sm text-cinza-600">A dor voltou? Peça seu retorno por aqui.</span>
+          <span className="block text-[15px] text-cinza-600">A dor voltou? Peça seu retorno por aqui.</span>
         </span>
         <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
       </button>
+
+      {natal && <div className="mt-4"><BoasFestas nome={paciente.primeiro_nome} /></div>}
     </>
   )
 }
 
-function Atalho({ icone, titulo, texto, onClick }) {
-  return (
-    <button type="button" onClick={onClick} className={`flex flex-col items-start p-4 text-left ${cartao}`}>
-      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-petroleo-claro text-petroleo">
-        <Icone nome={icone} tamanho={20} />
-      </span>
-      <span className="mt-3 text-[15px] font-extrabold leading-tight text-petroleo-escuro">{titulo}</span>
-      <span className="mt-0.5 text-[13px] font-semibold text-cinza-600">{texto}</span>
-    </button>
-  )
-}
+// "Seu progresso": a semana, o plano de exercícios e as consultas num cartão só, em largura total.
+function SeuProgresso({ dados, sessoes, protocolo, protoSit, irPara }) {
+  const plano = dados.plano
+  const ultima = sessoes.at(-1)
+  const ativo = protoSit && protoSit.comecou && !protoSit.terminou
+  if (!ativo && !plano && !ultima) return null
 
-// Semana corrente (domingo a sábado) com os dias feitos do protocolo.
-function SuaSemana({ protocolo, protoSit }) {
   const hoje = new Date()
   const domingo = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - hoje.getDay())
   const dias = Array.from({ length: 7 }, (_, k) => new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + k))
-  const feitos = new Set((protocolo.dias || []).map((d) => String(d).slice(0, 10)))
-  const naSemana = dias.filter((d) => feitos.has(isoLocal(d))).length
+  const feitosSet = new Set((protocolo?.dias || []).map((d) => String(d).slice(0, 10)))
+  const naSemana = dias.filter((d) => feitosSet.has(isoLocal(d))).length
+
+  const consultasFeitas = plano ? Math.min(sessoes.length, plano.sessoes) : 0
+  const proxima = (() => {
+    if (protoSit?.terminou) return protocolo?.ao_final === 'contato' ? 'O Dr. Pablo vai entrar em contato' : 'Pedir a reavaliação'
+    if (plano && sessoes.length < plano.sessoes) return `Consulta ${sessoes.length + 1} de ${plano.sessoes}`
+    if (protoSit) return `Reavaliação ao fim do plano, ${formatarDia(protoSit.fim)}`
+    return plano ? 'Reavaliação' : ''
+  })()
+
   return (
     <div className={`mt-4 p-5 ${cartao}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Sua semana</h2>
-        <span className="text-sm font-extrabold text-petroleo">{Math.min(naSemana, protoSit.porSemana)} de {protoSit.porSemana} dias</span>
+        <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Seu progresso</h2>
+        {ativo && <span className="text-sm font-extrabold text-petroleo">Semana {protoSit.semanaAtual} de {protoSit.semanas.length}</span>}
       </div>
-      <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
-        {dias.map((d, k) => {
-          const feito = feitos.has(isoLocal(d))
-          const ehHoje = k === hoje.getDay()
-          return (
-            <div key={k} className="flex flex-col items-center gap-1.5">
-              <span className="text-[11px] font-bold text-cinza-600">{DIAS_SEMANA[k]}</span>
-              <span
-                className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-extrabold ${
-                  feito ? 'bg-petroleo-claro text-petroleo' : ehHoje ? 'bg-petroleo-escuro text-white ring-[3px] ring-destaque' : 'bg-papel text-cinza-600'
-                }`}
-                aria-label={`${d.getDate()}${feito ? ', feito' : ''}${ehHoje ? ', hoje' : ''}`}
-              >
-                {feito ? <Icone nome="check" tamanho={18} espessura={2.6} /> : d.getDate()}
-              </span>
+
+      {ativo && (
+        <>
+          <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
+            {dias.map((d, k) => {
+              const feito = feitosSet.has(isoLocal(d))
+              const ehHoje = k === hoje.getDay()
+              return (
+                <div key={k} className="flex flex-col items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-cinza-600">{DIAS_SEMANA[k]}</span>
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-extrabold ${
+                      feito ? 'bg-petroleo-claro text-petroleo' : ehHoje ? 'bg-petroleo-escuro text-white ring-[3px] ring-destaque' : 'bg-papel text-cinza-600'
+                    }`}
+                    aria-label={`${d.getDate()}${feito ? ', feito' : ''}${ehHoje ? ', hoje' : ''}`}
+                  >
+                    {feito ? <Icone nome="check" tamanho={18} espessura={2.6} /> : d.getDate()}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          <p className="mt-3 text-[15px] font-semibold text-petroleo-escuro">
+            {Math.min(naSemana, protoSit.porSemana)} de {protoSit.porSemana} dias nesta semana
+          </p>
+          <div className="mt-4">
+            <div className="flex items-baseline justify-between text-[13px] font-semibold text-cinza-600">
+              <span>Plano de exercícios</span>
+              <span className="font-extrabold text-petroleo-escuro">{protoSit.feitos} de {protoSit.total} dias</span>
             </div>
-          )
-        })}
-      </div>
-      <p className="mt-4 text-[13px] text-cinza-600">
-        Semana {protoSit.semanaAtual} de {protoSit.semanas.length} do seu plano · {protoSit.feitos} de {protoSit.total} dias no total
-      </p>
+            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-cinza-100">
+              <div className="h-full rounded-full bg-petroleo transition-all duration-700" style={{ width: `${protoSit.pct}%` }} />
+            </div>
+          </div>
+        </>
+      )}
+
+      {plano && (
+        <div className="mt-4">
+          <div className="flex items-baseline justify-between text-[13px] font-semibold text-cinza-600">
+            <span>Consultas do plano</span>
+            <span className="font-extrabold text-petroleo-escuro">{consultasFeitas} de {plano.sessoes}</span>
+          </div>
+          <div className="mt-1.5 flex gap-1">
+            {Array.from({ length: plano.sessoes }, (_, i) => (
+              <span key={i} className={`h-2.5 flex-1 rounded-full ${i < consultasFeitas ? 'bg-destaque' : 'bg-cinza-100'}`} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(ultima || proxima) && (
+        <div className="mt-5 grid grid-cols-2 divide-x divide-cinza-100 border-t border-cinza-100 pt-4">
+          <button type="button" onClick={() => irPara('evolucao')} className="pr-3 text-left">
+            <span className="block text-[12px] font-bold uppercase tracking-wider text-cinza-600">Última consulta</span>
+            <span className="mt-0.5 block text-[15px] font-extrabold text-petroleo-escuro">
+              {ultima ? `${formatarDataCurta(ultima.data)}${ultima.dor_antes != null ? ` · dor ${ultima.dor_antes}/10` : ''}` : 'Ainda não houve'}
+            </span>
+          </button>
+          <button type="button" onClick={() => irPara('plano')} className="pl-4 text-left">
+            <span className="block text-[12px] font-bold uppercase tracking-wider text-cinza-600">Próxima etapa</span>
+            <span className="mt-0.5 block text-[15px] font-extrabold leading-snug text-petroleo-escuro">{proxima || 'Ver meu plano'}</span>
+          </button>
+        </div>
+      )}
     </div>
   )
 }
