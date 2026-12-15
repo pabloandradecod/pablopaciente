@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { pacienteDados, pacienteFotos, pacienteMarcarDia, urlVideo } from '../lib/api.js'
+import { lerRecadoSemana, pacienteDados, pacienteFotos, pacienteMarcarDia } from '../lib/api.js'
+import { recadoDaSemana } from '../lib/recados.js'
 import { formatarDia, minutosDoProtocolo } from '../lib/protocolo.js'
 import { situacaoProtocolo } from '../lib/protocolo.js'
 import { idExercicio } from '../lib/linguagem.js'
@@ -12,6 +13,7 @@ import Confirmacao, { Abertura, Tela } from './Confirmacao.jsx'
 import { Triagem } from './BotaoSOS.jsx'
 import RotinaGuiada, { gravarFeitos, lerFeitos, MidiaDoExercicio, paraQueServe } from './RotinaGuiada.jsx'
 import CartaoProtocolo from './Protocolo.jsx'
+import TreinoAcademia from './TreinoAcademia.jsx'
 import { AvaliacaoVisual, ColunaVisual } from './Visuais.jsx'
 import { BoasFestas, CordaoLuzes, ehNatal, GorroNatal, Neve } from './Natal.jsx'
 import { CheckinCard, CheckinsAnteriores, RotinaCrise } from './Retorno.jsx'
@@ -19,7 +21,6 @@ import Logo, { Simbolo } from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import { nomeSegmento, TODOS_CODIGOS } from '../components/coluna/segmentos.js'
 import GraficoEvolucao from '../components/GraficoEvolucao.jsx'
-import VideoLoop from '../components/VideoLoop.jsx'
 import Impressao from './Impressao.jsx'
 import CompartilharStory from './CardStory.jsx'
 import AnalisePostural from '../painel/AnalisePostural.jsx'
@@ -329,7 +330,7 @@ function Conteudo({ dados, acesso }) {
               <>
                 <Subtitulo>Treino na academia</Subtitulo>
                 <p className="-mt-2 mb-3 text-[15px] text-cinza-600">Sugestão complementar em A, B e C. Não substitui os exercícios de casa.</p>
-                <SugestaoTreino treinos={treinos} orientacoes={treino?.observacao} />
+                <TreinoAcademia treinos={treinos} orientacoes={treino?.observacao} token={acesso.token} chave={acesso.chave} nome={paciente.primeiro_nome} />
               </>
             )}
 
@@ -409,6 +410,26 @@ function Conteudo({ dados, acesso }) {
 const DIAS_SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
+// Recado da semana: o mesmo para todos; troca sozinho ou pelo que o Dr. Pablo escreveu no painel.
+function RecadoDoDr() {
+  const [manual, setManual] = useState(null)
+  useEffect(() => {
+    lerRecadoSemana().then(setManual).catch(() => {})
+  }, [])
+  const texto = recadoDaSemana(manual)
+  return (
+    <div className={`mt-4 flex gap-3.5 p-5 ${cartao}`}>
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-petroleo-claro">
+        <Simbolo tamanho={32} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-petroleo">Recado do Dr. Pablo</p>
+        <p className="mt-1.5 text-[17px] font-semibold leading-snug text-petroleo-escuro">“{texto}”</p>
+      </div>
+    </div>
+  )
+}
+
 function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, natal, minutos, aoComecar, aoPedirRetorno }) {
   const hoje = new Date()
   const dataHoje = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -462,6 +483,8 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
           <CheckinCard acesso={acesso} nome={paciente.primeiro_nome} ultimaSessao={sessoes.at(-1)} />
         </div>
       )}
+
+      <RecadoDoDr />
 
       <SeuProgresso dados={dados} sessoes={sessoes} protocolo={protocolo} protoSit={protoSit} irPara={irPara} />
 
@@ -715,7 +738,7 @@ function AbaEvolucao({ sessoes, comDor, checkins, postura, exercicios }) {
       {parte === 'resumo' && <Evolucao sessoes={comDor} checkins={checkins} />}
 
       {parte === 'postura' && postura && (
-        <div className={`p-3 sm:p-5 ${cartao}`}>
+        <div>
           <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} data={formatarData(postura.data.slice(0, 10))} exercicios={exercicios} anterior={postura.anterior} paciente />
         </div>
       )}
@@ -974,104 +997,6 @@ function Indicacao({ nome, protocolo }) {
         Postar no story
       </button>
       {story && <CompartilharStory protocolo={protocolo} aoFechar={() => setStory(false)} />}
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------- sugestão de treino
-
-function SugestaoTreino({ treinos, orientacoes }) {
-  const [ativo, setAtivo] = useState(treinos[0].letra)
-  const atual = treinos.find((t) => t.letra === ativo) || treinos[0]
-  const totalSeries = atual.itens.reduce((n, it) => n + (parseInt(it.series, 10) || 0), 0)
-  return (
-    <div>
-      {/* Seletor A / B / C */}
-      {treinos.length > 1 && (
-        <div className="mb-3 flex gap-1 rounded-[22px] bg-white p-1.5 shadow-[0_1px_0_rgba(0,0,0,0.04)]" role="tablist" aria-label="Treinos">
-          {treinos.map((t) => {
-            const sel = ativo === t.letra
-            return (
-              <button
-                key={t.letra}
-                role="tab"
-                aria-selected={sel}
-                onClick={() => setAtivo(t.letra)}
-                className={`flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-2xl px-2.5 py-2 text-left transition sm:flex-row sm:items-center sm:gap-2 ${sel ? 'bg-petroleo-escuro text-white shadow-md' : 'text-tinta hover:bg-papel'}`}
-              >
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base font-extrabold ${sel ? 'bg-destaque text-petroleo-escuro' : 'bg-petroleo-claro text-petroleo'}`}>{t.letra}</span>
-                <span className={`min-w-0 line-clamp-2 text-[11px] font-bold leading-tight [overflow-wrap:normal] ${sel ? 'text-white/85' : 'text-cinza-600'}`}>{t.foco || `Treino ${t.letra}`}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      <div className="overflow-hidden rounded-[28px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-        {/* Cabeçalho do treino */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-petroleo-escuro to-petroleo px-5 py-4 text-white">
-          <span className="pointer-events-none absolute -right-3 -top-8 select-none text-[120px] font-extrabold leading-none text-white/[0.07]">{atual.letra}</span>
-          <div className="relative">
-            <div className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-white/60">Treino {atual.letra}</div>
-            <h3 className="mt-0.5 text-xl font-extrabold leading-tight">{atual.foco || `Treino ${atual.letra}`}</h3>
-            <div className="mt-3 flex flex-wrap gap-1.5 text-[11.5px] font-bold">
-              <span className="rounded-full bg-white/15 px-2.5 py-1">{atual.itens.length} exercícios</span>
-              {totalSeries > 0 && <span className="rounded-full bg-white/15 px-2.5 py-1">{totalSeries} séries no total</span>}
-            </div>
-          </div>
-        </div>
-
-        {/* Lista organizada */}
-        <ol className="divide-y divide-cinza-100">
-          {atual.itens.map((it, i) => (
-            <li key={`${atual.letra}-${i}`} className="flex gap-3 p-3">
-              <div className="relative w-[42%] max-w-[170px] shrink-0 overflow-hidden rounded-2xl border border-cinza-100 bg-white">
-                <VideoLoop src={urlVideo(it.video)} proporcao="aspect-square" />
-                <span className="absolute left-1.5 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-lg bg-petroleo-escuro px-1.5 text-[11px] font-extrabold text-white shadow">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col justify-center py-1">
-                <div className="text-[15px] font-bold leading-snug text-tinta">{it.nome}</div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {it.series && (
-                    <span className="rounded-xl bg-petroleo-claro px-2.5 py-1 text-center leading-none">
-                      <span className="block text-base font-extrabold text-petroleo-escuro">{it.series}</span>
-                      <span className="block text-[9.5px] font-bold uppercase tracking-wider text-petroleo/70">séries</span>
-                    </span>
-                  )}
-                  {it.reps && (
-                    <span className="rounded-xl bg-destaque-claro px-2.5 py-1 text-center leading-none">
-                      <span className="block text-base font-extrabold text-petroleo-escuro">{it.reps}</span>
-                      <span className="block text-[9.5px] font-bold uppercase tracking-wider text-petroleo/70">{/^\d+\s*(s|seg|segundos|min|minutos?)\b/i.test(String(it.reps).trim()) ? 'duração' : 'repetições'}</span>
-                    </span>
-                  )}
-                </div>
-                {it.observacao && <p className="mt-2 text-[12px] leading-snug text-cinza-600">{it.observacao}</p>}
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        {orientacoes && (
-          <div className="m-3 mt-0 flex gap-2.5 rounded-2xl bg-papel p-3">
-            <Icone nome="conversa" tamanho={18} className="mt-0.5 shrink-0 text-petroleo" />
-            <p className="text-sm leading-relaxed text-cinza-600">{orientacoes}</p>
-          </div>
-        )}
-      </div>
-
-      {/* Aviso: sugestão do fisioterapeuta, não obrigação */}
-      <div className="mt-4 rounded-[24px] bg-gradient-to-br from-[#E9AE12] to-[#C98A00] p-5 text-white shadow-[0_12px_30px_-14px_rgba(201,138,0,0.9)]">
-        <div className="flex items-center gap-2">
-          <Icone nome="alerta" tamanho={22} espessura={2.25} />
-          <span className="text-[17px] font-extrabold leading-tight [text-shadow:0_1px_2px_rgba(0,0,0,0.25)]">Sugestão do fisioterapeuta</span>
-        </div>
-        <p className="mt-2 text-[15px] font-semibold leading-relaxed [text-shadow:0_1px_2px_rgba(0,0,0,0.25)]">
-          Este treino é uma sugestão de referência, não uma obrigação. Ele não substitui o acompanhamento de um profissional de
-          educação física. Respeite seus limites e pare se sentir dor.
-        </p>
-      </div>
     </div>
   )
 }

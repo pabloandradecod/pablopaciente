@@ -74,11 +74,11 @@ export function tituloSimples(texto = '') {
 
 // O que cada região quer dizer, em uma frase, sem prometer nada e sem diagnóstico.
 const EXPLICA = {
-  'Cabeça e pescoço': 'A posição da cabeça muda o peso que o pescoço sustenta o dia todo.',
-  'Ombros e escápulas': 'Ombros e omoplatas fora da posição mudam o trabalho dos músculos do pescoço e das costas.',
-  'Coluna torácica': 'É a parte do meio das costas. A curvatura dela influencia ombros e respiração.',
+  'Cabeça e pescoço': 'A posição da cabeça pode mudar o esforço que o pescoço faz ao longo do dia.',
+  'Ombros e escápulas': 'A posição dos ombros e das omoplatas pode mudar o trabalho dos músculos do pescoço e das costas.',
+  'Coluna torácica': 'É a parte do meio das costas. A curvatura dela pode influenciar ombros e respiração.',
   'Coluna lombar': 'É a parte baixa das costas, que sustenta boa parte do peso do corpo.',
-  Pelve: 'A posição do quadril é a base da coluna: o que muda aqui reflete para cima.',
+  Pelve: 'A bacia é a base da coluna: o que muda aqui pode refletir para cima.',
   Quadril: 'O quadril liga o tronco às pernas e participa de quase todo movimento.',
   Joelhos: 'O alinhamento dos joelhos mostra como o peso desce até os pés.',
   'Pés e tornozelos': 'Os pés são o apoio do corpo inteiro no chão.',
@@ -91,3 +91,28 @@ export const normalizarNome = (s = '') =>
   String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 export const idExercicio = (nome) => `ex-${normalizarNome(nome).replace(/ /g, '-')}`
+
+// Linguagem cuidadosa para o paciente: a foto mostra uma posição; a relação com a dor é hipótese
+// que se confirma no consultório. Troca afirmações de causa por possibilidade.
+const INFINITIVO = {
+  aumenta: 'aumentar', diminui: 'diminuir', reduz: 'reduzir', dificulta: 'dificultar', sobrecarrega: 'sobrecarregar',
+  puxa: 'puxar', muda: 'mudar', faz: 'fazer', leva: 'levar', joga: 'jogar', tira: 'tirar', força: 'forçar', forca: 'forçar', prejudica: 'prejudicar'
+}
+const VERBOS = Object.keys(INFINITIVO).join('|')
+const CUIDADO = [
+  [new RegExp(`\\b(isso|isto|o que|que|essa posição|esse jeito|ela|ele)\\s+(${VERBOS})\\b`, 'gi'), (_, suj, v) => `${suj} pode ${INFINITIVO[v.toLowerCase()]}`],
+  [/\bcostuma sobrecarregar\b/gi, 'pode sobrecarregar'],
+  [/\bcausa(m)? dor\b/gi, 'pode estar ligado à dor'],
+  [/\bé (a )?causa d[aoe]s?\b/gi, 'pode ter relação com'],
+  [/\bajuda a explicar\b/gi, 'pode ajudar a entender'],
+  [/\bexplica a (sua )?dor\b/gi, 'pode ter relação com a dor'],
+  [/\bcombina com a (sua )?(dor|queixa)/gi, 'pode ter relação com a $2'],
+  [/\bresponsáve(l|is) pel[ao]s?\b/gi, 'pode contribuir para'],
+  [/\bprovoca(m)?\b/gi, 'pode favorecer'],
+  [/\bmais peso do que deveria\b/gi, 'mais peso']
+]
+export function cuidadoso(texto = '') {
+  let t = String(texto || '')
+  for (const [re, novo] of CUIDADO) t = t.replace(re, novo)
+  return t.replace(/pode pode/gi, 'pode')
+}

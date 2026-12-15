@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { dadosRetornos, listarSOS, registrarContato } from '../lib/api.js'
+import { dadosRetornos, lerRecadoSemana, listarSOS, registrarContato, salvarRecadoSemana } from '../lib/api.js'
+import { recadoAutomatico, recadoDaSemana } from '../lib/recados.js'
 import { CATEGORIAS, montarRetornos, mensagemRetorno } from '../lib/retornos.js'
 import { formatarDia, situacaoProtocolo } from '../lib/protocolo.js'
 import { primeiroNome } from '../lib/datas.js'
@@ -254,6 +255,8 @@ export default function VisaoGeral() {
         </section>
 
         <div className="space-y-5">
+          <RecadoSemana />
+
           {/* Respostas da semana */}
           <section className={`p-5 ${cartao}`}>
             <h2 className="text-lg font-extrabold tracking-tight text-petroleo-escuro">Respostas da semana</h2>
@@ -301,6 +304,76 @@ export default function VisaoGeral() {
         </div>
       </div>
     </div>
+  )
+}
+
+// Recado que aparece no início do link de todos os pacientes nesta semana.
+function RecadoSemana() {
+  const [manual, setManual] = useState(null)
+  const [editando, setEditando] = useState(false)
+  const [texto, setTexto] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState('')
+  useEffect(() => {
+    lerRecadoSemana().then(setManual).catch(() => {})
+  }, [])
+  const atual = recadoDaSemana(manual)
+  const ehManual = atual !== recadoAutomatico()
+
+  async function salvar(valor) {
+    setSalvando(true)
+    setErro('')
+    try {
+      await salvarRecadoSemana(valor)
+      setManual(valor ? { texto: valor.trim(), atualizado_em: new Date().toISOString() } : null)
+      setEditando(false)
+    } catch (e) {
+      setErro(e.message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <section className={`p-5 ${cartao}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-extrabold tracking-tight text-petroleo-escuro">Recado da semana</h2>
+          <p className="text-xs text-cinza-600">{ehManual ? 'Escrito por você. Volta ao automático na segunda.' : 'Automático: troca sozinho toda segunda.'}</p>
+        </div>
+        {!editando && (
+          <button type="button" onClick={() => { setTexto(ehManual ? atual : ''); setEditando(true) }} className="shrink-0 text-sm font-bold text-petroleo">
+            Escrever
+          </button>
+        )}
+      </div>
+      {editando ? (
+        <>
+          <textarea
+            value={texto}
+            onChange={(e) => setTexto(e.target.value.slice(0, 220))}
+            rows={3}
+            placeholder={recadoAutomatico()}
+            className="mt-3 w-full rounded-xl border border-cinza-200 p-3 text-[15px] focus:border-petroleo focus:outline-none"
+          />
+          <div className="mt-1 text-right text-[11px] text-cinza-400">{texto.length}/220</div>
+          {erro && <p className="mt-1 text-sm text-alerta">{erro}</p>}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={salvando || !texto.trim()} onClick={() => salvar(texto)} className="h-10 rounded-xl bg-petroleo px-4 text-sm font-bold text-white disabled:opacity-40">
+              Publicar para todos
+            </button>
+            {ehManual && (
+              <button type="button" disabled={salvando} onClick={() => salvar(null)} className="h-10 rounded-xl px-3 text-sm font-bold text-petroleo">
+                Voltar ao automático
+              </button>
+            )}
+            <button type="button" onClick={() => setEditando(false)} className="h-10 rounded-xl px-3 text-sm font-bold text-cinza-600">Cancelar</button>
+          </div>
+        </>
+      ) : (
+        <p className="mt-3 rounded-xl bg-papel p-3 text-[15px] font-semibold leading-snug text-petroleo-escuro">“{atual}”</p>
+      )}
+    </section>
   )
 }
 

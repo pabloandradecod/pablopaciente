@@ -105,7 +105,7 @@ const porLado = (reps) => /(cada|por)\s+(lado|perna|braço|braco)/i.test(String(
 const DESCANSO = 30
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-function bipe() {
+export function bipe() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext
     const ctx = new Ctx()
@@ -121,7 +121,7 @@ function bipe() {
   } catch { /* sem áudio */ }
   navigator.vibrate?.(200)
 }
-function falar(texto, ligado) {
+export function falar(texto, ligado) {
   if (!ligado || !('speechSynthesis' in window)) return
   try {
     window.speechSynthesis.cancel()
@@ -163,7 +163,7 @@ function useContagem(aoAcabar) {
 }
 
 // Séries uma a uma: cronômetro nas que são por tempo, descanso entre elas e voz opcional.
-function Series({ e, voz, aoTerminar }) {
+export function Series({ e, voz, aoTerminar, descanso = DESCANSO, aoMudarFeitas }) {
   const series = Math.max(1, parseInt(e.series, 10) || 1)
   const tempo = segundosPorTempo(e.reps)
   const lados = tempo && porLado(e.reps) ? 2 : 1
@@ -177,6 +177,7 @@ function Series({ e, voz, aoTerminar }) {
   function concluirSerie() {
     const n = feitas + 1
     setFeitas(n)
+    aoMudarFeitas?.(n)
     setLado(1)
     if (n >= series) {
       relogio.parar()
@@ -186,7 +187,7 @@ function Series({ e, voz, aoTerminar }) {
     }
     setFase('descanso')
     falar(`Série ${n} feita. Descanse.`, voz)
-    relogio.iniciar(DESCANSO)
+    relogio.iniciar(descanso)
   }
   function fimDoRelogio() {
     bipe()
@@ -209,7 +210,7 @@ function Series({ e, voz, aoTerminar }) {
     relogio.iniciar(tempo)
   }
 
-  const total = fase === 'descanso' ? DESCANSO : tempo || 1
+  const total = fase === 'descanso' ? descanso : tempo || 1
   const pct = relogio.restante == null ? 0 : 1 - relogio.restante / total
 
   return (

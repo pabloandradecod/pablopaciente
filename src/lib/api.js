@@ -382,3 +382,37 @@ export async function definirSenha(pacienteId, senha) {
   const { error } = await supabase.rpc('admin_definir_senha', { p_paciente_id: pacienteId, p_senha: senha })
   if (error) throw new Error(error.message.includes('senha_curta') ? 'A senha precisa ter pelo menos 4 caracteres.' : error.message)
 }
+
+// ---------------- Recado da semana (o mesmo para todos) ----------------
+export async function lerRecadoSemana() {
+  const rows = checar(await supabase.from('recado_semana').select('texto, atualizado_em').eq('id', 1))
+  return rows[0] || null
+}
+export async function salvarRecadoSemana(texto) {
+  return checar(await supabase.from('recado_semana').upsert({ id: 1, texto: texto?.trim() || null, atualizado_em: new Date().toISOString() }, { onConflict: 'id' }))
+}
+
+// ---------------- Registro do treino na academia ----------------
+export async function pacienteRegistrarAcademia(token, chave, r) {
+  return checar(
+    await supabase.rpc('paciente_registrar_academia', {
+      p_token: token,
+      p_chave: chave,
+      p_treino: r.treino ?? null,
+      p_exercicio_id: r.exercicio_id,
+      p_exercicio_nome: r.exercicio_nome ?? null,
+      p_carga: r.carga_kg ?? null,
+      p_series: r.series_feitas ?? null,
+      p_desconforto: r.desconforto ?? null,
+      p_local: r.local_desconforto ?? null
+    })
+  )
+}
+export async function pacienteHistoricoAcademia(token, chave) {
+  return checar(await supabase.rpc('paciente_historico_academia', { p_token: token, p_chave: chave }))
+}
+export async function listarRegistrosAcademia(pacienteId) {
+  return checar(
+    await supabase.from('registros_academia').select('*').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(300)
+  )
+}

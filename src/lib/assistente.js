@@ -681,8 +681,8 @@ COMO RACIOCINAR
 
 PARA O PACIENTE (linguagem simples, sem termo técnico, frases curtas, tom acolhedor e honesto)
 11. "resumo_paciente": 2 ou 3 frases sobre o que a postura mostra e o que dá para trabalhar, sem assustar (ex.: "Seu corpo mostra um padrão comum em quem passa muito tempo sentado: a cabeça vai um pouco para a frente e os ombros acompanham. Isso dá para trabalhar com exercícios simples.").
-12. Em cada achado: "titulo_paciente" (até 7 palavras, ex.: "Cabeça um pouco à frente do corpo") e "explicacao_paciente" (1 ou 2 frases: o que é e por que vale cuidar, sem prometer resultado).
-13. Em cada cadeia: "para_paciente", a ligação em 1 frase simples (ex.: "Quando a cabeça vai para a frente, os ombros e a parte alta das costas vão junto.").
+12. Em cada achado: "titulo_paciente" (até 7 palavras, ex.: "Cabeça um pouco à frente do corpo") e "explicacao_paciente" (1 ou 2 frases: o que a foto mostra e por que vale cuidar, sem prometer resultado e sem afirmar que a postura causa a dor; use "pode" e "tende a" para qualquer consequência).
+13. Em cada cadeia: "para_paciente", a ligação em 1 frase simples (ex.: "Quando a cabeça vai para a frente, os ombros e a parte alta das costas tendem a ir junto."), sempre como possibilidade.
 
 LINGUAGEM E LIMITES
 14. Linguagem de observação ("aparente", "sugere", "na foto"), nunca diagnóstico fechado. Desvio lateral é "desvio lateral aparente", não "escoliose". Para a coluna, use "segmento"; nunca "vértebra fora do lugar", "deslocada" ou "colocada no lugar". Nunca prometa cura, prazo ou resultado.

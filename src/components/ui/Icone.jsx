@@ -39,6 +39,8 @@ const caminhos = {
   enviar: <><path d="M21 3 10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></>,
   download: <><path d="M12 4v12M7 11l5 5 5-5" /><path d="M4 16v3.5h16V16" /></>,
   ampliar: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
+  cima: <path d="m6 15 6-6 6 6" />,
+  baixo: <path d="m6 9 6 6 6-6" />,
   play: <path d="M7 4.5v15l12.5-7.5z" />,
   voz: <><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>,
   casa: <><path d="M3.5 11 12 4l8.5 7" /><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" /></>,

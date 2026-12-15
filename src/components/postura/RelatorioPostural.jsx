@@ -6,7 +6,7 @@ import { corMedida, CORES_DIFERENCA } from './FotoAnotada.jsx'
 import { MiniCorpo } from './MapaAchados.jsx'
 import Icone from '../ui/Icone.jsx'
 import { urlFoto } from '../../lib/api.js'
-import { explicacaoRegiao, idExercicio, normalizarNome, simplificar, tituloSimples } from '../../lib/linguagem.js'
+import { cuidadoso, explicacaoRegiao, idExercicio, normalizarNome, simplificar, tituloSimples } from '../../lib/linguagem.js'
 import { ehVideoGuiado } from '../VideoGuiado.jsx'
 
 const CIANO = '#7FE7DC'
@@ -374,7 +374,7 @@ function acharExercicio(nome, exercicios) {
 // os exercícios que cuidam disso (com capa) e o texto técnico guardado em "Detalhes técnicos".
 function AchadoPaciente({ a, cor, meds, exercicios }) {
   const titulo = a.titulo_paciente || tituloSimples(a.achado)
-  const explicacao = a.explicacao_paciente || explicacaoRegiao(a.regiao)
+  const explicacao = cuidadoso(a.explicacao_paciente || explicacaoRegiao(a.regiao))
   const lado = (a.lado === 'Direito' || a.lado === 'Esquerdo') && !/direit|esquerd/i.test(titulo) ? `lado ${a.lado.toLowerCase()}` : null
   const exs = (a.exercicios || []).map((nome) => ({ nome, ex: acharExercicio(nome, exercicios) }))
   return (
@@ -395,7 +395,11 @@ function AchadoPaciente({ a, cor, meds, exercicios }) {
         <p className="mt-1 text-[17px] font-extrabold leading-snug text-tinta">
           {titulo}{lado && <span className="font-semibold text-cinza-600"> · {lado}</span>}
         </p>
-        {explicacao && <p className="mt-1 text-[13px] leading-snug text-cinza-600">{explicacao}</p>}
+        {explicacao && <p className="mt-1 text-[14px] leading-snug text-cinza-600">{explicacao}</p>}
+        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+          <span className="rounded-full bg-petroleo-claro px-2 py-0.5 text-petroleo">Visto na foto</span>
+          <span className="rounded-full bg-cinza-100 px-2 py-0.5 text-cinza-600">Relação com a dor: a confirmar na consulta</span>
+        </p>
         {exs.length > 0 && (
           <div className="mt-3">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-petroleo">Seu exercício para isso</div>
@@ -418,7 +422,7 @@ function AchadoPaciente({ a, cor, meds, exercicios }) {
           </summary>
           <div className="mt-1.5 space-y-1.5 rounded-xl bg-cinza-50 p-2.5 text-[12px] leading-relaxed text-cinza-600">
             <p>{simplificar(a.achado)}</p>
-            {a.mecanismo && <p><strong className="text-tinta">Por que acontece:</strong> {a.mecanismo}</p>}
+            {a.mecanismo && <p><strong className="text-tinta">Hipótese (a confirmar):</strong> {a.mecanismo}</p>}
             {meds.length > 0 && (
               <div className="flex flex-wrap gap-1">
                 {meds.map((m) => (
@@ -558,8 +562,8 @@ export function CadeiasPosturais({ cadeias = [], achados = [], paciente = false 
   const porId = Object.fromEntries(achados.map((a) => [a.id, a]))
   return (
     <div className="quebra-evitar rounded-3xl bg-petroleo-escuro p-4 text-white">
-      <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-destaque">{paciente ? 'Como tudo se conecta' : 'Raciocínio clínico'}</div>
-      {!paciente && <p className="mt-0.5 text-[11.5px] text-white/60">Cadeias e padrões que ligam os achados (tendência observada, não diagnóstico).</p>}
+      <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-destaque">{paciente ? 'Como as partes podem se conectar' : 'Raciocínio clínico'}</div>
+      <p className="mt-0.5 text-[11.5px] text-white/60">{paciente ? 'Hipóteses a partir das fotos, não certezas. O Dr. Pablo confirma no exame.' : 'Cadeias e padrões que ligam os achados (tendência observada, não diagnóstico).'}</p>
       <ol className="mt-3 space-y-3">
         {cadeias.map((c, i) => {
           const ligados = c.achados.map((id) => porId[id]).filter(Boolean)
@@ -568,7 +572,7 @@ export function CadeiasPosturais({ cadeias = [], achados = [], paciente = false 
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-destaque text-[12px] font-extrabold text-petroleo-escuro">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-[14.5px] font-extrabold leading-snug">{c.titulo}</p>
-                <p className="mt-0.5 text-[13px] leading-relaxed text-white/80">{paciente ? c.para_paciente || simplificar(c.explicacao) : c.explicacao}</p>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-white/80">{paciente ? cuidadoso(c.para_paciente || simplificar(c.explicacao)) : c.explicacao}</p>
                 {ligados.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {ligados.map((a) => (

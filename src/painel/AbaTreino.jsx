@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { assistenteDisponivel, chamarAssistente, lerTreino, listarPrescricao, salvarTreino, ultimaAvaliacao } from '../lib/api.js'
+import { assistenteDisponivel, chamarAssistente, lerTreino, listarPrescricao, listarRegistrosAcademia, salvarTreino, ultimaAvaliacao } from '../lib/api.js'
 import { montarEsquemaTreino, montarMensagemTreino, montarSistemaTreino, treinosDaResposta } from '../lib/assistente.js'
 import Card from '../components/ui/Card.jsx'
 import Botao from '../components/ui/Botao.jsx'
@@ -178,6 +178,8 @@ export default function AbaTreino({ paciente }) {
       {msg && <p className={`text-sm font-medium ${/salvo|gerado|removido/i.test(msg) ? 'text-ok' : 'text-alerta'}`}>{msg}</p>}
       <Botao tamanho="lg" bloco icone="check" onClick={salvar} carregando={salvando}>Salvar treino</Botao>
 
+      <RegistrosAcademia pacienteId={paciente.id} />
+
       <Galeria
         aberto={!!galeriaPara}
         modo="unico"
@@ -190,5 +192,47 @@ export default function AbaTreino({ paciente }) {
         }}
       />
     </div>
+  )
+}
+
+// O que o paciente registrou no modo guiado: carga, séries feitas e desconforto.
+function RegistrosAcademia({ pacienteId }) {
+  const [regs, setRegs] = useState(null)
+  useEffect(() => {
+    listarRegistrosAcademia(pacienteId).then(setRegs).catch(() => setRegs([]))
+  }, [pacienteId])
+  if (!regs) return null
+  const desconfortos = regs.filter((r) => r.desconforto > 0)
+  const dia = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  const kg = (n) => (n == null ? 'peso do corpo' : `${Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`)
+  const nivel = (d) => (d >= 8 ? 'forte' : d >= 5 ? 'moderado' : 'leve')
+  return (
+    <Card>
+      <h3 className="font-bold">Registros do paciente na academia</h3>
+      <p className="text-xs text-cinza-600">Preenchidos por ele no modo guiado do link.</p>
+      {regs.length === 0 ? (
+        <p className="mt-3 text-sm text-cinza-600">Nenhum registro ainda.</p>
+      ) : (
+        <>
+          {desconfortos.length > 0 && (
+            <div className="mt-3 rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
+              <strong>{desconfortos.length} registro(s) com desconforto.</strong>{' '}
+              {desconfortos.slice(0, 3).map((r) => `${r.exercicio_nome} (${nivel(r.desconforto)}${r.local_desconforto ? `, ${r.local_desconforto.toLowerCase()}` : ''}, ${dia(r.criado_em)})`).join('; ')}
+            </div>
+          )}
+          <ul className="mt-3 divide-y divide-cinza-100 text-sm">
+            {regs.slice(0, 40).map((r) => (
+              <li key={r.id} className="flex items-center gap-2 py-2">
+                <span className="w-11 shrink-0 text-cinza-600">{dia(r.criado_em)}</span>
+                <span className="w-6 shrink-0 font-bold text-petroleo">{r.treino}</span>
+                <span className="min-w-0 flex-1 truncate">{r.exercicio_nome}</span>
+                <span className="shrink-0 font-bold">{kg(r.carga_kg)}</span>
+                {r.desconforto > 0 && <span title={`Desconforto ${nivel(r.desconforto)}`} className="h-2.5 w-2.5 shrink-0 rounded-full bg-alerta" />}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
   )
 }
