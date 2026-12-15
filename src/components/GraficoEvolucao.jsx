@@ -2,8 +2,8 @@ import { formatarDataCurta } from '../lib/datas.js'
 
 // Cor da barra conforme a intensidade da dor (0–10).
 export function corDor(v) {
-  if (v <= 3) return '#0E5C62'
-  if (v <= 6) return '#F4C542'
+  if (v <= 3) return '#006B68'
+  if (v <= 6) return '#FFCD53'
   return '#E58A3A'
 }
 

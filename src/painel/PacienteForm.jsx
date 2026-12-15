@@ -120,7 +120,7 @@ export default function PacienteForm() {
             {cfg?.termo_texto}
           </p>
           <label className="mt-3 flex cursor-pointer items-start gap-3">
-            <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[#0E5C62]" />
+            <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[#006B68]" />
             <span className="text-sm font-medium">
               O paciente leu e aceitou o termo. Fica registrado com data, hora e versão ({cfg?.termo_versao}).
             </span>

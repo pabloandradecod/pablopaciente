@@ -10,10 +10,11 @@ import Carregando from '../components/ui/Carregando.jsx'
 import Botao from '../components/ui/Botao.jsx'
 
 const ITENS = [
-  { para: '/painel', rotulo: 'Assistente', icone: 'conversa', fim: true },
-  { para: '/painel/retornos', rotulo: 'Retornos', icone: 'telefone' },
+  { para: '/painel', rotulo: 'Início', icone: 'casa', fim: true },
+  { para: '/painel/retornos', rotulo: 'Retornos', icone: 'telefone', soComputador: true },
   { para: '/painel/pacientes', rotulo: 'Pacientes', icone: 'usuarios' },
   { para: '/painel/sos', rotulo: 'Fila SOS', icone: 'sirene' },
+  { para: '/painel/assistente', rotulo: 'Assistente', icone: 'conversa' },
   { para: '/painel/exercicios', rotulo: 'Exercícios', icone: 'haltere' },
   { para: '/painel/configuracoes', rotulo: 'Ajustes', icone: 'engrenagem' }
 ]
@@ -63,7 +64,7 @@ function LayoutAutenticado() {
   return (
     <div className="min-h-screen pb-20 md:pb-0">
       <header className="sticky top-0 z-30 bg-petroleo-escuro text-white">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <Logo claro altura={34} />
           <nav className="hidden items-center gap-1 md:flex">
             {ITENS.map((i) => (
@@ -90,13 +91,13 @@ function LayoutAutenticado() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-5">
+      <main className="mx-auto max-w-6xl px-4 py-5">
         <Outlet />
       </main>
 
       {/* Navegação inferior no celular */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-cinza-100 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        {ITENS.map((i) => (
+        {ITENS.filter((i) => !i.soComputador).map((i) => (
           <NavLink
             key={i.para}
             to={i.para}

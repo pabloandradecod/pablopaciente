@@ -201,7 +201,7 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
           onChange={(e) => setNotas(e.target.value)}
         />
         <label className="mt-2 flex items-center gap-2.5 text-sm font-medium">
-          <input type="checkbox" checked={comTreino} onChange={(e) => setComTreino(e.target.checked)} className="h-5 w-5 accent-[#0E5C62]" />
+          <input type="checkbox" checked={comTreino} onChange={(e) => setComTreino(e.target.checked)} className="h-5 w-5 accent-[#006B68]" />
           Montar também o treino de academia (A, B e C)
         </label>
         <Botao tamanho="lg" bloco className="mt-3" icone="estrela" onClick={gerar} carregando={gerando} disabled={!pode}>
@@ -245,7 +245,7 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
             {resultado.orientacao && <p className="rounded-2xl bg-cinza-50 p-3 text-sm text-cinza-600">{resultado.orientacao}</p>}
             {atuais.length > 0 && (
               <label className="flex items-start gap-2.5 rounded-2xl border border-cinza-100 p-3 text-sm">
-                <input type="checkbox" checked={substituir} onChange={(e) => setSubstituir(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#0E5C62]" />
+                <input type="checkbox" checked={substituir} onChange={(e) => setSubstituir(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#006B68]" />
                 <span>
                   <strong>Substituir os exercícios atuais</strong> ({atuais.length}: {atuais.map((p) => p.exercicios?.nome).filter(Boolean).join(', ')}).
                 </span>
@@ -256,7 +256,7 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
           {resultado.treinos && <PreviaTreino treinos={resultado.treinos} orientacoes={resultado.orientacoesTreino} />}
           {resultado.treinos && (
             <label className="flex items-start gap-2.5 rounded-2xl border border-cinza-100 p-3 text-sm">
-              <input type="checkbox" checked={salvarAcademia} onChange={(e) => setSalvarAcademia(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#0E5C62]" />
+              <input type="checkbox" checked={salvarAcademia} onChange={(e) => setSalvarAcademia(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#006B68]" />
               <span>
                 <strong>Salvar o treino de academia</strong>
                 {treinoTemItens && ' (substitui o treino atual)'}.

@@ -101,11 +101,11 @@ export function LegendaTracado({ paciente = false, impressao = false }) {
   )
   return (
     <div className={`flex flex-wrap gap-x-3 gap-y-1 leading-relaxed ${impressao ? 'text-[8pt] text-[#5C6668]' : 'text-[11px] text-cinza-600'}`}>
-      {item('#F4C542', 'linha de prumo', true)}
+      {item('#FFCD53', 'linha de prumo', true)}
       {item('#7FE7DC', 'eixo do corpo')}
       <span className="flex items-center gap-1">
         diferença:
-        {['#3DDC97', '#F4C542', '#FF9F43', '#FF5A5F'].map((c) => <span key={c} className="inline-block h-2 w-2 rounded-full" style={{ background: c }} />)}
+        {['#3DDC97', '#FFCD53', '#FF9F43', '#FF5A5F'].map((c) => <span key={c} className="inline-block h-2 w-2 rounded-full" style={{ background: c }} />)}
         <span>(menor → maior)</span>
       </span>
       <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full border border-dashed border-cinza-400" /> posição ideal</span>

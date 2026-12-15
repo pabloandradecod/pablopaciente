@@ -29,12 +29,12 @@ function MedidorDor({ valor }) {
   const v = Math.max(0, Math.min(10, Number(valor) || 0))
   const ang = Math.PI * (1 - v / 10)
   const x = 60 + 46 * Math.cos(ang), y = 60 - 46 * Math.sin(ang)
-  const cor = v <= 3 ? '#3DDC97' : v <= 6 ? '#F4C542' : '#FF9F43'
+  const cor = v <= 3 ? '#3DDC97' : v <= 6 ? '#FFCD53' : '#FF9F43'
   return (
     <svg viewBox="0 0 120 70" className="w-full max-w-[150px]" role="img" aria-label={`Dor ${v} de 10`}>
       <defs>
         <linearGradient id="dor-faixa" x1="0" x2="1">
-          <stop offset="0" stopColor="#3DDC97" /><stop offset="0.5" stopColor="#F4C542" /><stop offset="1" stopColor="#FF5A5F" />
+          <stop offset="0" stopColor="#3DDC97" /><stop offset="0.5" stopColor="#FFCD53" /><stop offset="1" stopColor="#FF5A5F" />
         </linearGradient>
       </defs>
       <path d="M14 60 A46 46 0 0 1 106 60" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="9" strokeLinecap="round" />
@@ -74,7 +74,7 @@ export function AvaliacaoVisual({ itens, data }) {
     <div className="space-y-3">
       {/* Destaque: dor e queixa */}
       {(escala || queixa) && (
-        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#062628] via-[#0A4247] to-[#0E5C62] p-5 text-white shadow-[0_18px_40px_-22px_rgba(10,66,71,0.9)]">
+        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#062A2C] via-[#0A383A] to-[#006B68] p-5 text-white shadow-[0_18px_40px_-22px_rgba(10, 56, 58,0.9)]">
           <div className="pointer-events-none absolute -left-16 -bottom-20 h-56 w-56 rounded-full bg-[#7FE7DC] opacity-[0.07] blur-2xl" />
           <div className="relative flex items-center justify-between gap-2">
             <span className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-[#7FE7DC]">Ficha de avaliação</span>
@@ -157,7 +157,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
         </defs>
         <rect width="100%" height="100%" fill="url(#col-grade)" />
       </svg>
-      <div className="pointer-events-none absolute left-1/2 top-1/3 h-64 w-64 -translate-x-1/2 rounded-full bg-[#0E5C62] opacity-50 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-64 w-64 -translate-x-1/2 rounded-full bg-[#006B68] opacity-50 blur-3xl" />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-[#7FE7DC]">Mapa da coluna</span>
@@ -165,7 +165,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2.5">
-            <div className="text-2xl font-extrabold leading-none text-[#F4C542]">{segmentos.length}</div>
+            <div className="text-2xl font-extrabold leading-none text-[#FFCD53]">{segmentos.length}</div>
             <div className="mt-1 text-[10.5px] font-bold uppercase tracking-wide text-white/55">{segmentos.length === 1 ? 'segmento tratado' : 'segmentos tratados'}</div>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2.5">
@@ -175,7 +175,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
         </div>
         <MapaColuna selecionados={segmentos} animar escuro className="mx-auto mt-3 w-full max-w-[300px] drop-shadow-[0_0_18px_rgba(127,231,220,0.15)]" />
         <div className="mt-2 flex items-center justify-center gap-5 text-[11px] font-semibold text-white/65">
-          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-[#F4C542] shadow-[0_0_8px_rgba(244,197,66,0.8)]" /> Segmento tratado</span>
+          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-[#FFCD53] shadow-[0_0_8px_rgba(255, 205, 83,0.8)]" /> Segmento tratado</span>
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border border-[#7FE7DC]/60 bg-[#7FE7DC]/10" /> Não tratado</span>
         </div>
         {grupos.length > 0 && (
@@ -185,7 +185,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
                 <span className="w-[68px] shrink-0 pt-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#7FE7DC]">{g.nome}</span>
                 <div className="flex min-w-0 flex-wrap gap-1">
                   {g.lista.map((c) => (
-                    <span key={c} className="rounded-lg bg-[#F4C542]/15 px-2 py-1 text-[11.5px] font-bold text-[#FFE08A]">{nomeSegmento(c)}</span>
+                    <span key={c} className="rounded-lg bg-[#FFCD53]/15 px-2 py-1 text-[11.5px] font-bold text-[#FFE08A]">{nomeSegmento(c)}</span>
                   ))}
                 </div>
               </div>

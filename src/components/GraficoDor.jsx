@@ -31,12 +31,12 @@ export default function GraficoDor({ sessoes }) {
             <text x={m.e - 8} y={y(v)} textAnchor="end" dominantBaseline="central" fontSize="9" fill="#9AA3A4" fontFamily="Montserrat">{v}</text>
           </g>
         ))}
-        <path d={linha('dor_antes')} fill="none" stroke="#0E5C62" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
-        <path d={linha('dor_depois')} fill="none" stroke="#F4C542" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" strokeDasharray="4 3" />
+        <path d={linha('dor_antes')} fill="none" stroke="#006B68" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={linha('dor_depois')} fill="none" stroke="#FFCD53" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" strokeDasharray="4 3" />
         {pts.map((s, i) => (
           <g key={i}>
-            {s.dor_antes != null && <circle cx={x(i)} cy={y(s.dor_antes)} r="3.5" fill="#0E5C62" />}
-            {s.dor_depois != null && <circle cx={x(i)} cy={y(s.dor_depois)} r="3.5" fill="#F4C542" stroke="#B98B0E" strokeWidth="0.8" />}
+            {s.dor_antes != null && <circle cx={x(i)} cy={y(s.dor_antes)} r="3.5" fill="#006B68" />}
+            {s.dor_depois != null && <circle cx={x(i)} cy={y(s.dor_depois)} r="3.5" fill="#FFCD53" stroke="#B98B0E" strokeWidth="0.8" />}
             {i % passoRotulo === 0 && (
               <text x={x(i)} y={A - 10} textAnchor="middle" fontSize="9" fill="#5C6668" fontFamily="Montserrat">{formatarDataCurta(s.data)}</text>
             )}

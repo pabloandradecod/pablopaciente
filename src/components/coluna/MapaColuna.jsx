@@ -5,12 +5,12 @@ import { CX, GEOMETRIA, LARGURA, nomeSegmento, REGIOES } from './segmentos.js'
 const COR_CLARO = {
   base: '#E4E8E8',
   baseTraco: '#B7C0C1',
-  tratado: '#F4C542',
+  tratado: '#FFCD53',
   tratadoTraco: '#B98B0E',
-  foco: '#0E5C62',
+  foco: '#006B68',
   detalhe: '#9AA3A4',
   rotulo: '#5C6668',
-  rotuloOn: '#0A4247',
+  rotuloOn: '#0A383A',
   sacroOn: '#D9A91F',
   sacroOff: '#C9D0D1'
 }
@@ -18,12 +18,12 @@ const COR_CLARO = {
 const COR_ESCURO = {
   base: 'rgba(127,231,220,0.10)',
   baseTraco: 'rgba(127,231,220,0.55)',
-  tratado: '#F4C542',
+  tratado: '#FFCD53',
   tratadoTraco: '#FFE08A',
   foco: '#7FE7DC',
   detalhe: 'rgba(255,255,255,0.45)',
   rotulo: 'rgba(255,255,255,0.5)',
-  rotuloOn: '#F4C542',
+  rotuloOn: '#FFCD53',
   sacroOn: '#D9A91F',
   sacroOff: 'rgba(127,231,220,0.25)'
 }

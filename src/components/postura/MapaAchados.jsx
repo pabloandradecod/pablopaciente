@@ -2,7 +2,7 @@ import { REGIOES_POSTURA } from '../../lib/assistente.js'
 
 // Mapa do corpo com as regiões dos achados posturais acesas pela intensidade.
 // Vista de frente: o lado direito do paciente fica à esquerda do desenho.
-const COR = { Leve: '#F4C542', Moderada: '#FF9F43', Acentuada: '#FF5A5F' }
+const COR = { Leve: '#FFCD53', Moderada: '#FF9F43', Acentuada: '#FF5A5F' }
 const ORDEM = { Leve: 1, Moderada: 2, Acentuada: 3 }
 const NEUTRO = { fill: 'rgba(127,231,220,0.08)', stroke: 'rgba(127,231,220,0.38)' }
 
@@ -92,7 +92,7 @@ export default function MapaAchados({ achados = [], estatico = false }) {
   const semAchado = REGIOES_POSTURA.length - comAchado.length
 
   return (
-    <div className="quebra-evitar overflow-hidden rounded-3xl bg-gradient-to-br from-[#062628] via-[#0A4247] to-[#0E5C62] p-4 text-white shadow-lg">
+    <div className="quebra-evitar overflow-hidden rounded-3xl bg-gradient-to-br from-[#062A2C] via-[#0A383A] to-[#006B68] p-4 text-white shadow-lg">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#7FE7DC]">Mapa dos achados</h3>
         <span className="text-[10px] font-bold text-white/50">vista de frente</span>
@@ -179,7 +179,7 @@ export function SilhuetaAchados({ achados = [], className = '' }) {
           )
         })
       )}
-      <line x1="100" y1="10" x2="100" y2="380" stroke="#F4C542" strokeWidth="1" strokeDasharray="4 4" opacity="0.6" />
+      <line x1="100" y1="10" x2="100" y2="380" stroke="#FFCD53" strokeWidth="1" strokeDasharray="4 4" opacity="0.6" />
     </svg>
   )
 }

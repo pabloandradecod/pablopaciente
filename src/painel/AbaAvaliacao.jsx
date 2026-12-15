@@ -120,7 +120,7 @@ function Relatorios({ pacienteId, paciente, campos, respostas }) {
               setLista((l) => l.map((r) => (r.id === postural.id ? { ...r, visivel_paciente: v } : r)))
               await definirRelatorioVisivel(postural.id, v).catch(() => {})
             }}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-[#0E5C62]"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#006B68]"
           />
           <span>
             <strong>Mostrar no link do paciente</strong>

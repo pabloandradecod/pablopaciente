@@ -8,7 +8,7 @@ import Icone from '../components/ui/Icone.jsx'
 
 const W = 1080
 const H = 1920
-const OURO = '#F4C542'
+const OURO = '#FFCD53'
 const CIANO = '#7FE7DC'
 
 const carregar = (src) =>
@@ -41,7 +41,7 @@ export async function gerarStory({ protocolo }) {
   // Fundo
   const g = ctx.createRadialGradient(W * 0.85, 0, 50, W * 0.6, H * 0.35, H * 0.95)
   g.addColorStop(0, '#16838C')
-  g.addColorStop(0.45, '#0A4247')
+  g.addColorStop(0.45, '#0A383A')
   g.addColorStop(1, '#03181A')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, W, H)
@@ -59,7 +59,7 @@ export async function gerarStory({ protocolo }) {
   }
   // linha de prumo
   ctx.setLineDash([18, 16])
-  ctx.strokeStyle = 'rgba(244,197,66,0.35)'
+  ctx.strokeStyle = 'rgba(255, 205, 83,0.35)'
   ctx.lineWidth = 3
   ctx.beginPath(); ctx.moveTo(130, 470); ctx.lineTo(130, 1480); ctx.stroke()
   ctx.setLineDash([])
@@ -160,7 +160,7 @@ export async function gerarStory({ protocolo }) {
   retangulo(ctx, 110, fy, W - 220, 190, 40)
   ctx.fillStyle = OURO
   ctx.fill()
-  ctx.fillStyle = '#0A4247'
+  ctx.fillStyle = '#0A383A'
   ctx.font = F(900, 50)
   ctx.fillText('Dr. Pablo Andrade', 160, fy + 78)
   ctx.font = F(700, 30)

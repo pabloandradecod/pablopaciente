@@ -38,6 +38,11 @@ const caminhos = {
   estrela: <path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />,
   enviar: <><path d="M21 3 10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></>,
   download: <><path d="M12 4v12M7 11l5 5 5-5" /><path d="M4 16v3.5h16V16" /></>,
+  casa: <><path d="M3.5 11 12 4l8.5 7" /><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" /></>,
+  prancheta: <><rect x="5" y="4.5" width="14" height="16.5" rx="2" /><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3" /></>,
+  evolucao: <><path d="M3.5 20.5h17" /><path d="M6 17v-3M10 17v-6M14 17v-4M18 17V7" /></>,
+  ajuda: <><path d="M4 20l1.2-3.8A8 8 0 1 1 8 19z" /><path d="M12 15.5s-3.2-1.9-3.2-4a1.7 1.7 0 0 1 3.2-.8 1.7 1.7 0 0 1 3.2.8c0 2.1-3.2 4-3.2 4Z" /></>,
+  alvo: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></>,
   compartilhar: <><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" /></>
 }
 

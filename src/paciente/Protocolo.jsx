@@ -46,7 +46,7 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
 
   const n = st.semanas.length
   return (
-    <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#062628] via-[#0A4247] to-[#0E5C62] p-5 text-white shadow-[0_18px_40px_-20px_rgba(10,66,71,0.9)]">
+    <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#062A2C] via-[#0A383A] to-[#006B68] p-5 text-white shadow-[0_18px_40px_-20px_rgba(10, 56, 58,0.9)]">
       <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#7FE7DC] opacity-[0.08] blur-2xl" />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
@@ -67,7 +67,7 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
             ['check', `${st.total}`, 'dias no total']
           ].map(([ic, v, r]) => (
             <div key={r} className="rounded-2xl border border-white/10 bg-white/[0.06] px-2.5 py-2.5">
-              <Icone nome={ic} tamanho={16} className="text-[#F4C542]" />
+              <Icone nome={ic} tamanho={16} className="text-[#FFCD53]" />
               <div className="mt-1 text-xl font-extrabold leading-none">{v}</div>
               <div className="mt-1 text-[10.5px] font-semibold leading-tight text-white/60">{r}</div>
             </div>
@@ -78,7 +78,7 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
         <div className="mt-5">
           <div className="flex items-baseline justify-between">
             <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/55">Sua escadinha</span>
-            <span className="text-sm font-extrabold tabular-nums text-[#F4C542]">{st.feitos}/{st.total} dias</span>
+            <span className="text-sm font-extrabold tabular-nums text-[#FFCD53]">{st.feitos}/{st.total} dias</span>
           </div>
           <div className="mt-3 flex items-end gap-1.5" role="img" aria-label={`${st.feitos} de ${st.total} dias feitos`}>
             {st.semanas.map((w, i) => {
@@ -88,23 +88,23 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
               return (
                 <div key={w.numero} className="relative flex min-w-0 flex-1 flex-col items-center">
                   {atual && (
-                    <span className="mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#F4C542] text-[#0A4247] shadow-[0_0_14px_rgba(244,197,66,0.8)]">
+                    <span className="mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#FFCD53] text-[#0A383A] shadow-[0_0_14px_rgba(255, 205, 83,0.8)]">
                       <Icone nome="usuario" tamanho={14} espessura={2.4} />
                     </span>
                   )}
                   <div
-                    className={`relative w-full overflow-hidden rounded-t-xl rounded-b-md border ${atual ? 'border-[#F4C542]/70' : 'border-white/10'} bg-white/[0.07]`}
+                    className={`relative w-full overflow-hidden rounded-t-xl rounded-b-md border ${atual ? 'border-[#FFCD53]/70' : 'border-white/10'} bg-white/[0.07]`}
                     style={{ height: altura }}
                   >
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#F4C542] to-[#FFE08A] transition-all duration-700" style={{ height: `${pct}%` }} />
-                    {pct >= 100 && <Icone nome="check" tamanho={14} espessura={3} className="absolute left-1/2 top-1.5 -translate-x-1/2 text-[#0A4247]" />}
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#FFCD53] to-[#FFE08A] transition-all duration-700" style={{ height: `${pct}%` }} />
+                    {pct >= 100 && <Icone nome="check" tamanho={14} espessura={3} className="absolute left-1/2 top-1.5 -translate-x-1/2 text-[#0A383A]" />}
                   </div>
-                  <span className={`mt-1 text-[10px] font-bold ${atual ? 'text-[#F4C542]' : 'text-white/50'}`}>S{w.numero}</span>
+                  <span className={`mt-1 text-[10px] font-bold ${atual ? 'text-[#FFCD53]' : 'text-white/50'}`}>S{w.numero}</span>
                 </div>
               )
             })}
             <div className="flex shrink-0 flex-col items-center pl-0.5">
-              <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${st.terminou ? 'bg-[#F4C542] text-[#0A4247]' : 'bg-white/10 text-white/70'}`}>
+              <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${st.terminou ? 'bg-[#FFCD53] text-[#0A383A]' : 'bg-white/10 text-white/70'}`}>
                 <Icone nome={reavaliar ? 'estrela' : 'telefone'} tamanho={18} />
               </span>
               <span className="mt-1 text-[9.5px] font-bold leading-tight text-white/60">{reavaliar ? 'Reavaliar' : 'Contato'}</span>
@@ -131,7 +131,7 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
                 type="button"
                 disabled={enviando}
                 onClick={() => marcar(true)}
-                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#F4C542] text-[15px] font-extrabold text-[#0A4247] shadow-[0_8px_22px_-8px_rgba(244,197,66,0.9)] transition active:scale-[0.98] disabled:opacity-60"
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#FFCD53] text-[15px] font-extrabold text-[#0A383A] shadow-[0_8px_22px_-8px_rgba(255, 205, 83,0.9)] transition active:scale-[0.98] disabled:opacity-60"
               >
                 <Icone nome="check" tamanho={20} espessura={2.6} /> Fiz os exercícios de hoje (dia {diaAtual})
               </button>

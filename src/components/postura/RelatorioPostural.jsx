@@ -10,8 +10,8 @@ import { explicacaoRegiao, idExercicio, normalizarNome, simplificar, tituloSimpl
 import { ehVideoGuiado } from '../VideoGuiado.jsx'
 
 const CIANO = '#7FE7DC'
-const AMARELO = '#F4C542'
-const COR_INT = { Leve: '#F4C542', Moderada: '#FF9F43', Acentuada: '#FF5A5F' }
+const AMARELO = '#FFCD53'
+const COR_INT = { Leve: '#FFCD53', Moderada: '#FF9F43', Acentuada: '#FF5A5F' }
 const NIVEL = { Leve: 1, Moderada: 2, Acentuada: 3 }
 const num = (v) => Math.abs(parseFloat(String(v ?? '').replace(',', '.')))
 const fmt = (n, casas = 1) => n.toFixed(casas).replace('.', ',')
@@ -43,7 +43,7 @@ export function CabecalhoRelatorio({ postura, marcacoes = [], fotos = [], data, 
         </defs>
         <rect width="100%" height="100%" fill="url(#rp-grade)" />
       </svg>
-      <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#0E5C62] opacity-60 blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#006B68] opacity-60 blur-3xl" />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-[#7FE7DC]">

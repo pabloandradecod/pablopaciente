@@ -7,6 +7,7 @@ import PaginaPaciente from './paciente/PaginaPaciente.jsx'
 const Layout = lazy(() => import('./painel/Layout.jsx'))
 const Pacientes = lazy(() => import('./painel/Pacientes.jsx'))
 const Assistente = lazy(() => import('./painel/Assistente.jsx'))
+const VisaoGeral = lazy(() => import('./painel/VisaoGeral.jsx'))
 const PacienteForm = lazy(() => import('./painel/PacienteForm.jsx'))
 const FichaPaciente = lazy(() => import('./painel/FichaPaciente.jsx'))
 const SessaoForm = lazy(() => import('./painel/SessaoForm.jsx'))
@@ -22,7 +23,8 @@ export default function App() {
       <Routes>
         <Route path="/p" element={<PaginaPaciente />} />
         <Route path="/painel" element={<Layout />}>
-          <Route index element={<Assistente />} />
+          <Route index element={<VisaoGeral />} />
+          <Route path="assistente" element={<Assistente />} />
           <Route path="pacientes" element={<Pacientes />} />
           <Route path="pacientes/novo" element={<PacienteForm />} />
           <Route path="pacientes/:id" element={<FichaPaciente />} />

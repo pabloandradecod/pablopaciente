@@ -1,0 +1,272 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { dadosRetornos, listarSOS, registrarContato } from '../lib/api.js'
+import { CATEGORIAS, montarRetornos, mensagemRetorno } from '../lib/retornos.js'
+import { formatarDia, situacaoProtocolo } from '../lib/protocolo.js'
+import { primeiroNome } from '../lib/datas.js'
+import { linkWhatsapp } from '../lib/whatsapp.js'
+import { corDor } from '../components/GraficoEvolucao.jsx'
+import Icone from '../components/ui/Icone.jsx'
+import Carregando from '../components/ui/Carregando.jsx'
+
+// Página inicial do painel (só do Dr. Pablo): o que pede atenção hoje, num lugar só.
+const COR = {
+  alerta: 'bg-alerta-claro text-alerta',
+  destaque: 'bg-destaque-claro text-[#7A5A00]',
+  petroleo: 'bg-petroleo-claro text-petroleo',
+  cinza: 'bg-cinza-100 text-cinza-600'
+}
+const MOTIVO_CURTO = {
+  piorou: 'Dor subiu',
+  parou: 'Parou os exercícios',
+  sumiu: 'Sem retorno',
+  manutencao: 'Plano concluído',
+  reavaliacao: 'Pediu reavaliação',
+  protocolo_fim: 'Fim do protocolo',
+  protocolo_parado: 'Protocolo parado',
+  checkin: 'Sem check-in'
+}
+const DIA = 86400000
+const cartao = 'rounded-[24px] border border-black/[0.04] bg-white shadow-[0_1px_0_rgba(0,0,0,0.03)]'
+
+function saudacao() {
+  const h = new Date().getHours()
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
+}
+const iniciais = (nome = '') => nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
+function quando(iso) {
+  const d = new Date(iso)
+  const hoje = new Date()
+  const dias = Math.round((new Date(hoje.toDateString()) - new Date(d.toDateString())) / DIA)
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  if (dias === 0) return `Hoje, ${hora}`
+  if (dias === 1) return 'Ontem'
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')
+}
+
+export default function VisaoGeral() {
+  const [dados, setDados] = useState(null)
+  const [sos, setSos] = useState([])
+  const [erro, setErro] = useState('')
+  const [feitos, setFeitos] = useState({})
+
+  useEffect(() => {
+    dadosRetornos().then(setDados).catch((e) => setErro(e.message))
+    listarSOS().then(setSos).catch(() => setSos([]))
+  }, [])
+
+  const painel = useMemo(() => {
+    if (!dados) return null
+    const grupos = montarRetornos(dados)
+    const sosNovos = sos.filter((p) => p.status === 'novo' && p.pacientes)
+    const comSOS = new Set(sosNovos.map((p) => p.pacientes.id))
+    const fila = [
+      ...sosNovos.map((p) => ({
+        chave: `sos-${p.id}`,
+        paciente: p.pacientes,
+        motivo: 'Pediu retorno',
+        cor: 'alerta',
+        detalhe: 'Pedido pelo link, triagem de sinais de alerta negativa.',
+        quando: quando(p.criado_em),
+        mensagem: `Olá, ${primeiroNome(p.pacientes.nome)}! Aqui é o Dr. Pablo. Recebi seu pedido de retorno. Tenho estes horários: `,
+        sos: true
+      })),
+      ...grupos.flatMap((g) =>
+        g.itens
+          .filter((i) => !comSOS.has(i.paciente.id))
+          .map((i) => ({
+            chave: `${g.categoria}-${i.paciente.id}`,
+            paciente: i.paciente,
+            motivo: MOTIVO_CURTO[g.categoria] || CATEGORIAS[g.categoria]?.titulo,
+            cor: CATEGORIAS[g.categoria]?.cor || 'cinza',
+            detalhe: i.detalhe,
+            dor: i.checkin?.dor,
+            mensagem: mensagemRetorno(i),
+            item: i,
+            categoria: g.categoria
+          }))
+      )
+    ]
+
+    const semana = Date.now() - 7 * DIA
+    const checkins = dados.checkins.filter((c) => new Date(c.criado_em) >= semana)
+    const nomes = Object.fromEntries(dados.pacientes.map((p) => [p.id, p]))
+    const respostas = checkins
+      .sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em))
+      .map((c) => ({ ...c, paciente: nomes[c.paciente_id] }))
+      .filter((c) => c.paciente)
+
+    const porPac = {}
+    for (const d of dados.protocoloDias || []) (porPac[d.paciente_id] ||= []).push(d.dia)
+    const terminando = dados.pacientes
+      .filter((p) => p.protocolo_semanas && p.protocolo_inicio)
+      .map((p) => ({ p, s: situacaoProtocolo({ semanas: p.protocolo_semanas, dias_semana: p.protocolo_dias_semana, inicio: p.protocolo_inicio, dias: porPac[p.id] || [] }) }))
+      .filter(({ s }) => s && !s.terminou && s.fim - Date.now() <= 10 * DIA)
+      .sort((a, b) => a.s.fim - b.s.fim)
+
+    const sessoesSemana = dados.sessoes.filter((s) => new Date(`${s.data}T12:00:00`) >= semana).length
+    return { fila, sosNovos, respostas, terminando, sessoesSemana, dorAlta: respostas.filter((c) => c.dor >= 6).length }
+  }, [dados, sos])
+
+  async function contatar(f, abrir) {
+    if (abrir) window.open(linkWhatsapp(f.paciente.whatsapp, f.mensagem), '_blank', 'noopener,noreferrer')
+    if (f.sos) return // o pedido SOS muda de status na Fila SOS
+    setFeitos((x) => ({ ...x, [f.chave]: true }))
+    try {
+      await registrarContato(f.paciente.id, f.categoria)
+    } catch (e) {
+      setErro(e.message)
+    }
+  }
+
+  if (erro && !dados) return <p className="text-sm text-alerta">{erro}</p>
+  if (!painel) return <Carregando />
+
+  const fila = painel.fila.filter((f) => !feitos[f.chave])
+  const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-petroleo/70">Consultório · Visão geral</p>
+          <h1 className="mt-1 text-[32px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">{saudacao()}, Pablo.</h1>
+          <p className="mt-0.5 text-[15px] text-cinza-600 first-letter:uppercase">{hoje}</p>
+        </div>
+        <div className="flex gap-2">
+          <Link to="/painel/assistente" className="flex h-11 items-center gap-2 rounded-2xl border border-cinza-200 bg-white px-4 text-sm font-bold text-petroleo-escuro">
+            <Icone nome="conversa" tamanho={18} /> Assistente
+          </Link>
+          <Link to="/painel/pacientes/novo" className="flex h-11 items-center gap-2 rounded-2xl bg-destaque px-4 text-sm font-extrabold text-petroleo-escuro">
+            <Icone nome="mais" tamanho={18} espessura={2.4} /> Novo paciente
+          </Link>
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Indicador para="/painel/sos" titulo="Pedidos de retorno" valor={painel.sosNovos.length} sub={painel.sosNovos.length ? 'novos na Fila SOS' : 'nenhum novo'} icone="sirene" escuro={painel.sosNovos.length > 0} />
+        <Indicador para="/painel/retornos" titulo="Para chamar" valor={fila.length} sub="contatos sugeridos" icone="telefone" />
+        <Indicador para="/painel/retornos" titulo="Check-ins da semana" valor={painel.respostas.length} sub={painel.dorAlta ? `${painel.dorAlta} com dor 6 ou mais` : 'respostas no link'} icone="check" />
+        <Indicador para="/painel/retornos" titulo="Protocolos acabando" valor={painel.terminando.length} sub="nos próximos 10 dias" icone="calendario" />
+      </div>
+
+      {erro && <p className="mt-3 text-sm text-alerta">{erro}</p>}
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_340px]">
+        {/* Quem chamar hoje */}
+        <section className={`p-5 sm:p-6 ${cartao}`}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[22px] font-extrabold tracking-tight text-petroleo-escuro">Quem chamar hoje</h2>
+              <p className="text-sm text-cinza-600">Confira o motivo antes de entrar em contato. A mensagem já vai pronta.</p>
+            </div>
+          </div>
+          {fila.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-dashed border-cinza-200 p-8 text-center">
+              <Icone nome="check" tamanho={28} className="mx-auto text-ok" />
+              <p className="mt-2 font-bold text-petroleo-escuro">Ninguém para chamar agora</p>
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-cinza-100">
+              {fila.slice(0, 8).map((f) => (
+                <li key={f.chave} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-petroleo-claro text-sm font-extrabold text-petroleo">{iniciais(f.paciente.nome)}</span>
+                  <div className="min-w-0 flex-1 basis-40">
+                    <Link to={`/painel/pacientes/${f.paciente.id}`} className="block truncate font-bold text-tinta hover:text-petroleo">{f.paciente.nome}</Link>
+                    <p className="line-clamp-1 text-xs text-cinza-600" title={f.detalhe}>{f.detalhe}</p>
+                  </div>
+                  <div className="flex w-full min-w-0 items-center gap-2 pl-[52px] sm:w-auto sm:gap-3 sm:pl-0">
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${COR[f.cor]}`}>{f.motivo}</span>
+                  {f.dor != null && (
+                    <span className="shrink-0 rounded-lg px-2 py-0.5 text-sm font-extrabold text-white" style={{ background: corDor(f.dor) }} title="Dor no check-in">{f.dor}</span>
+                  )}
+                  {f.quando && <span className="hidden w-20 shrink-0 text-xs text-cinza-600 sm:block">{f.quando}</span>}
+                  <div className="ml-auto flex shrink-0 gap-1.5 sm:ml-0">
+                    <button type="button" onClick={() => contatar(f, true)} className="flex h-9 items-center gap-1.5 rounded-xl bg-petroleo px-3 text-xs font-bold text-white" title="Abrir o WhatsApp com a mensagem pronta">
+                      <Icone nome="whatsapp" tamanho={16} /> Chamar
+                    </button>
+                    {!f.sos && (
+                      <button type="button" onClick={() => contatar(f, false)} className="flex h-9 w-9 items-center justify-center rounded-xl border border-cinza-200 text-cinza-600" title="Já falei: sai da lista por 7 dias" aria-label="Já falei">
+                        <Icone nome="check" tamanho={16} />
+                      </button>
+                    )}
+                  </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold text-petroleo">
+            <Link to="/painel/retornos" className="flex items-center gap-1">Abrir fila de retornos{fila.length > 8 ? ` (${fila.length})` : ''} <Icone nome="seta" tamanho={16} /></Link>
+            {painel.sosNovos.length > 0 && <Link to="/painel/sos" className="flex items-center gap-1">Fila SOS <Icone nome="seta" tamanho={16} /></Link>}
+          </div>
+        </section>
+
+        <div className="space-y-5">
+          {/* Respostas da semana */}
+          <section className={`p-5 ${cartao}`}>
+            <h2 className="text-lg font-extrabold tracking-tight text-petroleo-escuro">Respostas da semana</h2>
+            <p className="text-xs text-cinza-600">Check-ins feitos pelos pacientes no link.</p>
+            {painel.respostas.length === 0 ? (
+              <p className="mt-4 text-sm text-cinza-600">Nenhuma resposta nos últimos 7 dias.</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {painel.respostas.slice(0, 6).map((c, i) => (
+                  <li key={i} className="flex items-center gap-3 rounded-2xl bg-papel p-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white" style={{ background: corDor(c.dor) }}>{c.dor}</span>
+                    <span className="min-w-0 flex-1">
+                      <Link to={`/painel/pacientes/${c.paciente_id}`} className="block truncate text-sm font-bold text-tinta hover:text-petroleo">{c.paciente.nome}</Link>
+                      <span className="block text-[11px] text-cinza-600">
+                        {{ todos: 'Exercícios todos os dias', alguns: 'Exercícios alguns dias', nenhum: 'Não fez os exercícios' }[c.exercicios] || ''} · {quando(c.criado_em)}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Protocolos acabando */}
+          {painel.terminando.length > 0 && (
+            <section className={`p-5 ${cartao}`}>
+              <h2 className="text-lg font-extrabold tracking-tight text-petroleo-escuro">Reavaliações à vista</h2>
+              <p className="text-xs text-cinza-600">Protocolos de exercícios que terminam nos próximos 10 dias.</p>
+              <ul className="mt-3 divide-y divide-cinza-100">
+                {painel.terminando.map(({ p, s }) => (
+                  <li key={p.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <Link to={`/painel/pacientes/${p.id}`} className="min-w-0 truncate font-semibold hover:text-petroleo">{p.nome}</Link>
+                    <span className="shrink-0 text-xs font-bold text-petroleo">{s.feitos}/{s.total} dias · até {formatarDia(s.fim)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="rounded-[24px] bg-gradient-to-br from-petroleo to-petroleo-escuro p-5 text-white">
+            <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-white/70">Últimos 7 dias</div>
+            <div className="mt-1 text-3xl font-extrabold">{painel.sessoesSemana}</div>
+            <div className="text-sm text-white/75">{painel.sessoesSemana === 1 ? 'consulta registrada' : 'consultas registradas'}</div>
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Indicador({ para, titulo, valor, sub, icone, escuro }) {
+  return (
+    <Link
+      to={para}
+      className={`flex flex-col rounded-[24px] p-5 transition hover:-translate-y-0.5 ${
+        escuro ? 'bg-gradient-to-br from-petroleo to-petroleo-escuro text-white shadow-[0_14px_30px_-18px_rgba(10,56,58,0.9)]' : `${cartao} text-petroleo-escuro`
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-sm font-bold leading-tight">{titulo}</span>
+        <Icone nome={icone} tamanho={20} className={escuro ? 'text-destaque' : 'text-petroleo'} />
+      </div>
+      <span className="mt-3 text-[38px] font-extrabold leading-none tracking-tight">{valor}</span>
+      <span className={`mt-1.5 text-xs font-semibold ${escuro ? 'text-white/70' : 'text-cinza-600'}`}>{sub}</span>
+    </Link>
+  )
+}

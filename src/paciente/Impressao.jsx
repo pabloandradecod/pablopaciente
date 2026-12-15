@@ -15,11 +15,11 @@ import { formatarDia, minutosDoProtocolo, situacaoProtocolo } from '../lib/proto
 // Versão para impressão / PDF do resumo do paciente.
 // parte: 'completo' (para o médico) ou 'exercicios' (para o educador físico).
 
-const PET = '#0E5C62'
-const ESC = '#0A4247'
-const OURO = '#F4C542'
+const PET = '#006B68'
+const ESC = '#0A383A'
+const OURO = '#FFCD53'
 const COR_INT = { Leve: '#E0A800', Moderada: '#F07F1A', Acentuada: '#E5484D' }
-const COR_INT_MAPA = { Leve: '#F4C542', Moderada: '#FF9F43', Acentuada: '#FF5A5F' }
+const COR_INT_MAPA = { Leve: '#FFCD53', Moderada: '#FF9F43', Acentuada: '#FF5A5F' }
 
 function valorTexto(item) {
   const v = item.valor
@@ -180,7 +180,7 @@ function CartaoProtocolo({ protocolo, exercicios }) {
   return (
     <div
       className="pdf-bloco mb-[4mm] grid grid-cols-[1.15fr_1fr] gap-[5mm] rounded-[5mm] p-[5mm] text-white"
-      style={{ background: `radial-gradient(120% 140% at 100% 0%, #127078 0%, ${ESC} 55%, #062628 100%)` }}
+      style={{ background: `radial-gradient(120% 140% at 100% 0%, #127078 0%, ${ESC} 55%, #062A2C 100%)` }}
     >
       <div>
         <Rotulo className="!text-[#7FE7DC]">Protocolo de exercícios</Rotulo>

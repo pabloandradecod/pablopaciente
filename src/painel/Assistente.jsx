@@ -551,7 +551,7 @@ function Revisao({ paciente, contexto, leitura, setLeitura, aoSalvar, aoAjustar,
       {erro && <p className="mt-3 text-sm font-medium text-alerta">{erro}</p>}
       {atuais.length > 0 && (
         <label className="mt-4 flex items-start gap-2.5 rounded-2xl border border-cinza-100 p-3 text-sm">
-          <input type="checkbox" checked={substituir} onChange={(e) => setSubstituir(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#0E5C62]" />
+          <input type="checkbox" checked={substituir} onChange={(e) => setSubstituir(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#006B68]" />
           <span>
             <strong>Substituir os exercícios atuais</strong> ({atuais.length} exercício{atuais.length > 1 ? 's' : ''}: {atuais.map((p) => p.exercicios?.nome).filter(Boolean).join(', ')}).
             <span className="block text-xs text-cinza-600">Desmarque para somar os novos aos que ele já tem.</span>

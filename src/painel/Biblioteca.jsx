@@ -207,7 +207,7 @@ export default function Biblioteca() {
               <Campo id="ex-reps" rotulo="Repetições padrão" placeholder="10 ou 30 s" value={edicao.reps_padrao} onChange={(e) => setEdicao({ ...edicao, reps_padrao: e.target.value })} />
             </div>
             <label className="flex items-center gap-3 text-sm font-medium">
-              <input type="checkbox" checked={edicao.ativo} onChange={(e) => setEdicao({ ...edicao, ativo: e.target.checked })} className="h-5 w-5 accent-[#0E5C62]" />
+              <input type="checkbox" checked={edicao.ativo} onChange={(e) => setEdicao({ ...edicao, ativo: e.target.checked })} className="h-5 w-5 accent-[#006B68]" />
               Ativo (aparece para prescrever)
             </label>
             <label className="flex items-start gap-3 text-sm font-medium">
@@ -215,7 +215,7 @@ export default function Biblioteca() {
                 type="checkbox"
                 checked={edicao.crise_ordem != null}
                 onChange={(e) => setEdicao({ ...edicao, crise_ordem: e.target.checked ? 50 : null })}
-                className="mt-0.5 h-5 w-5 shrink-0 accent-[#0E5C62]"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[#006B68]"
               />
               <span>
                 Rotina para dias de crise

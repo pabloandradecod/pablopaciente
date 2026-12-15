@@ -120,7 +120,7 @@ export function CartoesSugestoes({ sugestoes, setSugestoes, aoMensagem }) {
                   />
                 )}
                 <label className="flex shrink-0 items-center gap-1 pt-2 text-xs font-semibold text-cinza-600">
-                  <input type="checkbox" checked={s.incluir} onChange={(e) => mudar(i, 'incluir', e.target.checked)} className="h-4 w-4 accent-[#0E5C62]" />
+                  <input type="checkbox" checked={s.incluir} onChange={(e) => mudar(i, 'incluir', e.target.checked)} className="h-4 w-4 accent-[#006B68]" />
                   incluir
                 </label>
               </div>

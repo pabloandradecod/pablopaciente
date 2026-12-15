@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { NOME_PONTO, TIPOS_MEDIVEIS, linhaReferencia, medidas, nomeVista } from '../../lib/postura.js'
 
-const AMARELO = '#F4C542'
-const ESCURO = '#0A4247'
+const AMARELO = '#FFCD53'
+const ESCURO = '#0A383A'
 const CIANO = '#7FE7DC'
 const PAINEL = 'rgba(5,32,35,0.84)'
 
@@ -11,7 +11,7 @@ const numero = (v) => Math.abs(parseFloat(String(v ?? '').replace(',', '.')))
 
 // Cor da medida pela diferença: verde (alinhado), amarelo, laranja, vermelho (maior diferença).
 // Só código visual de tamanho da diferença; quem interpreta é o fisioterapeuta.
-export const CORES_DIFERENCA = ['#3DDC97', '#F4C542', '#FF9F43', '#FF5A5F']
+export const CORES_DIFERENCA = ['#3DDC97', '#FFCD53', '#FF9F43', '#FF5A5F']
 export function corMedida(m) {
   if (!m) return CIANO
   if (m.falta != null) return CORES_DIFERENCA[m.falta < 10 ? 0 : m.falta < 20 ? 1 : m.falta < 35 ? 2 : 3]
@@ -345,7 +345,7 @@ export default function FotoAnotada({ src, marcacao, aoMudar, mostrarRotulos = t
             <g clipPath={controles ? `url(#${clip})` : undefined}>
               {!estatico && medivel && (
                 <>
-                  <rect width={W} height={H} fill="#0A4247" opacity="0.16" pointerEvents="none" />
+                  <rect width={W} height={H} fill="#0A383A" opacity="0.16" pointerEvents="none" />
                   <rect width={W} height={H} fill={`url(#vinheta-${uid})`} pointerEvents="none" />
                 </>
               )}

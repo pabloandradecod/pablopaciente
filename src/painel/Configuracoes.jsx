@@ -120,11 +120,11 @@ export default function Configuracoes() {
             )}
             <Campo id="c-ordem" type="number" rotulo="Ordem" value={edicao.ordem} onChange={(e) => setEdicao({ ...edicao, ordem: e.target.value })} className="w-32" />
             <label className="flex items-center gap-3 text-sm font-medium">
-              <input type="checkbox" checked={edicao.ativo} onChange={(e) => setEdicao({ ...edicao, ativo: e.target.checked })} className="h-5 w-5 accent-[#0E5C62]" />
+              <input type="checkbox" checked={edicao.ativo} onChange={(e) => setEdicao({ ...edicao, ativo: e.target.checked })} className="h-5 w-5 accent-[#006B68]" />
               Ativo
             </label>
             <label className="flex items-center gap-3 text-sm font-medium">
-              <input type="checkbox" checked={edicao.visivel_paciente} onChange={(e) => setEdicao({ ...edicao, visivel_paciente: e.target.checked })} className="h-5 w-5 accent-[#0E5C62]" />
+              <input type="checkbox" checked={edicao.visivel_paciente} onChange={(e) => setEdicao({ ...edicao, visivel_paciente: e.target.checked })} className="h-5 w-5 accent-[#006B68]" />
               Aparece no link do paciente
             </label>
             <Botao type="submit" bloco>Salvar campo</Botao>

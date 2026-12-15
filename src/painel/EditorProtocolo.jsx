@@ -117,7 +117,7 @@ export default function EditorProtocolo({ pacienteId, exercicios = [] }) {
         <div className="mt-1 grid gap-2 sm:grid-cols-2">
           {[['reavaliacao', 'Paciente pede a reavaliação', 'Aparece um botão "Pedir reavaliação" no link.'], ['contato', 'Eu entro em contato', 'O link avisa que você vai chamar.']].map(([v, t, d]) => (
             <label key={v} className={`flex cursor-pointer items-start gap-2 rounded-xl border p-2.5 text-sm ${form.final === v ? 'border-petroleo bg-white' : 'border-cinza-200 bg-white/60'}`}>
-              <input type="radio" name={`final-${pacienteId}`} value={v} checked={form.final === v} onChange={set('final')} className="mt-0.5 accent-[#0E5C62]" />
+              <input type="radio" name={`final-${pacienteId}`} value={v} checked={form.final === v} onChange={set('final')} className="mt-0.5 accent-[#006B68]" />
               <span><strong className="block text-tinta">{t}</strong><span className="text-xs text-cinza-600">{d}</span></span>
             </label>
           ))}

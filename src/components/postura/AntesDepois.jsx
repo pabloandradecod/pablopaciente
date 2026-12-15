@@ -45,7 +45,7 @@ export default function AntesDepois({ atual, anterior }) {
   const melhores = todas.filter((l) => l.situacao === 'melhor').length
 
   return (
-    <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#041b1d] via-[#0A4247] to-[#0E5C62] p-4 text-white shadow-[0_18px_40px_-20px_rgba(10,66,71,0.9)]">
+    <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#041b1d] via-[#0A383A] to-[#006B68] p-4 text-white shadow-[0_18px_40px_-20px_rgba(10, 56, 58,0.9)]">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-[#7FE7DC]">Antes e depois</span>
         <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/75">
@@ -55,7 +55,7 @@ export default function AntesDepois({ atual, anterior }) {
       <h3 className="mt-2 text-[22px] font-extrabold leading-tight">
         {melhores > 0 ? (
           <>
-            <span className="text-[#F4C542]">{melhores}</span> {melhores === 1 ? 'medida ficou mais perto' : 'medidas ficaram mais perto'} do alinhamento
+            <span className="text-[#FFCD53]">{melhores}</span> {melhores === 1 ? 'medida ficou mais perto' : 'medidas ficaram mais perto'} do alinhamento
           </>
         ) : (
           'Compare suas duas avaliações'
@@ -70,7 +70,7 @@ export default function AntesDepois({ atual, anterior }) {
               key={p.nome}
               type="button"
               onClick={() => { setSel(i); setCorte(50) }}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition ${i === sel ? 'bg-[#F4C542] text-[#0A4247]' : 'bg-white/10 text-white/70'}`}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition ${i === sel ? 'bg-[#FFCD53] text-[#0A383A]' : 'bg-white/10 text-white/70'}`}
             >
               {p.nome}
             </button>
@@ -85,10 +85,10 @@ export default function AntesDepois({ atual, anterior }) {
           <FotoAnotada key={`a-${sel}`} src={par.antes.url} marcacao={par.antes.m} mostrarRotulos={false} />
         </div>
         <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Antes</span>
-        <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-[#F4C542] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0A4247]">Agora</span>
+        <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-[#FFCD53] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0A383A]">Agora</span>
         <div className="pointer-events-none absolute inset-y-0" style={{ left: `${corte}%` }}>
           <div className="absolute inset-y-0 -translate-x-1/2 border-l-2 border-white shadow-[0_0_12px_rgba(127,231,220,0.9)]" />
-          <div className="absolute top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#0A4247] text-white shadow-lg">
+          <div className="absolute top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#0A383A] text-white shadow-lg">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg>
           </div>
         </div>

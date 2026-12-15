@@ -88,7 +88,7 @@ export function CheckinCard({ acesso, nome, ultimaSessao, aoResponder }) {
             onClick={() => setDor(n)}
             aria-pressed={dor === n}
             className={`h-11 rounded-xl text-sm font-extrabold transition ${dor === n ? 'scale-110 text-petroleo-escuro shadow-lg' : 'bg-white/10 text-white'}`}
-            style={dor === n ? { background: corDor(n) === '#0E5C62' ? '#7FC4C9' : corDor(n) } : undefined}
+            style={dor === n ? { background: corDor(n) === '#006B68' ? '#7FC4C9' : corDor(n) } : undefined}
           >
             {n}
           </button>

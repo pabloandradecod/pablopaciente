@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pacienteDados, pacienteFotos, pacienteMarcarDia, urlVideo } from '../lib/api.js'
+import { formatarDia, minutosDoProtocolo } from '../lib/protocolo.js'
 import { situacaoProtocolo } from '../lib/protocolo.js'
-import { idExercicio, normalizarNome, tituloSimples } from '../lib/linguagem.js'
+import { idExercicio } from '../lib/linguagem.js'
 import { supabaseConfigurado } from '../lib/supabase.js'
 import { formatarData, formatarDataCurta } from '../lib/datas.js'
 import { TEXTOS } from '../lib/textos.js'
-import { WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
+import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import { gravarAcesso, limparChave, tokenDoLink } from './acesso.js'
 import Confirmacao, { Abertura, Tela } from './Confirmacao.jsx'
-import BotaoSOS from './BotaoSOS.jsx'
+import { Triagem } from './BotaoSOS.jsx'
+import RotinaGuiada, { gravarFeitos, lerFeitos, MidiaDoExercicio, paraQueServe } from './RotinaGuiada.jsx'
 import CartaoProtocolo from './Protocolo.jsx'
 import { AvaliacaoVisual, ColunaVisual } from './Visuais.jsx'
 import { BoasFestas, CordaoLuzes, ehNatal, GorroNatal, Neve } from './Natal.jsx'
-import { CheckinCard, CheckinsAnteriores, PlanoCard, RotinaCrise } from './Retorno.jsx'
+import { CheckinCard, CheckinsAnteriores, RotinaCrise } from './Retorno.jsx'
 import Logo, { Simbolo } from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import { nomeSegmento, TODOS_CODIGOS } from '../components/coluna/segmentos.js'
 import GraficoEvolucao from '../components/GraficoEvolucao.jsx'
 import VideoLoop from '../components/VideoLoop.jsx'
-import { FotosExercicio } from '../components/MidiaExercicio.jsx'
-import VideoGuiado, { ehVideoGuiado } from '../components/VideoGuiado.jsx'
 import Impressao from './Impressao.jsx'
 import CompartilharStory from './CardStory.jsx'
 import AnalisePostural from '../painel/AnalisePostural.jsx'
@@ -112,15 +112,6 @@ function useRevelar() {
   return [ref, visivel]
 }
 
-function Revelar({ children, className = '', atraso = 0 }) {
-  const [ref, visivel] = useRevelar()
-  return (
-    <div ref={ref} className={`revelar ${visivel ? 'visivel' : ''} ${className}`} style={{ transitionDelay: `${atraso}ms` }}>
-      {children}
-    </div>
-  )
-}
-
 function Contador({ valor, duracao = 900 }) {
   const [n, setN] = useState(0)
   const [ref, visivel] = useRevelar()
@@ -140,29 +131,6 @@ function Contador({ valor, duracao = 900 }) {
   return <span ref={ref}>{n}</span>
 }
 
-function hojeChave() {
-  const d = new Date()
-  return `pp_feitos_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
-}
-function lerFeitos() {
-  try {
-    return JSON.parse(localStorage.getItem(hojeChave())) || []
-  } catch {
-    return []
-  }
-}
-
-const SECOES = [
-  { id: 'avaliacao', rotulo: 'Avaliação' },
-  { id: 'coluna', rotulo: 'Coluna' },
-  { id: 'postura', rotulo: 'Postura' },
-  { id: 'evolucao', rotulo: 'Evolução' },
-  { id: 'exercicios', rotulo: 'Exercícios' },
-  { id: 'treino', rotulo: 'Academia' },
-  { id: 'indicar', rotulo: 'Indicar' }
-]
-
-// Análise postural liberada pelo Dr. Pablo: os dados vêm com o resto; as fotos, por links temporários.
 function usePostura(bruto, acesso, anteriorBruto) {
   const [urls, setUrls] = useState(null)
   useEffect(() => {
@@ -189,20 +157,40 @@ function usePostura(bruto, acesso, anteriorBruto) {
   }, [bruto, anteriorBruto, urls])
 }
 
-function CabecalhoSecao({ numero, titulo, sub }) {
+
+// ---------------------------------------------------------------- página
+
+const ABAS = [
+  { id: 'hoje', rotulo: 'Hoje', icone: 'casa' },
+  { id: 'plano', rotulo: 'Meu plano', icone: 'prancheta' },
+  { id: 'evolucao', rotulo: 'Evolução', icone: 'evolucao' },
+  { id: 'ajuda', rotulo: 'Ajuda', icone: 'ajuda' }
+]
+const abaDoEndereco = () => {
+  const h = window.location.hash.replace('#', '')
+  return ABAS.some((a) => a.id === h) ? h : 'hoje'
+}
+
+function Titulo({ sobre, titulo, sub }) {
   return (
-    <div className="mb-6">
-      <div className="flex items-center gap-3">
-        <span className="text-xs font-extrabold tracking-[0.25em] text-petroleo">{numero}</span>
-        <span className="h-px flex-1 bg-petroleo/15" />
-      </div>
-      <h2 className="mt-3 text-[32px] font-extrabold leading-[1.05] tracking-tight text-petroleo-escuro sm:text-4xl">{titulo}</h2>
-      {sub && <p className="mt-2 max-w-md text-[15px] leading-relaxed text-cinza-600">{sub}</p>}
+    <div className="mb-5">
+      {sobre && <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-petroleo">{sobre}</p>}
+      <h1 className="mt-1 text-[34px] font-extrabold leading-[1.05] tracking-tight text-petroleo-escuro">{titulo}</h1>
+      {sub && <p className="mt-1.5 text-[15px] leading-relaxed text-cinza-600">{sub}</p>}
     </div>
   )
 }
 
-// ---------------------------------------------------------------- página
+function Subtitulo({ children, acao }) {
+  return (
+    <div className="mb-3 mt-9 flex items-end justify-between gap-3">
+      <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">{children}</h2>
+      {acao}
+    </div>
+  )
+}
+
+const cartao = 'rounded-[26px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]'
 
 function Conteudo({ dados, acesso }) {
   const { paciente, avaliacao, sessoes, exercicios, treino } = dados
@@ -211,16 +199,37 @@ function Conteudo({ dados, acesso }) {
   const natal = useMemo(() => ehNatal(), [])
   const [protocolo, setProtocolo] = useState(dados.protocolo || null)
   const protoSit = useMemo(() => situacaoProtocolo(protocolo), [protocolo])
+  const [feitos, setFeitos] = useState(lerFeitos)
+  const [rotina, setRotina] = useState(false)
+  const [triagem, setTriagem] = useState(false)
+  const [aba, setAba] = useState(abaDoEndereco)
+  const [parteImpressao, setParteImpressao] = useState('completo')
+  const [imprimir, setImprimir] = useState(0)
+
+  const mudarFeitos = (lista) => {
+    setFeitos(lista)
+    gravarFeitos(lista)
+  }
   const marcarDiaAuto = async () => {
     if (!protoSit || protoSit.hojeFeito || protoSit.terminou || !protoSit.comecou) return
     try {
       const r = await pacienteMarcarDia(acesso.token, acesso.chave, true)
       if (r?.ok) setProtocolo((p) => ({ ...p, hoje: r.dia, dias: [...new Set([...(p.dias || []), r.dia])] }))
-    } catch { /* o botão do cartão continua disponível */ }
+    } catch { /* o botão do cartão do protocolo continua disponível */ }
   }
-  const [sessaoSel, setSessaoSel] = useState(null)
-  const [parteImpressao, setParteImpressao] = useState('completo')
-  const [imprimir, setImprimir] = useState(0)
+
+  function irPara(id) {
+    setAba(id)
+    try {
+      window.history.replaceState(null, '', `#${id}`)
+    } catch { /* sem histórico: só troca a aba */ }
+    window.scrollTo({ top: 0 })
+  }
+  useEffect(() => {
+    const aoMudarHash = () => setAba(abaDoEndereco())
+    window.addEventListener('hashchange', aoMudarHash)
+    return () => window.removeEventListener('hashchange', aoMudarHash)
+  }, [])
 
   function exportar(parte) {
     setParteImpressao(parte)
@@ -246,281 +255,552 @@ function Conteudo({ dados, acesso }) {
       }, 150)
     })
   }, [imprimir]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [ativa, setAtiva] = useState('avaliacao')
-  const ultima = sessoes.at(-1)
-
-  const segmentos = useMemo(() => {
-    if (sessaoSel != null) return sessoes[sessaoSel]?.segmentos || []
-    const todos = new Set(sessoes.flatMap((s) => s.segmentos))
-    return TODOS_CODIGOS.filter((c) => todos.has(c))
-  }, [sessoes, sessaoSel])
-  const totalSegmentos = useMemo(() => new Set(sessoes.flatMap((s) => s.segmentos)).size, [sessoes])
 
   const comDor = sessoes.filter((s) => s.dor_antes != null)
   const itens = (avaliacao?.itens || []).filter((i) => temValor(i))
-  const secoes = SECOES.filter(
-    (s) => (s.id !== 'avaliacao' || itens.length) && (s.id !== 'evolucao' || comDor.length) && (s.id !== 'exercicios' || exercicios.length) && (s.id !== 'treino' || treinos.length) && (s.id !== 'postura' || postura) && (s.id !== 'coluna' || sessoes.length)
-  )
-
-  const numeroSecao = (id) => String(secoes.filter((x) => x.id !== 'indicar').findIndex((x) => x.id === id) + 1).padStart(2, '0')
-
-  // Destaca no menu a seção que está na tela.
-  useEffect(() => {
-    if (!('IntersectionObserver' in window)) return
-    const io = new IntersectionObserver(
-      (es) => es.forEach((e) => e.isIntersecting && setAtiva(e.target.id)),
-      { rootMargin: '-45% 0px -50% 0px' }
-    )
-    secoes.forEach((s) => {
-      const el = document.getElementById(s.id)
-      if (el) io.observe(el)
-    })
-    return () => io.disconnect()
-  }, [secoes])
+  const minutos = minutosDoProtocolo(protocolo, exercicios)
+  const comum = { dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara }
 
   return (
     <>
-    <div className="nao-imprimir min-h-screen bg-papel pb-12">
-      {/* Cabeçalho com a logo */}
-      <header className={`relative overflow-hidden bg-white px-5 pb-10 ${natal ? 'pt-11' : 'pt-7'}`}>
-        {natal && <><CordaoLuzes /><Neve /></>}
-        <div className="relative mx-auto max-w-2xl">
-          <Logo altura={46} className="sm:h-14" />
-          <BotaoSOS token={acesso.token} chave={acesso.chave} nome={paciente.nome} crise={dados.crise} className="mt-6" />
-          <Revelar className="mt-9">
-            <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-petroleo/70">Seu acompanhamento</p>
-            <h1 className={`${natal ? 'mt-10' : 'mt-3'} text-[44px] font-extrabold leading-[1] tracking-tight text-petroleo-escuro sm:text-6xl`}>
-              <span className="relative inline-block">
-                Olá
-                {natal && <GorroNatal className="natal-gorro absolute -left-[0.32em] -top-[0.62em] w-[1.25em]" />}
-              </span>, <span className="marca-texto">{paciente.primeiro_nome}</span>.
-            </h1>
-            <p className="mt-4 max-w-md text-base leading-relaxed text-cinza-600">
-              Este é o resumo do que fizemos juntos. Volte aqui sempre que quiser rever seus exercícios.
-            </p>
-          </Revelar>
-
-          {natal && (
-            <Revelar atraso={40} className="mt-7">
-              <BoasFestas nome={paciente.primeiro_nome} />
-            </Revelar>
-          )}
-
-          {dados.checkin_pendente && (
-            <Revelar atraso={60} className="mt-7">
-              <CheckinCard acesso={acesso} nome={paciente.primeiro_nome} ultimaSessao={ultima} />
-            </Revelar>
-          )}
-
-          {sessoes.length > 0 && (
-            <Revelar atraso={150} className="mt-8 grid grid-cols-3 gap-2.5">
-              <Estatistica valor={<Contador valor={sessoes.length} />} rotulo={sessoes.length === 1 ? 'sessão' : 'sessões'} />
-              <Estatistica valor={<Contador valor={totalSegmentos} />} rotulo={totalSegmentos === 1 ? 'segmento tratado' : 'segmentos tratados'} />
-              <Estatistica
-                valor={formatarDataCurta(ultima.data)}
-                rotulo="última sessão"
-                destaque
-              />
-            </Revelar>
-          )}
-
-          {dados.plano && (
-            <Revelar atraso={180} className="mt-3">
-              <PlanoCard plano={dados.plano} feitas={sessoes.length} nome={paciente.primeiro_nome} />
-            </Revelar>
-          )}
-        </div>
-      </header>
-
-      {/* Menu de seções */}
-      <nav className="sticky top-0 z-30 border-b border-black/5 bg-papel/90 backdrop-blur">
-        <div className="sem-barra mx-auto flex max-w-2xl gap-1.5 overflow-x-auto px-5 py-3">
-          {secoes.map((s) => (
-            <a
-              key={s.id}
-              href={`#${s.id}`}
-              onClick={(e) => {
-                e.preventDefault()
-                document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition ${
-                ativa === s.id ? 'bg-petroleo-escuro text-white' : 'bg-white text-cinza-600'
-              }`}
-            >
-              {s.rotulo}
-            </a>
-          ))}
-        </div>
-      </nav>
-
-      <main className="mx-auto max-w-2xl space-y-16 px-5 pt-10">
-        {/* 01. Avaliação */}
-        {itens.length > 0 && (
-          <section id="avaliacao" className="scroll-mt-20">
-            <Revelar>
-              <CabecalhoSecao numero={numeroSecao('avaliacao')} titulo="Sua avaliação" sub={`O que conversamos no dia ${formatarData(avaliacao.data)}.`} />
-            </Revelar>
-            <Revelar>
-              <AvaliacaoVisual itens={itens} data={formatarData(avaliacao.data)} />
-            </Revelar>
-          </section>
+    <div className="nao-imprimir min-h-screen bg-papel pb-[calc(96px+env(safe-area-inset-bottom))]">
+      <main key={aba} className="tela-entra mx-auto max-w-2xl px-5 pt-6">
+        {aba === 'hoje' && (
+          <AbaHoje
+            {...comum}
+            natal={natal}
+            minutos={minutos}
+            aoComecar={() => setRotina(true)}
+            aoPedirRetorno={() => setTriagem(true)}
+          />
         )}
 
-        {/* 02. Coluna (só com sessões: quem faz só a avaliação postural não vê) */}
-        {sessoes.length > 0 && (
-        <section id="coluna" className="scroll-mt-20">
-          <Revelar>
-            <CabecalhoSecao
-              numero={numeroSecao('coluna')}
-              titulo="Onde trabalhamos"
-              sub="Em amarelo, onde ajustamos. Toque numa data para ver só aquele dia."
-            />
-          </Revelar>
-          <Revelar>
-            <ColunaVisual segmentos={segmentos} sessoes={sessoes} sessaoSel={sessaoSel} />
-          </Revelar>
-          {sessoes.length > 0 && (
-            <div className="sem-barra -mx-5 mt-4 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
-              <BotaoSessao ativo={sessaoSel == null} onClick={() => setSessaoSel(null)} titulo="Todas" sub={`${sessoes.length} ${sessoes.length === 1 ? 'sessão' : 'sessões'}`} />
-              {[...sessoes].reverse().map((s) => {
-                const idx = sessoes.indexOf(s)
-                return (
-                  <BotaoSessao
-                    key={idx}
-                    ativo={sessaoSel === idx}
-                    onClick={() => setSessaoSel(sessaoSel === idx ? null : idx)}
-                    titulo={formatarData(s.data)}
-                    sub={s.segmentos.map(nomeSegmento).join(', ') || 'Sem registro'}
-                  />
-                )
-              })}
-            </div>
-          )}
-        </section>
-        )}
-
-        {/* 03. Postura */}
-        {postura && (
-          <section id="postura" className="scroll-mt-20">
-            <Revelar>
-              <CabecalhoSecao
-                numero={numeroSecao('postura')}
-                titulo="Sua postura"
-                sub="O que suas fotos mostram, explicado de um jeito simples."
-              />
-            </Revelar>
-            <Revelar>
-              <div className="rounded-[28px] bg-white p-3 shadow-[0_1px_0_rgba(0,0,0,0.04)] sm:p-5">
-                <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} data={formatarData(postura.data.slice(0, 10))} exercicios={exercicios} anterior={postura.anterior} paciente />
-              </div>
-            </Revelar>
-          </section>
-        )}
-
-        {/* 04. Evolução */}
-        {comDor.length > 0 && (
-          <section id="evolucao" className="scroll-mt-20">
-            <Revelar>
-              <CabecalhoSecao numero={numeroSecao('evolucao')} titulo="Sua evolução" sub="Sua dor de 0 (nenhuma) a 10 (a pior possível)." />
-            </Revelar>
-            <Revelar>
-              <Evolucao sessoes={comDor} checkins={dados.checkins} />
-            </Revelar>
-          </section>
-        )}
-
-        {/* 04. Exercícios */}
-        {exercicios.length > 0 && (
-          <section id="exercicios" className="scroll-mt-20">
-            <Revelar>
-              <CabecalhoSecao numero={numeroSecao('exercicios')} titulo="Exercícios do Dr. Pablo" sub="Seus exercícios de casa. Se a dor aumentar, pare e avise o Dr. Pablo." />
-            </Revelar>
+        {aba === 'plano' && (
+          <>
+            <Titulo sobre="Seu acompanhamento" titulo="Meu plano" sub="O seu acompanhamento com o Dr. Pablo." />
+            {dados.plano && <ObjetivoCard plano={dados.plano} feitas={sessoes.length} nome={paciente.primeiro_nome} />}
             {protocolo && (
-              <Revelar className="mb-5">
+              <div className="mt-4">
                 <CartaoProtocolo protocolo={protocolo} exercicios={exercicios} acesso={acesso} nome={paciente.primeiro_nome} aoMudar={setProtocolo} />
-              </Revelar>
+              </div>
             )}
-            <Exercicios exercicios={exercicios} aoTerminarTodos={marcarDiaAuto} postura={postura?.postura} />
-            {dados.crise?.length > 0 && (
-              <details className="group mt-4 rounded-[28px] bg-white p-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                  <span>
-                    <span className="block text-lg font-extrabold text-petroleo-escuro">Se travar: rotina para dias de crise</span>
-                    <span className="block text-sm text-cinza-600">Movimentos suaves para os dias em que a dor apertar.</span>
-                  </span>
-                  <Icone nome="seta" tamanho={20} className="shrink-0 text-petroleo transition group-open:rotate-90" />
-                </summary>
-                <div className="mt-4"><RotinaCrise crise={dados.crise} /></div>
-              </details>
+
+            {exercicios.length > 0 && (
+              <>
+                <Subtitulo
+                  acao={
+                    <button type="button" onClick={() => setRotina(true)} className="flex shrink-0 items-center gap-1 text-sm font-bold text-petroleo">
+                      Fazer agora <Icone nome="seta" tamanho={16} />
+                    </button>
+                  }
+                >
+                  Exercícios em casa
+                </Subtitulo>
+                <ListaExercicios exercicios={exercicios} feitos={feitos} postura={postura?.postura} />
+                {dados.crise?.length > 0 && (
+                  <details className={`group mt-3 p-5 ${cartao}`}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+                      <span>
+                        <span className="block text-lg font-extrabold text-petroleo-escuro">Se travar: rotina para dias de crise</span>
+                        <span className="block text-sm text-cinza-600">Movimentos suaves para os dias em que a dor apertar.</span>
+                      </span>
+                      <Icone nome="seta" tamanho={20} className="shrink-0 text-petroleo transition group-open:rotate-90" />
+                    </summary>
+                    <div className="mt-4"><RotinaCrise crise={dados.crise} /></div>
+                  </details>
+                )}
+              </>
             )}
-          </section>
+
+            {itens.length > 0 && (
+              <>
+                <Subtitulo>Resumo da avaliação</Subtitulo>
+                <p className="-mt-2 mb-3 text-[15px] text-cinza-600">O que conversamos no dia {formatarData(avaliacao.data)}.</p>
+                <AvaliacaoVisual itens={itens} data={formatarData(avaliacao.data)} />
+              </>
+            )}
+
+            {/* Academia fica separada dos exercícios de casa. */}
+            {treinos.length > 0 && (
+              <>
+                <Subtitulo>Treino na academia</Subtitulo>
+                <p className="-mt-2 mb-3 text-[15px] text-cinza-600">Sugestão complementar em A, B e C. Não substitui os exercícios de casa.</p>
+                <SugestaoTreino treinos={treinos} orientacoes={treino?.observacao} />
+              </>
+            )}
+
+            <Subtitulo>Levar para outro profissional</Subtitulo>
+            <div className={`p-5 ${cartao}`}>
+              <p className="text-[15px] leading-relaxed text-cinza-600">
+                Gere um PDF para mostrar ao seu médico ou ao seu educador físico. No celular, escolha "Salvar como PDF" ou "Compartilhar".
+              </p>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                <button onClick={() => exportar('completo')} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-petroleo-escuro px-4 text-[15px] font-bold text-white">
+                  <Icone nome="documento" tamanho={20} /> PDF completo (médico)
+                </button>
+                <button onClick={() => exportar('exercicios')} className="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-petroleo/20 px-4 text-[15px] font-bold text-petroleo">
+                  <Icone nome="haltere" tamanho={20} /> Exercícios e treino (educador físico)
+                </button>
+              </div>
+            </div>
+          </>
         )}
 
-        {/* 05. Sugestão de treino */}
-        {treinos.length > 0 && (
-          <section id="treino" className="scroll-mt-20">
-            <Revelar>
-              <CabecalhoSecao numero={numeroSecao('treino')} titulo="Exercícios para academia" sub="Sugestão de treino em A, B e C." />
-            </Revelar>
-            <SugestaoTreino treinos={treinos} orientacoes={treino?.observacao} />
-          </section>
+        {aba === 'evolucao' && <AbaEvolucao sessoes={sessoes} comDor={comDor} checkins={dados.checkins} postura={postura} exercicios={exercicios} />}
+
+        {aba === 'ajuda' && (
+          <AbaAjuda paciente={paciente} protocolo={protocolo} exercicios={exercicios} crise={dados.crise} aoPedirRetorno={() => setTriagem(true)} />
         )}
 
-        {/* PDF para o médico ou educador físico */}
-        <Revelar>
-          <div className="rounded-[28px] bg-white p-5">
-            <div className="flex items-center gap-2 text-lg font-extrabold text-petroleo-escuro">
-              <Icone nome="documento" tamanho={22} /> Levar para outro profissional
-            </div>
-            <p className="mt-1 text-[15px] leading-relaxed text-cinza-600">
-              Gere um PDF para mostrar ao seu médico ou ao seu educador físico. No celular, escolha "Salvar como PDF" ou "Compartilhar".
-            </p>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              <button
-                onClick={() => exportar('completo')}
-                className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-petroleo-escuro px-4 text-[15px] font-bold text-white"
-              >
-                <Icone nome="documento" tamanho={20} /> PDF completo (médico)
-              </button>
-              <button
-                onClick={() => exportar('exercicios')}
-                className="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-petroleo/20 px-4 text-[15px] font-bold text-petroleo"
-              >
-                <Icone nome="haltere" tamanho={20} /> Exercícios e treino (educador físico)
-              </button>
-            </div>
-          </div>
-        </Revelar>
-
-        {/* Fim do funil: indicar e avaliar */}
-        <section id="indicar" className="scroll-mt-20 space-y-4">
-          <Revelar>
-            <Indicacao nome={paciente.primeiro_nome} protocolo={protocolo} />
-          </Revelar>
-          <Revelar>
-            <AvaliacaoGoogle />
-          </Revelar>
-        </section>
-
-        <footer className="flex flex-col items-center gap-3 pb-4 text-center">
-          <Simbolo tamanho={36} className="opacity-80" />
+        <footer className="mt-14 flex flex-col items-center gap-3 pb-4 text-center">
+          <Simbolo tamanho={32} className="opacity-80" />
           <p className="max-w-xs text-xs leading-relaxed text-cinza-600">{TEXTOS.rodapeLegal}</p>
           <p className="text-xs text-cinza-400">{TEXTOS.profissional} · {TEXTOS.cidade}</p>
         </footer>
       </main>
 
+      {/* Menu fixo embaixo */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Menu">
+        <div className="mx-auto grid max-w-2xl grid-cols-4 px-2 pt-2">
+          {ABAS.map((a) => {
+            const sel = aba === a.id
+            return (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => irPara(a.id)}
+                aria-current={sel ? 'page' : undefined}
+                className={`flex flex-col items-center gap-1 pb-2 text-[12px] font-bold ${sel ? 'text-petroleo' : 'text-cinza-600'}`}
+              >
+                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${sel ? 'bg-petroleo-claro' : ''}`}>
+                  <Icone nome={a.icone} tamanho={22} espessura={sel ? 2.1 : 1.75} />
+                </span>
+                {a.rotulo}
+              </button>
+            )
+          })}
+        </div>
+      </nav>
     </div>
+
+    {rotina && (
+      <RotinaGuiada
+        exercicios={exercicios}
+        postura={postura?.postura}
+        nome={paciente.primeiro_nome}
+        feitos={feitos}
+        aoMudarFeitos={mudarFeitos}
+        aoConcluir={marcarDiaAuto}
+        aoFechar={() => setRotina(false)}
+      />
+    )}
+    {triagem && <Triagem token={acesso.token} chave={acesso.chave} nome={paciente.nome} crise={dados.crise} aoFechar={() => setTriagem(false)} />}
     <Impressao dados={dados} parte={parteImpressao} postura={postura} />
     </>
   )
 }
 
-function Estatistica({ valor, rotulo, destaque }) {
+// ---------------------------------------------------------------- aba Hoje
+
+const DIAS_SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, natal, minutos, aoComecar, aoPedirRetorno }) {
+  const hoje = new Date()
+  const dataHoje = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const qtd = exercicios.filter((e) => feitos.includes(e.nome)).length
+  const tudoFeito = exercicios.length > 0 && qtd === exercicios.length
+  const ultima = sessoes.at(-1)
+
   return (
-    <div className={`rounded-2xl p-3.5 ${destaque ? 'bg-petroleo-escuro text-white' : 'bg-papel text-petroleo-escuro'}`}>
-      <div className="text-[26px] font-extrabold leading-none tracking-tight">{valor}</div>
-      <div className={`mt-1.5 text-[11px] font-semibold leading-tight ${destaque ? 'text-white/70' : 'text-cinza-600'}`}>{rotulo}</div>
+    <>
+      <header className="relative">
+        {natal && <div className="pointer-events-none absolute -inset-x-5 -top-6 h-40 overflow-hidden"><CordaoLuzes /><Neve /></div>}
+        <div className="relative flex items-center justify-between">
+          <Logo altura={40} />
+        </div>
+        <h1 className={`${natal ? 'mt-12' : 'mt-8'} text-[40px] font-extrabold leading-[1] tracking-tight text-petroleo-escuro`}>
+          <span className="relative inline-block">
+            Olá
+            {natal && <GorroNatal className="natal-gorro absolute -left-[0.32em] -top-[0.62em] w-[1.25em]" />}
+          </span>, {paciente.primeiro_nome}.
+        </h1>
+        <p className="mt-2 text-[15px] font-medium text-cinza-600 first-letter:uppercase">{dataHoje}</p>
+      </header>
+
+      {natal && <div className="mt-6"><BoasFestas nome={paciente.primeiro_nome} /></div>}
+
+      {/* Rotina de hoje */}
+      {exercicios.length > 0 && (
+        <div className="relative mt-6 overflow-hidden rounded-[28px] bg-petroleo-escuro p-6 text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
+          <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-12 -top-8 h-56 opacity-[0.07] invert" />
+          <div className="relative">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-destaque">{tudoFeito ? 'Rotina de hoje' : 'Sua rotina de hoje'}</p>
+            <h2 className="mt-2 text-[28px] font-extrabold leading-[1.08] tracking-tight">
+              {tudoFeito ? 'Feita! Bom trabalho.' : protoSit && !protoSit.comecou ? 'Conheça seus exercícios' : 'Exercícios de casa'}
+            </h2>
+            <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-white/75">
+              <Icone nome="relogio" tamanho={17} /> {minutos} min · {exercicios.length} {exercicios.length === 1 ? 'exercício' : 'exercícios'}
+              {qtd > 0 && !tudoFeito && <span className="text-destaque">· {qtd} feitos</span>}
+            </p>
+            {protoSit && !protoSit.comecou && <p className="mt-3 text-sm text-white/70">Seu plano de exercícios começa em {formatarDia(protoSit.inicio)}.</p>}
+            <button
+              type="button"
+              onClick={aoComecar}
+              className={`mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-extrabold transition active:scale-[0.98] ${
+                tudoFeito ? 'border-2 border-white/25 text-white' : 'bg-destaque text-petroleo-escuro shadow-[0_8px_22px_-10px_rgba(255,205,83,0.95)]'
+              }`}
+            >
+              {tudoFeito ? 'Rever os exercícios' : qtd > 0 ? 'Continuar rotina' : 'Começar rotina'}
+              <Icone nome="seta" tamanho={20} espessura={2.4} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {dados.checkin_pendente && (
+        <div className="mt-6">
+          <CheckinCard acesso={acesso} nome={paciente.primeiro_nome} ultimaSessao={ultima} />
+        </div>
+      )}
+
+      {/* Sua semana */}
+      {protoSit && protoSit.comecou && !protoSit.terminou && <SuaSemana protocolo={protocolo} protoSit={protoSit} />}
+
+      {/* Atalhos */}
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        {dados.plano && (
+          <Atalho
+            icone="prancheta"
+            titulo="Meu plano"
+            texto={sessoes.length >= dados.plano.sessoes ? 'Plano concluído' : `${Math.min(sessoes.length, dados.plano.sessoes)} de ${dados.plano.sessoes} consultas`}
+            onClick={() => irPara('plano')}
+          />
+        )}
+        {ultima && (
+          <Atalho
+            icone="evolucao"
+            titulo="Última consulta"
+            texto={`${formatarDataCurta(ultima.data)}${ultima.dor_antes != null ? ` · dor ${ultima.dor_antes}/10` : ''}`}
+            onClick={() => irPara('evolucao')}
+          />
+        )}
+        {!dados.plano && !ultima && <Atalho icone="prancheta" titulo="Meu plano" texto="Exercícios e avaliação" onClick={() => irPara('plano')} />}
+      </div>
+
+      {/* Travou: atalho direto para a triagem (sinais de alerta antes do pedido) */}
+      <button type="button" onClick={aoPedirRetorno} className={`mt-3 flex w-full items-center gap-3 p-4 text-left ${cartao}`}>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-destaque-claro text-petroleo-escuro">
+          <Icone nome="sirene" tamanho={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-extrabold text-petroleo-escuro">Travou de novo?</span>
+          <span className="block text-sm text-cinza-600">A dor voltou? Peça seu retorno por aqui.</span>
+        </span>
+        <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
+      </button>
+    </>
+  )
+}
+
+function Atalho({ icone, titulo, texto, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className={`flex flex-col items-start p-4 text-left ${cartao}`}>
+      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-petroleo-claro text-petroleo">
+        <Icone nome={icone} tamanho={20} />
+      </span>
+      <span className="mt-3 text-[15px] font-extrabold leading-tight text-petroleo-escuro">{titulo}</span>
+      <span className="mt-0.5 text-[13px] font-semibold text-cinza-600">{texto}</span>
+    </button>
+  )
+}
+
+// Semana corrente (domingo a sábado) com os dias feitos do protocolo.
+function SuaSemana({ protocolo, protoSit }) {
+  const hoje = new Date()
+  const domingo = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - hoje.getDay())
+  const dias = Array.from({ length: 7 }, (_, k) => new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + k))
+  const feitos = new Set((protocolo.dias || []).map((d) => String(d).slice(0, 10)))
+  const naSemana = dias.filter((d) => feitos.has(isoLocal(d))).length
+  return (
+    <div className={`mt-4 p-5 ${cartao}`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Sua semana</h2>
+        <span className="text-sm font-extrabold text-petroleo">{Math.min(naSemana, protoSit.porSemana)} de {protoSit.porSemana} dias</span>
+      </div>
+      <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
+        {dias.map((d, k) => {
+          const feito = feitos.has(isoLocal(d))
+          const ehHoje = k === hoje.getDay()
+          return (
+            <div key={k} className="flex flex-col items-center gap-1.5">
+              <span className="text-[11px] font-bold text-cinza-600">{DIAS_SEMANA[k]}</span>
+              <span
+                className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-extrabold ${
+                  feito ? 'bg-petroleo-claro text-petroleo' : ehHoje ? 'bg-petroleo-escuro text-white ring-[3px] ring-destaque' : 'bg-papel text-cinza-600'
+                }`}
+                aria-label={`${d.getDate()}${feito ? ', feito' : ''}${ehHoje ? ', hoje' : ''}`}
+              >
+                {feito ? <Icone nome="check" tamanho={18} espessura={2.6} /> : d.getDate()}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <p className="mt-4 text-[13px] text-cinza-600">
+        Semana {protoSit.semanaAtual} de {protoSit.semanas.length} do seu plano · {protoSit.feitos} de {protoSit.total} dias no total
+      </p>
     </div>
+  )
+}
+
+// ---------------------------------------------------------------- aba Meu plano
+
+function ObjetivoCard({ plano, feitas, nome }) {
+  const total = plano.sessoes
+  const atual = Math.min(feitas, total)
+  const concluido = feitas >= total
+  const mensagem = `Sou ${nome}, paciente do Dr. Pablo. Concluí meu plano de tratamento e quero marcar uma reavaliação.`
+  return (
+    <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-petroleo to-petroleo-escuro p-6 text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
+      <p className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/75">
+        <Icone nome="alvo" tamanho={18} /> {plano.objetivo ? 'Meu objetivo' : 'Plano de tratamento'}
+      </p>
+      <h2 className="mt-3 text-[24px] font-extrabold leading-[1.15] tracking-tight">
+        {plano.objetivo || (concluido ? 'Plano concluído' : `Consulta ${atual} de ${total}`)}
+      </h2>
+      <div className="mt-5 border-t border-white/15 pt-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-lg font-extrabold">{concluido ? 'Plano concluído' : `${atual} de ${total} consultas`}</span>
+          <span className="text-sm font-semibold text-white/70">{Math.round((atual / total) * 100)}% das consultas</span>
+        </div>
+        <div className="mt-3 flex gap-1.5" aria-label={`${atual} de ${total} consultas`}>
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className={`h-2 flex-1 rounded-full ${i < atual ? 'bg-destaque' : 'bg-white/20'}`} />
+          ))}
+        </div>
+        <p className="mt-4 text-sm leading-relaxed text-white/75">
+          {concluido
+            ? 'Continue com os exercícios. Quando quiser, marque uma reavaliação para comparar sua evolução.'
+            : `Próxima etapa: consulta ${atual + 1}${plano.frequencia ? `, ${plano.frequencia}` : ''}. Entre as consultas, os exercícios de casa fazem parte do plano.`}
+        </p>
+        {concluido && (
+          <a
+            href={linkWhatsapp(WHATSAPP_CONSULTORIO, mensagem)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-[15px] font-extrabold text-petroleo-escuro"
+          >
+            <Icone nome="whatsapp" tamanho={20} /> Marcar reavaliação
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ListaExercicios({ exercicios, feitos, postura }) {
+  const [aberto, setAberto] = useState(null)
+  return (
+    <ol className="space-y-3">
+      {exercicios.map((e, i) => {
+        const feito = feitos.includes(e.nome)
+        const abertoAqui = aberto === i
+        const servir = paraQueServe(e, postura)
+        return (
+          <li key={i} id={idExercicio(e.nome)} className={`scroll-mt-6 overflow-hidden ${cartao}`}>
+            <button type="button" onClick={() => setAberto(abertoAqui ? null : i)} aria-expanded={abertoAqui} className="flex w-full items-center gap-3 p-4 text-left">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${feito ? 'bg-petroleo text-white' : 'bg-petroleo-claro text-petroleo-escuro'}`}>
+                {feito ? <Icone nome="check" tamanho={18} espessura={3} /> : String(i + 1).padStart(2, '0')}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-extrabold leading-snug text-petroleo-escuro">{e.nome}</span>
+                <span className="block text-[13px] font-semibold text-cinza-600">
+                  {e.series} {String(e.series) === '1' ? 'série' : 'séries'} de {e.reps}
+                  {feito && <span className="text-petroleo"> · feito hoje</span>}
+                </span>
+              </span>
+              <Icone nome="seta" tamanho={18} className={`shrink-0 text-cinza-400 transition ${abertoAqui ? 'rotate-90' : ''}`} />
+            </button>
+            {abertoAqui && (
+              <div className="px-4 pb-4">
+                <MidiaDoExercicio e={e} className="overflow-hidden rounded-2xl bg-white" />
+                {servir && (
+                  <div className="mt-3 rounded-2xl bg-papel p-3">
+                    <div className="flex items-center gap-2 text-sm font-extrabold text-petroleo-escuro"><span className="h-2 w-2 rounded-full bg-destaque" /> Para que serve?</div>
+                    <p className="mt-0.5 text-[14px] leading-snug text-cinza-600">{servir}</p>
+                  </div>
+                )}
+                {e.instrucoes && <p className="mt-3 text-[15px] leading-relaxed text-cinza-600">{e.instrucoes}</p>}
+                {e.observacao && (
+                  <p className="mt-3 rounded-2xl bg-petroleo-claro p-3 text-sm font-semibold text-petroleo-escuro">
+                    <span className="block text-xs font-extrabold text-petroleo">Lembrete do Dr. Pablo</span>
+                    {e.observacao}
+                  </p>
+                )}
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+// ---------------------------------------------------------------- aba Evolução
+
+function AbaEvolucao({ sessoes, comDor, checkins, postura, exercicios }) {
+  const opcoes = [
+    comDor.length > 0 || checkins?.length > 0 ? ['resumo', 'Resumo'] : null,
+    postura ? ['postura', 'Postura'] : null,
+    sessoes.length > 0 ? ['consultas', 'Consultas'] : null
+  ].filter(Boolean)
+  const [parte, setParte] = useState(opcoes[0]?.[0])
+  const [sessaoSel, setSessaoSel] = useState(null)
+  const segmentos = useMemo(() => {
+    if (sessaoSel != null) return sessoes[sessaoSel]?.segmentos || []
+    const todos = new Set(sessoes.flatMap((s) => s.segmentos))
+    return TODOS_CODIGOS.filter((c) => todos.has(c))
+  }, [sessoes, sessaoSel])
+
+  return (
+    <>
+      <Titulo sobre="Acompanhamento" titulo="Minha evolução" />
+      {opcoes.length === 0 && (
+        <div className={`p-6 text-[15px] leading-relaxed text-cinza-600 ${cartao}`}>
+          Sua evolução aparece aqui depois das primeiras consultas.
+        </div>
+      )}
+      {opcoes.length > 1 && (
+        <div className="mb-5 flex gap-1 rounded-[20px] bg-cinza-100 p-1" role="tablist">
+          {opcoes.map(([id, rotulo]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={parte === id}
+              onClick={() => setParte(id)}
+              className={`h-11 flex-1 rounded-2xl text-[15px] font-bold transition ${parte === id ? 'bg-white text-petroleo-escuro shadow-sm' : 'text-cinza-600'}`}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {parte === 'resumo' && <Evolucao sessoes={comDor} checkins={checkins} />}
+
+      {parte === 'postura' && postura && (
+        <div className={`p-3 sm:p-5 ${cartao}`}>
+          <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} data={formatarData(postura.data.slice(0, 10))} exercicios={exercicios} anterior={postura.anterior} paciente />
+        </div>
+      )}
+
+      {parte === 'consultas' && (
+        <>
+          <p className="mb-3 text-[15px] text-cinza-600">Em amarelo, onde ajustamos. Toque numa data para ver só aquele dia.</p>
+          <ColunaVisual segmentos={segmentos} sessoes={sessoes} sessaoSel={sessaoSel} />
+          <div className="sem-barra -mx-5 mt-4 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
+            <BotaoSessao ativo={sessaoSel == null} onClick={() => setSessaoSel(null)} titulo="Todas" sub={`${sessoes.length} ${sessoes.length === 1 ? 'consulta' : 'consultas'}`} />
+            {[...sessoes].reverse().map((s) => {
+              const idx = sessoes.indexOf(s)
+              return (
+                <BotaoSessao
+                  key={idx}
+                  ativo={sessaoSel === idx}
+                  onClick={() => setSessaoSel(sessaoSel === idx ? null : idx)}
+                  titulo={formatarData(s.data)}
+                  sub={s.segmentos.map(nomeSegmento).join(', ') || 'Sem registro'}
+                />
+              )
+            })}
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- aba Ajuda
+
+function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno }) {
+  const msgDuvida = `Oi, Dr. Pablo! Aqui é ${paciente.primeiro_nome}. Tenho uma dúvida sobre um exercício.`
+  const msgConversa = `Oi, Dr. Pablo! Aqui é ${paciente.primeiro_nome}.`
+  return (
+    <>
+      <Titulo sobre="Contato" titulo="Precisa de ajuda?" sub="Escolha como quer falar com o consultório." />
+
+      <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-petroleo to-petroleo-escuro p-6 text-white">
+        <div className="flex items-center gap-4">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white">
+            <Simbolo tamanho={40} />
+          </span>
+          <div>
+            <div className="text-xl font-extrabold leading-tight">{TEXTOS.profissional}</div>
+            <div className="text-[15px] text-white/75">Fisioterapia e quiropraxia · {TEXTOS.cidade}</div>
+          </div>
+        </div>
+      </div>
+
+      <div className={`mt-4 divide-y divide-cinza-100 ${cartao}`}>
+        {exercicios.length > 0 && (
+          <ItemAjuda icone="conversa" titulo="Dúvida sobre um exercício" texto="Conte em qual movimento você precisou parar." href={linkWhatsapp(WHATSAPP_CONSULTORIO, msgDuvida)} />
+        )}
+        <ItemAjuda icone="calendario" titulo="Pedir retorno" texto="Travou ou a dor voltou? Antes, 3 perguntas rápidas." onClick={aoPedirRetorno} />
+        <ItemAjuda icone="whatsapp" titulo="Falar pelo WhatsApp" texto="Para outros assuntos com o consultório." href={linkWhatsapp(WHATSAPP_CONSULTORIO, msgConversa)} />
+      </div>
+
+      {crise?.length > 0 && (
+        <details className={`group mt-4 p-5 ${cartao}`}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <span>
+              <span className="block text-lg font-extrabold text-petroleo-escuro">Rotina para dias de crise</span>
+              <span className="block text-sm text-cinza-600">Movimentos suaves enquanto espera o retorno.</span>
+            </span>
+            <Icone nome="seta" tamanho={20} className="shrink-0 text-petroleo transition group-open:rotate-90" />
+          </summary>
+          <div className="mt-4"><RotinaCrise crise={crise} /></div>
+        </details>
+      )}
+
+      <div className="mt-4 rounded-[26px] bg-destaque-claro p-5">
+        <div className="flex items-center gap-2 text-lg font-extrabold text-petroleo-escuro">
+          <Icone nome="alerta" tamanho={20} /> Atendimento de urgência
+        </div>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-tinta">
+          Este canal não atende emergências. Em caso de urgência, procure atendimento imediato. No Brasil, ligue 192 para o SAMU.
+        </p>
+        <a href="tel:192" className="mt-3 inline-flex items-center gap-2 text-[15px] font-extrabold text-alerta">
+          <Icone nome="telefone" tamanho={18} /> Ligar 192
+        </a>
+      </div>
+
+      <div className="mt-10 space-y-4">
+        <Indicacao nome={paciente.primeiro_nome} protocolo={protocolo} />
+        <AvaliacaoGoogle />
+      </div>
+    </>
+  )
+}
+
+function ItemAjuda({ icone, titulo, texto, href, onClick }) {
+  const conteudo = (
+    <>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-petroleo-claro text-petroleo">
+        <Icone nome={icone} tamanho={21} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16px] font-extrabold text-petroleo-escuro">{titulo}</span>
+        <span className="block text-sm leading-snug text-cinza-600">{texto}</span>
+      </span>
+      <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
+    </>
+  )
+  const cls = 'flex w-full items-center gap-3 p-4 text-left'
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{conteudo}</a>
+  ) : (
+    <button type="button" onClick={onClick} className={cls}>{conteudo}</button>
   )
 }
 
@@ -552,38 +832,72 @@ function temValor(i) {
 function Evolucao({ sessoes, checkins }) {
   const primeira = sessoes[0]
   const ultima = sessoes.at(-1)
-
-  if (sessoes.length === 1) {
-    return (
-      <div className="rounded-[28px] bg-white p-6">
-        <p className="text-[15px] text-cinza-600">Na sua sessão de {formatarData(primeira.data)}:</p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <BlocoDor rotulo="Ao chegar" valor={primeira.dor_antes} />
-          <BlocoDor rotulo="Ao sair" valor={primeira.dor_depois} />
-        </div>
-        <p className="mt-4 text-xs text-cinza-600">O gráfico aparece a partir da segunda sessão.</p>
-        <CheckinsAnteriores checkins={checkins} />
-      </div>
-    )
-  }
+  const ultimoCheckin = checkins?.at?.(-1)
 
   return (
-    <div className="rounded-[28px] bg-white p-6">
-      <div className="grid grid-cols-2 gap-3">
-        <BlocoDor rotulo={`1ª sessão · ${formatarDataCurta(primeira.data)}`} valor={primeira.dor_antes} />
-        <BlocoDor rotulo={`Última · ${formatarDataCurta(ultima.data)}`} valor={ultima.dor_antes} />
-      </div>
-      <div className="mt-7">
-        <div className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.15em] text-cinza-600">Dor ao chegar, sessão a sessão</div>
-        <GraficoEvolucao sessoes={sessoes} />
-      </div>
-      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-cinza-600">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-petroleo" /> 0 a 3</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-destaque" /> 4 a 6</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-laranja" /> 7 a 10</span>
-      </div>
-      <CheckinsAnteriores checkins={checkins} />
-    </div>
+    <>
+      {sessoes.length === 1 && (
+        <div className={`p-6 ${cartao}`}>
+          <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Dor na consulta</h2>
+          <p className="mt-1 text-[15px] text-cinza-600">Na sua consulta de {formatarData(primeira.data)}:</p>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <BlocoDor rotulo="Ao chegar" valor={primeira.dor_antes} />
+            <BlocoDor rotulo="Ao sair" valor={primeira.dor_depois} />
+          </div>
+          <p className="mt-4 text-xs text-cinza-600">O gráfico aparece a partir da segunda consulta.</p>
+        </div>
+      )}
+      {sessoes.length > 1 && (
+        <div className={`p-6 ${cartao}`}>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Dor na chegada</h2>
+            <span className="shrink-0 rounded-full bg-petroleo-claro px-3 py-1 text-xs font-extrabold text-petroleo">{sessoes.length} consultas</span>
+          </div>
+          <div className="mt-3 flex items-end justify-between gap-3">
+            <div className="flex items-baseline gap-2 text-petroleo-escuro">
+              <span className="text-[52px] font-extrabold leading-none tracking-tight"><Contador valor={primeira.dor_antes} /></span>
+              <Icone nome="seta" tamanho={26} className="text-cinza-400" />
+              <span className="text-[52px] font-extrabold leading-none tracking-tight text-petroleo"><Contador valor={ultima.dor_antes} /></span>
+              <span className="text-lg font-bold text-cinza-600">/10</span>
+            </div>
+            <div className="text-right text-[13px] font-semibold leading-snug text-cinza-600">
+              Última consulta<br /><span className="font-extrabold text-petroleo-escuro">{formatarData(ultima.data)}</span>
+            </div>
+          </div>
+          <div className="mt-6">
+            <GraficoEvolucao sessoes={sessoes} />
+          </div>
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-cinza-600">
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-petroleo" /> 0 a 3</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-destaque" /> 4 a 6</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-laranja" /> 7 a 10</span>
+          </div>
+          {ultima.dor_depois != null && (
+            <div className="mt-5 flex items-center justify-between border-t border-cinza-100 pt-4 text-[15px]">
+              <span className="text-cinza-600">Na saída da última consulta</span>
+              <span className="font-extrabold text-petroleo-escuro">{ultima.dor_depois}/10</span>
+            </div>
+          )}
+        </div>
+      )}
+      {ultimoCheckin && (
+        <div className={`mt-4 flex items-center gap-3 p-5 ${cartao}`}>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-petroleo-claro text-petroleo">
+            <Icone nome="casa" tamanho={21} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold text-petroleo-escuro">Último check-in em casa</span>
+            <span className="block text-sm text-cinza-600">{formatarData(String(ultimoCheckin.data).slice(0, 10))}</span>
+          </span>
+          <span className="text-2xl font-extrabold text-petroleo">{ultimoCheckin.dor}/10</span>
+        </div>
+      )}
+      {checkins?.length > 1 && (
+        <div className={`mt-4 px-5 pb-5 pt-0.5 ${cartao}`}>
+          <CheckinsAnteriores checkins={checkins} />
+        </div>
+      )}
+    </>
   )
 }
 
@@ -595,125 +909,6 @@ function BlocoDor({ rotulo, valor }) {
       <div className="mt-1 flex items-baseline gap-1">
         <span className="text-4xl font-extrabold tracking-tight text-petroleo-escuro"><Contador valor={valor} /></span>
         <span className="text-sm font-semibold text-cinza-600">/10</span>
-      </div>
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------- exercícios
-
-// "Para que serve": o texto salvo na prescrição ou, se não houver, o que a análise postural diz que o exercício trabalha.
-function paraQueServe(e, postura) {
-  if (e.objetivo) return e.objetivo
-  const alvos = (postura?.achados || []).filter((a) => (a.exercicios || []).some((n) => normalizarNome(n) === normalizarNome(e.nome)))
-  if (!alvos.length) return ''
-  const titulos = alvos.slice(0, 2).map((a) => (a.titulo_paciente || tituloSimples(a.achado)).replace(/\.$/, '').toLowerCase())
-  return `Trabalha o que vimos na sua postura: ${titulos.join(' e ')}.`
-}
-
-function Exercicios({ exercicios, aoTerminarTodos, postura }) {
-  const [feitos, setFeitos] = useState(lerFeitos)
-  const alternar = (nome) => {
-    const novo = feitos.includes(nome) ? feitos.filter((n) => n !== nome) : [...feitos, nome]
-    setFeitos(novo)
-    if (exercicios.every((e) => novo.includes(e.nome))) aoTerminarTodos?.()
-    try {
-      localStorage.setItem(hojeChave(), JSON.stringify(novo))
-    } catch {
-      /* sem armazenamento: vale só nesta visita */
-    }
-  }
-  const qtd = exercicios.filter((e) => feitos.includes(e.nome)).length
-  const pct = Math.round((qtd / exercicios.length) * 100)
-
-  return (
-    <div>
-      <Revelar>
-        <div className="mb-4 flex items-center gap-4 rounded-3xl bg-petroleo-escuro p-4 text-white">
-          <div className="relative h-14 w-14 shrink-0">
-            <svg viewBox="0 0 36 36" className="h-14 w-14 -rotate-90">
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="4" />
-              <circle
-                cx="18"
-                cy="18"
-                r="15.5"
-                fill="none"
-                stroke="#F4C542"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray={`${(pct / 100) * 97.4} 97.4`}
-                style={{ transition: 'stroke-dasharray .6s ease' }}
-              />
-            </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold">{qtd}/{exercicios.length}</span>
-          </div>
-          <div>
-            <div className="font-extrabold">{qtd === exercicios.length ? 'Tudo feito hoje' : 'Exercícios de hoje'}</div>
-            <div className="text-sm text-white/70">Marque cada um quando terminar.</div>
-          </div>
-        </div>
-      </Revelar>
-
-      <div className="sem-barra -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
-        {exercicios.map((e, i) => {
-          const feito = feitos.includes(e.nome)
-          return (
-            <article key={i} id={idExercicio(e.nome)} className="w-[84%] shrink-0 snap-center scroll-mt-24 overflow-hidden rounded-[28px] bg-white transition-shadow sm:w-auto">
-              {e.video_path ? (
-                <div className="relative">
-                  {/* Vídeos próprios (gravados no celular) são verticais; as animações, quadradas. */}
-                  {ehVideoGuiado(e.video_path) ? (
-                    <VideoGuiado caminho={e.video_path} nome={e.nome} />
-                  ) : (
-                    <VideoLoop src={urlVideo(e.video_path)} proporcao={e.video_path.startsWith('galeria/') ? 'aspect-[4/3]' : 'aspect-[3/4]'} />
-                  )}
-                  <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-extrabold text-petroleo-escuro">
-                    {i + 1} / {exercicios.length}
-                  </span>
-                </div>
-              ) : e.fotos?.length ? (
-                <div className="relative">
-                  <FotosExercicio fotos={e.fotos} nome={e.nome} />
-                  <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-extrabold text-petroleo-escuro">
-                    {i + 1} / {exercicios.length}
-                  </span>
-                </div>
-              ) : (
-                <div className="px-5 pt-5">
-                  <span className="rounded-full bg-petroleo-claro px-2.5 py-1 text-xs font-extrabold text-petroleo-escuro">
-                    {i + 1} / {exercicios.length}
-                  </span>
-                </div>
-              )}
-              <div className="p-5">
-                <h3 className="text-xl font-extrabold leading-tight tracking-tight text-petroleo-escuro">{e.nome}</h3>
-                <div className="mt-3 flex items-baseline gap-2">
-                  <span className="text-3xl font-extrabold tracking-tight text-tinta">{e.series}×</span>
-                  <span className="text-lg font-bold text-tinta">{e.reps}</span>
-                </div>
-                <div className="text-xs font-semibold text-cinza-600">séries × repetições</div>
-                {paraQueServe(e, postura) && (
-                  <div className="mt-3 rounded-2xl bg-petroleo-claro p-3">
-                    <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-petroleo">Para que serve</div>
-                    <p className="mt-0.5 text-[14px] font-semibold leading-snug text-petroleo-escuro">{paraQueServe(e, postura)}</p>
-                  </div>
-                )}
-                {e.instrucoes && <p className="mt-3 text-[15px] leading-relaxed text-cinza-600">{e.instrucoes}</p>}
-                {e.observacao && <p className="mt-3 rounded-2xl bg-destaque-claro p-3 text-sm font-semibold text-petroleo-escuro">{e.observacao}</p>}
-                <button
-                  onClick={() => alternar(e.nome)}
-                  aria-pressed={feito}
-                  className={`mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[15px] font-bold transition ${
-                    feito ? 'bg-petroleo text-white' : 'border-2 border-petroleo/20 text-petroleo'
-                  }`}
-                >
-                  <Icone nome="check" tamanho={20} espessura={2.25} />
-                  {feito ? 'Feito hoje' : 'Marcar como feito'}
-                </button>
-              </div>
-            </article>
-          )
-        })}
       </div>
     </div>
   )
@@ -863,7 +1058,7 @@ function Estrelas() {
   return (
     <div className="flex gap-0.5" aria-hidden="true">
       {[0, 1, 2, 3, 4].map((i) => (
-        <svg key={i} width="18" height="18" viewBox="0 0 24 24" fill="#F4C542">
+        <svg key={i} width="18" height="18" viewBox="0 0 24 24" fill="#FFCD53">
           <path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" />
         </svg>
       ))}
@@ -903,7 +1098,7 @@ function AvaliacaoGoogle() {
         target="_blank"
         rel="noopener noreferrer"
         onClick={marcar}
-        className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro shadow-[0_8px_24px_-10px_rgba(244,197,66,0.9)]"
+        className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro shadow-[0_8px_24px_-10px_rgba(255, 205, 83,0.9)]"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" />

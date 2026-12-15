@@ -22,7 +22,7 @@ export default function BotaoSOS({ token, chave, nome, crise = [], className = '
           Travou de novo?
           <span className="block text-[11.5px] font-medium text-cinza-600">A dor voltou? Peça por aqui.</span>
         </p>
-        <Botao variante="destaque" tamanho="sm" onClick={() => setAberto(true)} className="shrink-0 shadow-[0_6px_16px_-6px_rgba(244,197,66,0.9)]">
+        <Botao variante="destaque" tamanho="sm" onClick={() => setAberto(true)} className="shrink-0 shadow-[0_6px_16px_-6px_rgba(255, 205, 83,0.9)]">
           Pedir retorno
         </Botao>
       </div>
@@ -31,7 +31,7 @@ export default function BotaoSOS({ token, chave, nome, crise = [], className = '
   )
 }
 
-function Triagem({ token, chave, nome, crise, aoFechar }) {
+export function Triagem({ token, chave, nome, crise, aoFechar }) {
   const [respostas, setRespostas] = useState({})
   const [etapa, setEtapa] = useState('perguntas') // perguntas | alerta | registrado | erro
   const [enviando, setEnviando] = useState(false)

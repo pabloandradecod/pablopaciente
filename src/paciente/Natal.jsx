@@ -67,7 +67,7 @@ export function Neve() {
 }
 
 // Cordão de luzes piscando no alto do cabeçalho.
-const CORES_LUZ = ['#E5484D', '#F4C542', '#2F9E68', '#4FB3D9']
+const CORES_LUZ = ['#E5484D', '#FFCD53', '#2F9E68', '#4FB3D9']
 export function CordaoLuzes() {
   const n = 15
   const pts = Array.from({ length: n }, (_, i) => {
@@ -78,12 +78,12 @@ export function CordaoLuzes() {
   const fio = pts.reduce((d, p, i) => (i ? `${d} Q${(pts[i - 1].x + p.x) / 2},${Math.max(pts[i - 1].y, p.y) + 7} ${p.x},${p.y}` : `M${p.x},${p.y}`), '')
   return (
     <svg viewBox="0 0 400 40" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-0 h-9 w-full" aria-hidden="true">
-      <path d={fio} fill="none" stroke="#0A4247" strokeWidth="1.3" opacity="0.55" />
+      <path d={fio} fill="none" stroke="#0A383A" strokeWidth="1.3" opacity="0.55" />
       {pts.map((p, i) => {
         const c = CORES_LUZ[i % CORES_LUZ.length]
         return (
           <g key={i} transform={`translate(${p.x} ${p.y})`}>
-            <rect x="-1.8" y="-1" width="3.6" height="3.4" rx="0.8" fill="#0A4247" opacity="0.7" />
+            <rect x="-1.8" y="-1" width="3.6" height="3.4" rx="0.8" fill="#0A383A" opacity="0.7" />
             <ellipse className="natal-luz" cx="0" cy="7" rx="3.2" ry="4.6" fill={c} style={{ animationDelay: `${(i % 4) * 0.45 + (i % 3) * 0.2}s`, '--cor': c }} />
           </g>
         )
@@ -107,7 +107,7 @@ export function BoasFestas({ nome }) {
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
             <path d="M12 2 L16 8 H14 L18 13 H15.5 L19.5 18 H4.5 L8.5 13 H6 L10 8 H8 Z" fill="#7BD88F" />
             <rect x="10.6" y="18" width="2.8" height="3.4" rx="0.6" fill="#E9C46A" />
-            <circle cx="12" cy="2.4" r="1.6" fill="#F4C542" />
+            <circle cx="12" cy="2.4" r="1.6" fill="#FFCD53" />
           </svg>
         </span>
         <div className="min-w-0">

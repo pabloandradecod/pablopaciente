@@ -63,9 +63,9 @@ export function Tela({ children }) {
 export function FundoMarca() {
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-      <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_85%_0%,#137882_0%,#0A4247_50%,#041b1d_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_85%_0%,#137882_0%,#0A383A_50%,#041b1d_100%)]" />
       <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(#7FE7DC_1px,transparent_1px),linear-gradient(90deg,#7FE7DC_1px,transparent_1px)] [background-size:32px_32px]" />
-      <div className="absolute left-1/2 top-0 h-full border-l-2 border-dashed border-[#F4C542]/15" />
+      <div className="absolute left-1/2 top-0 h-full border-l-2 border-dashed border-[#FFCD53]/15" />
       <div className="absolute -right-24 top-24 h-72 w-72 rounded-full bg-[#7FE7DC] opacity-[0.08] blur-3xl" />
     </div>
   )
@@ -86,7 +86,7 @@ export function Abertura() {
         <Logo claro altura={40} className="mt-8" />
         <p className="mt-6 text-sm font-semibold text-white/70">Abrindo seu acompanhamento…</p>
         <div className="mt-3 h-1 w-40 overflow-hidden rounded-full bg-white/10">
-          <div className="abertura-barra h-full w-1/3 rounded-full bg-gradient-to-r from-[#7FE7DC] to-[#F4C542]" />
+          <div className="abertura-barra h-full w-1/3 rounded-full bg-gradient-to-r from-[#7FE7DC] to-[#FFCD53]" />
         </div>
       </div>
     </div>
