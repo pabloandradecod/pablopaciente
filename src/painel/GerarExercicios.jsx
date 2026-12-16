@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  assistenteDisponivel, chamarAssistente, enviarFotoPostural, lerTreino, listarExercicios, listarPrescricao, salvarRelatorio, salvarTreino
+  assistenteDisponivel, chamarAssistente, chamarAssistenteProfundo, enviarFotoPostural, lerProtocolo, lerTreino, listarCheckins, listarExercicios,
+  listarPrescricao, listarRegistrosAcademia, listarRelatorios, listarSessoes, salvarRelatorio, salvarTreino
 } from '../lib/api.js'
+import { ESQUEMA_PARECER, montarMensagemParecer, montarSistemaParecer, normalizarParecer, parecerEmTexto } from '../lib/parecer.js'
+import { PreviaParecer } from './AbaParecer.jsx'
 import {
   ligarSugestoes, montarEsquemaExercicios, montarEsquemaTreino, montarMensagemExercicios, montarMensagemTreino, montarSistemaExercicios,
   montarSistemaTreino, treinosDaResposta, vincularExercicios
@@ -27,6 +30,8 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
   const [notas, setNotas] = useState('')
   const [fotos, setFotos] = useState([])
   const [comTreino, setComTreino] = useState(true)
+  const [comParecer, setComParecer] = useState(true)
+  const [salvarParecer, setSalvarParecer] = useState(true)
   const [etapa, setEtapa] = useState('') // texto do progresso enquanto gera
   const [resultado, setResultado] = useState(null) // { posturaBase, plano, fotos, marcacoes, orientacao, treinos, orientacoesTreino, custo }
   const [sugestoes, setSugestoes] = useState([])
@@ -116,6 +121,43 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
           setMsg(`Os exercícios do Dr. Pablo ficaram prontos, mas o treino de academia falhou: ${e.message}`)
         }
       }
+
+      // 4) Parecer do Dr. Pablo: carta ao paciente e carta ao médico (com ou sem fotos).
+      if (comParecer) {
+        setEtapa('Escrevendo o parecer: carta ao paciente e carta ao médico...')
+        try {
+          const [sessoes, relatorios, protocolo, checkins, academia] = await Promise.all([
+            listarSessoes(paciente.id).catch(() => []),
+            listarRelatorios(paciente.id).catch(() => []),
+            lerProtocolo(paciente.id).catch(() => null),
+            listarCheckins(paciente.id).catch(() => []),
+            listarRegistrosAcademia(paciente.id).catch(() => [])
+          ])
+          const anteriores = relatorios.filter((r) => r.resposta?.postura).map((r) => ({ data: r.criado_em, postura: r.resposta.postura }))
+          const rp = await chamarAssistenteProfundo({
+            sistema: montarSistemaParecer(),
+            mensagem: montarMensagemParecer({
+              paciente,
+              campos,
+              avaliacao,
+              observacoes: notas.trim() || 'Sem observação escrita; use a ficha de avaliação.',
+              sessoes,
+              postura: postura ? { data: new Date().toISOString(), postura } : anteriores[0] || null,
+              posturaAnterior: postura ? anteriores[0] || null : anteriores[1] || null,
+              prescricao: novas.filter((x) => x.incluir !== false),
+              protocolo,
+              checkins,
+              academia
+            }),
+            esquema: ESQUEMA_PARECER
+          })
+          custo += rp.custo_usd || 0
+          const parecer = normalizarParecer(rp.dados)
+          if (parecer?.carta_paciente?.length) setResultado((r) => ({ ...r, parecer, custo }))
+        } catch (e) {
+          setMsg(`Os exercícios ficaram prontos, mas o parecer falhou: ${e.message}. Dá para gerar de novo na aba Parecer.`)
+        }
+      }
     } catch (e) {
       setMsg(e.message)
     }
@@ -152,6 +194,17 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
         })
         partes.push('análise postural')
       }
+      if (resultado.parecer && salvarParecer) {
+        await salvarRelatorio({
+          paciente_id: paciente.id,
+          relatorio: parecerEmTexto(resultado.parecer),
+          resposta: { parecer: resultado.parecer, observacoes: notas },
+          origem: 'parecer',
+          fotos: [],
+          visivel_paciente: true
+        })
+        partes.push('parecer (carta ao paciente e ao médico)')
+      }
       setMsg(`Salvo na ficha: ${partes.join(', ')}. Já aparece no link do paciente.`)
       aoSalvar?.()
     } catch (e) {
@@ -173,17 +226,17 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
     ? 'Gerar de novo'
     : fotos.length
       ? comTreino ? 'Analisar fotos e gerar tudo' : 'Analisar fotos e gerar exercícios'
-      : comTreino ? 'Gerar exercícios e treino' : 'Gerar exercícios'
+      : [comTreino ? 'Gerar exercícios, treino' : 'Gerar exercícios', comParecer ? 'parecer' : null].filter(Boolean).join(comTreino ? ' e ' : ' e ')
   const treinoTemItens = (treinoAtual?.treinos || []).some((t) => t.itens?.length)
 
   return (
     <Card>
       <h2 className="flex items-center gap-2 font-bold text-petroleo-escuro">
-        <Icone nome="estrela" tamanho={18} /> Gerar exercícios com IA
+        <Icone nome="estrela" tamanho={18} /> Gerar exercícios e parecer com IA
       </h2>
       <p className="mt-1 text-sm text-cinza-600">
-        Um clique: análise postural das fotos, exercícios do Dr. Pablo para casa e treino de academia A, B e C. As duas prescrições são geradas
-        separadas e nunca se misturam.
+        Um clique: análise postural (se tiver fotos), exercícios do Dr. Pablo para casa, treino de academia A, B e C e o parecer com a carta ao
+        paciente e a carta ao médico. Funciona com ou sem fotos. As duas prescrições são geradas separadas e nunca se misturam.
       </p>
 
       {!pode && <p className="mt-3 rounded-xl bg-cinza-50 p-3 text-sm text-cinza-600">Salve a avaliação ou anexe fotos para liberar o botão.</p>}
@@ -193,16 +246,20 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
       <div className="mt-3">
         <AreaTexto
           id="notas-ex"
-          rotulo="O que priorizar?"
-          dica="(opcional)"
-          rows={2}
-          placeholder="Ex.: fase aguda, só exercícios deitado; academia 3x por semana; quer voltar a correr"
+          rotulo="Suas observações da avaliação e o que priorizar"
+          dica="(vai para os exercícios e para o parecer)"
+          rows={5}
+          placeholder="Ex.: dor lombar à direita, pior sentada; Slump positivo à direita; flexão limitada no fim do arco; glúteo médio fraco à direita. Fase aguda, só exercícios deitado; academia 3x por semana."
           value={notas}
           onChange={(e) => setNotas(e.target.value)}
         />
         <label className="mt-2 flex items-center gap-2.5 text-sm font-medium">
           <input type="checkbox" checked={comTreino} onChange={(e) => setComTreino(e.target.checked)} className="h-5 w-5 accent-[#006B68]" />
           Montar também o treino de academia (A, B e C)
+        </label>
+        <label className="mt-2 flex items-center gap-2.5 text-sm font-medium">
+          <input type="checkbox" checked={comParecer} onChange={(e) => setComParecer(e.target.checked)} className="h-5 w-5 accent-[#006B68]" />
+          Escrever o parecer (carta ao paciente e carta ao médico)
         </label>
         <Botao tamanho="lg" bloco className="mt-3" icone="estrela" onClick={gerar} carregando={gerando} disabled={!pode}>
           {textoBotao}
@@ -213,7 +270,7 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
             {etapa}
           </p>
         )}
-        {gerando && <p className="mt-1 text-xs text-cinza-600">{fotos.length ? 'A análise completa das fotos leva de 3 a 6 minutos. Pode deixar a tela aberta.' : comTreino ? 'O conjunto leva de 1 a 2 minutos.' : 'Leva de 20 a 60 segundos.'}</p>}
+        {gerando && <p className="mt-1 text-xs text-cinza-600">{fotos.length ? 'A análise completa das fotos leva de 3 a 6 minutos. Pode deixar a tela aberta.' : comTreino || comParecer ? 'O conjunto leva de 2 a 4 minutos. Pode deixar a tela aberta.' : 'Leva de 20 a 60 segundos.'}</p>}
       </div>
 
       {resultado && (
@@ -263,6 +320,21 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
                 <span className="block text-xs text-cinza-600">Depois dá para trocar exercícios na aba Academia.</span>
               </span>
             </label>
+          )}
+
+          {resultado.parecer && (
+            <section>
+              <h3 className="mb-1 flex items-center gap-2 font-bold text-petroleo-escuro"><Icone nome="documento" tamanho={18} /> Parecer do Dr. Pablo</h3>
+              <p className="mb-2 text-xs text-cinza-600">A carta ao paciente aparece no link (Meu plano), com o botão do PDF da carta ao médico. Toque em "Carta ao médico" para ler.</p>
+              <PreviaParecer parecer={resultado.parecer} aoMudar={(parecer) => setResultado((r) => ({ ...r, parecer }))} />
+              <label className="mt-3 flex items-start gap-2.5 rounded-2xl border border-cinza-100 p-3 text-sm">
+                <input type="checkbox" checked={salvarParecer} onChange={(e) => setSalvarParecer(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#006B68]" />
+                <span>
+                  <strong>Salvar o parecer e mostrar no link do paciente</strong>
+                  <span className="block text-xs text-cinza-600">Depois fica na aba Parecer, com o PDF para imprimir.</span>
+                </span>
+              </label>
+            </section>
           )}
 
           {!gerando && (

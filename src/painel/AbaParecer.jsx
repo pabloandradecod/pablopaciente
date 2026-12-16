@@ -262,7 +262,7 @@ export default function AbaParecer({ paciente }) {
   )
 }
 
-function CartaMedicoTela({ parecer }) {
+export function CartaMedicoTela({ parecer }) {
   const f = parecer.ficha_medico || {}
   return (
     <details className="mt-4 rounded-2xl border border-cinza-100 p-4">
@@ -293,8 +293,32 @@ function CartaMedicoTela({ parecer }) {
   )
 }
 
+// Prévia do parecer com a opção de editar o texto (usada na aba Parecer e no Gerar da avaliação).
+export function PreviaParecer({ parecer, aoMudar }) {
+  const [editando, setEditando] = useState(false)
+  return (
+    <div>
+      <div className="flex justify-end">
+        <button type="button" onClick={() => setEditando((e) => !e)} className="text-sm font-bold text-petroleo">
+          {editando ? 'Ver prévia' : 'Editar texto'}
+        </button>
+      </div>
+      <div className="mt-2">
+        {editando ? (
+          <EditorParecer parecer={parecer} aoMudar={aoMudar} />
+        ) : (
+          <div className="rounded-[30px] bg-papel p-2 sm:p-4">
+            <CartaPaciente parecer={parecer} aberta />
+          </div>
+        )}
+      </div>
+      {!editando && <CartaMedicoTela parecer={parecer} />}
+    </div>
+  )
+}
+
 // Edição simples: um campo por carta, parágrafos separados por linha em branco.
-function EditorParecer({ parecer, aoMudar }) {
+export function EditorParecer({ parecer, aoMudar }) {
   const campo = 'w-full rounded-xl border border-cinza-200 p-3 text-[15px] leading-relaxed focus:border-petroleo focus:outline-none'
   const paragrafos = (t) => t.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)
   return (
