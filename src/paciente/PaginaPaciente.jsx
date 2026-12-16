@@ -213,7 +213,14 @@ function Conteudo({ dados, acesso }) {
   const [parteImpressao, setParteImpressao] = useState('completo')
   const [imprimir, setImprimir] = useState(0)
   const [portalParecer, imprimirParecer] = useImprimirParecer()
-  const [pedidoGoogle, setPedidoGoogle] = useState(true)
+  // Abre toda vez que o paciente entra, menos para quem já tocou em "Avaliar no Google" neste aparelho.
+  const [pedidoGoogle, setPedidoGoogle] = useState(() => {
+    try {
+      return localStorage.getItem('pp_avaliou_google') !== '1'
+    } catch {
+      return true
+    }
+  })
   const parecer = dados.parecer?.parecer?.carta_paciente?.length ? dados.parecer : null
   const imprimirCartaMedico = () => imprimirParecer({ parecer: parecer.parecer, data: parecer.data, paciente: { nome: paciente.nome } })
 
