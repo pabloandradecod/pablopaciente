@@ -7,7 +7,7 @@ export const TEXTOS = {
   especialidade: 'Fisioterapia e Quiropraxia',
   cidade: 'Três Pontas, MG',
   // Registro profissional que aparece na assinatura das cartas (ex.: 'CREFITO-4 000000-F'). Vazio = não mostra.
-  registro: 'CREFITO 310763-F',
+  registro: 'CREFITO-4 310763-F',
 
   linkAvaliacaoGoogle: 'https://g.page/r/Ce70y6DZOjdrEBM/review',
 
