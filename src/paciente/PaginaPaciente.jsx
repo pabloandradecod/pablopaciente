@@ -15,6 +15,7 @@ import RotinaGuiada, { gravarFeitos, lerFeitos, MidiaDoExercicio, paraQueServe }
 import CartaoProtocolo from './Protocolo.jsx'
 import TreinoAcademia from './TreinoAcademia.jsx'
 import LinhaDoTempo from './LinhaDoTempo.jsx'
+import Tour, { tourJaVisto } from './Tour.jsx'
 import { CartaPaciente, useImprimirParecer } from '../components/Parecer.jsx'
 import { AvaliacaoVisual, ColunaVisual } from './Visuais.jsx'
 import { BoasFestas, CordaoLuzes, ehNatal, GorroNatal, Neve } from './Natal.jsx'
@@ -214,6 +215,7 @@ function Conteudo({ dados, acesso }) {
   const [imprimir, setImprimir] = useState(0)
   const [portalParecer, imprimirParecer] = useImprimirParecer()
   // Abre toda vez que o paciente entra, menos para quem já tocou em "Avaliar no Google" neste aparelho.
+  const [tour, setTour] = useState(() => !tourJaVisto())
   const [pedidoGoogle, setPedidoGoogle] = useState(() => {
     try {
       return localStorage.getItem('pp_avaliou_google') !== '1'
@@ -297,7 +299,7 @@ function Conteudo({ dados, acesso }) {
           <>
             <Titulo sobre="Seu acompanhamento" titulo="Meu plano" sub="O seu acompanhamento com o Dr. Pablo." />
             {parecer && (
-              <div id="parecer" className="mb-4">
+              <div id="parecer" data-tour="carta" className="mb-4">
                 <CartaPaciente parecer={parecer.parecer} data={parecer.data} aoImprimirMedico={imprimirCartaMedico} />
               </div>
             )}
@@ -309,7 +311,7 @@ function Conteudo({ dados, acesso }) {
             )}
 
             {exercicios.length > 0 && (
-              <>
+              <div data-tour="exercicios">
                 <Subtitulo
                   acao={
                     <button type="button" onClick={() => setRotina(true)} className="flex shrink-0 items-center gap-1 text-sm font-bold text-petroleo">
@@ -320,6 +322,10 @@ function Conteudo({ dados, acesso }) {
                   Exercícios em casa
                 </Subtitulo>
                 <ListaExercicios exercicios={exercicios} feitos={feitos} postura={postura?.postura} />
+              </div>
+            )}
+            {exercicios.length > 0 && (
+              <>
                 {dados.crise?.length > 0 && (
                   <details className={`group mt-3 p-5 ${cartao}`}>
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
@@ -345,15 +351,15 @@ function Conteudo({ dados, acesso }) {
 
             {/* Academia fica separada dos exercícios de casa. */}
             {treinos.length > 0 && (
-              <>
+              <div data-tour="academia">
                 <Subtitulo>Treino na academia</Subtitulo>
                 <p className="-mt-2 mb-3 text-[15px] text-cinza-600">Sugestão complementar em A, B e C. Não substitui os exercícios de casa.</p>
                 <TreinoAcademia treinos={treinos} orientacoes={treino?.observacao} token={acesso.token} chave={acesso.chave} nome={paciente.primeiro_nome} />
-              </>
+              </div>
             )}
 
             <Subtitulo>Levar para outro profissional</Subtitulo>
-            <div className={`p-5 ${cartao}`}>
+            <div data-tour="pdf" className={`p-5 ${cartao}`}>
               <p className="text-[15px] leading-relaxed text-cinza-600">
                 Gere um PDF para mostrar ao seu médico ou ao seu educador físico. No celular, escolha "Salvar como PDF" ou "Compartilhar".
               </p>
@@ -372,7 +378,7 @@ function Conteudo({ dados, acesso }) {
         {aba === 'evolucao' && <AbaEvolucao dados={dados} protocolo={protocolo} irPara={irPara} sessoes={sessoes} comDor={comDor} checkins={dados.checkins} postura={postura} exercicios={exercicios} />}
 
         {aba === 'ajuda' && (
-          <AbaAjuda paciente={paciente} protocolo={protocolo} exercicios={exercicios} crise={dados.crise} aoPedirRetorno={() => setTriagem(true)} />
+          <AbaAjuda paciente={paciente} protocolo={protocolo} exercicios={exercicios} crise={dados.crise} aoPedirRetorno={() => setTriagem(true)} aoVerTour={() => setTour(true)} />
         )}
 
         <footer className="mt-14 flex flex-col items-center gap-3 pb-4 text-center">
@@ -383,7 +389,7 @@ function Conteudo({ dados, acesso }) {
       </main>
 
       {/* Menu fixo embaixo */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Menu">
+      <nav data-tour="menu" className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Menu">
         <div className="mx-auto grid max-w-2xl grid-cols-4 px-2 pt-2">
           {ABAS.map((a) => {
             const sel = aba === a.id
@@ -421,6 +427,8 @@ function Conteudo({ dados, acesso }) {
     <Impressao dados={dados} parte={parteImpressao} postura={postura} />
     {portalParecer}
     {pedidoGoogle && <PedidoAvaliacaoGoogle nome={paciente.primeiro_nome} aoFechar={() => setPedidoGoogle(false)} />}
+    {/* O tour da primeira entrada começa depois do cartão do Google. */}
+    {tour && !pedidoGoogle && !rotina && <Tour nome={paciente.primeiro_nome} irPara={irPara} aoFechar={() => setTour(false)} />}
     </>
   )
 }
@@ -438,7 +446,7 @@ function RecadoDoDr() {
   }, [])
   const texto = recadoDaSemana(manual)
   return (
-    <div className={`mt-4 flex gap-3.5 p-5 ${cartao}`}>
+    <div data-tour="recado" className={`mt-4 flex gap-3.5 p-5 ${cartao}`}>
       <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-petroleo-claro">
         <Simbolo tamanho={32} />
       </span>
@@ -472,7 +480,7 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
 
       {/* Rotina de hoje */}
       {exercicios.length > 0 && (
-        <div className="relative mt-7 overflow-hidden rounded-[28px] bg-petroleo-escuro p-6 text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
+        <div data-tour="rotina" className="relative mt-7 overflow-hidden rounded-[28px] bg-petroleo-escuro p-6 text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
           <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-12 -top-8 h-56 opacity-[0.07] invert" />
           <div className="relative">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-destaque">Sua rotina de hoje</p>
@@ -511,7 +519,7 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
       <SeuProgresso dados={dados} sessoes={sessoes} protocolo={protocolo} protoSit={protoSit} irPara={irPara} />
 
       {/* Travou: atalho direto para a triagem (sinais de alerta antes do pedido) */}
-      <button type="button" onClick={aoPedirRetorno} className={`mt-4 flex w-full items-center gap-3 p-4 text-left ${cartao}`}>
+      <button type="button" data-tour="travou" onClick={aoPedirRetorno} className={`mt-4 flex w-full items-center gap-3 p-4 text-left ${cartao}`}>
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-destaque-claro text-petroleo-escuro">
           <Icone nome="sirene" tamanho={20} />
         </span>
@@ -532,7 +540,7 @@ function AvisoParecer({ parecer, aoAbrir }) {
   const dias = (Date.now() - new Date(parecer.data).getTime()) / 86400000
   if (dias > 45) return null
   return (
-    <button type="button" onClick={aoAbrir} className={`mt-4 flex w-full items-center gap-3 p-4 text-left ring-2 ring-destaque ${cartao}`}>
+    <button type="button" data-tour="carta-aviso" onClick={aoAbrir} className={`mt-4 flex w-full items-center gap-3 p-4 text-left ring-2 ring-destaque ${cartao}`}>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-petroleo-escuro text-destaque">
         <Icone nome="estrela" tamanho={20} />
       </span>
@@ -567,7 +575,7 @@ function SeuProgresso({ dados, sessoes, protocolo, protoSit, irPara }) {
   })()
 
   return (
-    <div className={`mt-4 p-5 ${cartao}`}>
+    <div data-tour="progresso" className={`mt-4 p-5 ${cartao}`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Seu progresso</h2>
         {ativo && <span className="text-sm font-extrabold text-petroleo">Semana {protoSit.semanaAtual} de {protoSit.semanas.length}</span>}
@@ -760,7 +768,7 @@ function AbaEvolucao({ dados, protocolo, irPara, sessoes, comDor, checkins, post
         </div>
       )}
       {opcoes.length > 1 && (
-        <div className="mb-5 flex gap-1 rounded-[20px] bg-cinza-100 p-1" role="tablist">
+        <div data-tour="evolucao" className="mb-5 flex gap-1 rounded-[20px] bg-cinza-100 p-1" role="tablist">
           {opcoes.map(([id, rotulo]) => (
             <button
               key={id}
@@ -824,7 +832,7 @@ function AbaEvolucao({ dados, protocolo, irPara, sessoes, comDor, checkins, post
 
 // ---------------------------------------------------------------- aba Ajuda
 
-function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno }) {
+function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVerTour }) {
   const msgDuvida = `Oi, Dr. Pablo! Aqui é ${paciente.primeiro_nome}. Tenho uma dúvida sobre um exercício.`
   const msgConversa = `Oi, Dr. Pablo! Aqui é ${paciente.primeiro_nome}.`
   return (
@@ -843,7 +851,7 @@ function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno }) {
         </div>
       </div>
 
-      <div className={`mt-4 divide-y divide-cinza-100 ${cartao}`}>
+      <div data-tour="ajuda" className={`mt-4 divide-y divide-cinza-100 ${cartao}`}>
         {exercicios.length > 0 && (
           <ItemAjuda icone="conversa" titulo="Dúvida sobre um exercício" texto="Conte em qual movimento você precisou parar." href={linkWhatsapp(WHATSAPP_CONSULTORIO, msgDuvida)} />
         )}
@@ -879,6 +887,18 @@ function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno }) {
       <div className="mt-10 space-y-4">
         <Indicacao nome={paciente.primeiro_nome} protocolo={protocolo} />
         <AvaliacaoGoogle />
+        {aoVerTour && (
+          <button type="button" onClick={aoVerTour} className={`flex w-full items-center gap-3 p-4 text-left ${cartao}`}>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-petroleo-claro text-petroleo">
+              <Icone nome="ajuda" tamanho={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold text-petroleo-escuro">Ver o tour de novo</span>
+              <span className="block text-[15px] text-cinza-600">Um passeio rápido por tudo o que tem aqui.</span>
+            </span>
+            <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
+          </button>
+        )}
       </div>
     </>
   )
