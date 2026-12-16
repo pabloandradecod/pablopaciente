@@ -109,6 +109,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .pdf-cabeca { break-after: avoid; }
   html, body { background: #fff !important; }
   .nao-imprimir { display: none !important; }
+  body.imprimindo-parecer #root { display: none !important; }
   .so-impressao { display: block !important; }
   .quebra-evitar { break-inside: avoid; }
   .so-impressao h2 { break-after: avoid; }

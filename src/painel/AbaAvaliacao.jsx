@@ -101,7 +101,7 @@ function Relatorios({ pacienteId, paciente, campos, respostas }) {
     setRefazendo('')
   }
   useEffect(() => {
-    listarRelatorios(pacienteId).then(setLista).catch(() => {})
+    listarRelatorios(pacienteId).then((rs) => setLista(rs.filter((r) => !r.resposta?.parecer))).catch(() => {})
   }, [pacienteId])
   // A análise postural mais recente fica em destaque na ficha.
   const postural = lista.find((r) => r.resposta?.postura)

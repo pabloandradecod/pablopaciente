@@ -14,6 +14,8 @@ import { Triagem } from './BotaoSOS.jsx'
 import RotinaGuiada, { gravarFeitos, lerFeitos, MidiaDoExercicio, paraQueServe } from './RotinaGuiada.jsx'
 import CartaoProtocolo from './Protocolo.jsx'
 import TreinoAcademia from './TreinoAcademia.jsx'
+import LinhaDoTempo from './LinhaDoTempo.jsx'
+import { CartaPaciente, useImprimirParecer } from '../components/Parecer.jsx'
 import { AvaliacaoVisual, ColunaVisual } from './Visuais.jsx'
 import { BoasFestas, CordaoLuzes, ehNatal, GorroNatal, Neve } from './Natal.jsx'
 import { CheckinCard, CheckinsAnteriores, RotinaCrise } from './Retorno.jsx'
@@ -210,6 +212,9 @@ function Conteudo({ dados, acesso }) {
   const [aba, setAba] = useState(abaDoEndereco)
   const [parteImpressao, setParteImpressao] = useState('completo')
   const [imprimir, setImprimir] = useState(0)
+  const [portalParecer, imprimirParecer] = useImprimirParecer()
+  const parecer = dados.parecer?.parecer?.carta_paciente?.length ? dados.parecer : null
+  const imprimirCartaMedico = () => imprimirParecer({ parecer: parecer.parecer, data: parecer.data, paciente: { nome: paciente.nome } })
 
   const mudarFeitos = (lista) => {
     setFeitos(lista)
@@ -283,6 +288,11 @@ function Conteudo({ dados, acesso }) {
         {aba === 'plano' && (
           <>
             <Titulo sobre="Seu acompanhamento" titulo="Meu plano" sub="O seu acompanhamento com o Dr. Pablo." />
+            {parecer && (
+              <div id="parecer" className="mb-4">
+                <CartaPaciente parecer={parecer.parecer} data={parecer.data} aoImprimirMedico={imprimirCartaMedico} />
+              </div>
+            )}
             {dados.plano && <ObjetivoCard plano={dados.plano} feitas={sessoes.length} nome={paciente.primeiro_nome} />}
             {protocolo && (
               <div className="mt-4">
@@ -351,7 +361,7 @@ function Conteudo({ dados, acesso }) {
           </>
         )}
 
-        {aba === 'evolucao' && <AbaEvolucao sessoes={sessoes} comDor={comDor} checkins={dados.checkins} postura={postura} exercicios={exercicios} />}
+        {aba === 'evolucao' && <AbaEvolucao dados={dados} protocolo={protocolo} irPara={irPara} sessoes={sessoes} comDor={comDor} checkins={dados.checkins} postura={postura} exercicios={exercicios} />}
 
         {aba === 'ajuda' && (
           <AbaAjuda paciente={paciente} protocolo={protocolo} exercicios={exercicios} crise={dados.crise} aoPedirRetorno={() => setTriagem(true)} />
@@ -401,6 +411,7 @@ function Conteudo({ dados, acesso }) {
     )}
     {triagem && <Triagem token={acesso.token} chave={acesso.chave} nome={paciente.nome} crise={dados.crise} aoFechar={() => setTriagem(false)} />}
     <Impressao dados={dados} parte={parteImpressao} postura={postura} />
+    {portalParecer}
     </>
   )
 }
@@ -484,6 +495,8 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
         </div>
       )}
 
+      {dados.parecer?.parecer?.titulo_paciente && <AvisoParecer parecer={dados.parecer} aoAbrir={() => irPara('plano')} />}
+
       <RecadoDoDr />
 
       <SeuProgresso dados={dados} sessoes={sessoes} protocolo={protocolo} protoSit={protoSit} irPara={irPara} />
@@ -502,6 +515,24 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
 
       {natal && <div className="mt-4"><BoasFestas nome={paciente.primeiro_nome} /></div>}
     </>
+  )
+}
+
+// Aviso na aba Hoje: há uma carta nova do Dr. Pablo (some depois de 45 dias).
+function AvisoParecer({ parecer, aoAbrir }) {
+  const dias = (Date.now() - new Date(parecer.data).getTime()) / 86400000
+  if (dias > 45) return null
+  return (
+    <button type="button" onClick={aoAbrir} className={`mt-4 flex w-full items-center gap-3 p-4 text-left ring-2 ring-destaque ${cartao}`}>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-petroleo-escuro text-destaque">
+        <Icone nome="estrela" tamanho={20} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-petroleo">Carta do Dr. Pablo</span>
+        <span className="block font-extrabold leading-snug text-petroleo-escuro">{parecer.parecer.titulo_paciente}</span>
+      </span>
+      <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
+    </button>
   )
 }
 
@@ -696,8 +727,9 @@ function ListaExercicios({ exercicios, feitos, postura }) {
 
 // ---------------------------------------------------------------- aba Evolução
 
-function AbaEvolucao({ sessoes, comDor, checkins, postura, exercicios }) {
+function AbaEvolucao({ dados, protocolo, irPara, sessoes, comDor, checkins, postura, exercicios }) {
   const opcoes = [
+    sessoes.length > 0 || postura || protocolo ? ['linha', 'Linha do tempo'] : null,
     comDor.length > 0 || checkins?.length > 0 ? ['resumo', 'Resumo'] : null,
     postura ? ['postura', 'Postura'] : null,
     sessoes.length > 0 ? ['consultas', 'Consultas'] : null
@@ -727,12 +759,25 @@ function AbaEvolucao({ sessoes, comDor, checkins, postura, exercicios }) {
               role="tab"
               aria-selected={parte === id}
               onClick={() => setParte(id)}
-              className={`h-11 flex-1 rounded-2xl text-[15px] font-bold transition ${parte === id ? 'bg-white text-petroleo-escuro shadow-sm' : 'text-cinza-600'}`}
+              className={`h-11 flex-auto whitespace-nowrap rounded-2xl font-bold transition ${opcoes.length > 3 ? 'px-1.5 text-[13px] sm:text-[15px]' : 'px-1 text-[15px]'} ${parte === id ? 'bg-white text-petroleo-escuro shadow-sm' : 'text-cinza-600'}`}
             >
               {rotulo}
             </button>
           ))}
         </div>
+      )}
+
+      {parte === 'linha' && (
+        <LinhaDoTempo
+          sessoes={sessoes}
+          protocolo={protocolo}
+          postura={dados.postura}
+          posturaAnterior={dados.postura_anterior}
+          checkins={checkins}
+          parecer={dados.parecer?.parecer ? dados.parecer : null}
+          plano={dados.plano}
+          aoAbrir={(alvo) => (alvo === 'postura' && postura ? setParte('postura') : irPara('plano'))}
+        />
       )}
 
       {parte === 'resumo' && <Evolucao sessoes={comDor} checkins={checkins} />}

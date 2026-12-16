@@ -12,12 +12,14 @@ import AbaSessoes from './AbaSessoes.jsx'
 import AbaExercicios from './AbaExercicios.jsx'
 import AbaLink from './AbaLink.jsx'
 import AbaTreino from './AbaTreino.jsx'
+import AbaParecer from './AbaParecer.jsx'
 
 const ABAS = [
   { id: 'avaliacao', rotulo: 'Avaliação', icone: 'documento' },
   { id: 'sessoes', rotulo: 'Sessões', icone: 'coluna' },
   { id: 'exercicios', rotulo: 'Dr. Pablo', icone: 'usuario' },
   { id: 'treino', rotulo: 'Academia', icone: 'haltere' },
+  { id: 'parecer', rotulo: 'Parecer', icone: 'estrela' },
   { id: 'link', rotulo: 'Link', icone: 'link' }
 ]
 
@@ -69,7 +71,7 @@ export default function FichaPaciente() {
         <Botao para={`/painel/pacientes/${id}/editar`} variante="secundario" tamanho="sm" icone="editar">Editar</Botao>
       </div>
 
-      <div className="mb-5 grid grid-cols-5 gap-1 rounded-2xl bg-cinza-100 p-1">
+      <div className="mb-5 grid grid-cols-6 gap-1 rounded-2xl bg-cinza-100 p-1">
         {ABAS.map((a) => (
           <button
             key={a.id}
@@ -88,6 +90,7 @@ export default function FichaPaciente() {
       {aba === 'sessoes' && <AbaSessoes pacienteId={id} paciente={p} />}
       {aba === 'exercicios' && <AbaExercicios pacienteId={id} />}
       {aba === 'treino' && <AbaTreino paciente={p} />}
+      {aba === 'parecer' && <AbaParecer paciente={p} />}
       {aba === 'link' && <AbaLink paciente={p} />}
 
       <div className="mt-10 border-t border-cinza-200 pt-5">

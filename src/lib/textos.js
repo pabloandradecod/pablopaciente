@@ -6,6 +6,8 @@ export const TEXTOS = {
   profissional: 'Dr. Pablo Andrade',
   especialidade: 'Fisioterapia e Quiropraxia',
   cidade: 'Três Pontas, MG',
+  // Registro profissional que aparece na assinatura das cartas (ex.: 'CREFITO-4 000000-F'). Vazio = não mostra.
+  registro: '',
 
   linkAvaliacaoGoogle: 'https://g.page/r/Ce70y6DZOjdrEBM/review',
 
