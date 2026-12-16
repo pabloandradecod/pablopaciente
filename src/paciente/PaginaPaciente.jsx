@@ -213,6 +213,7 @@ function Conteudo({ dados, acesso }) {
   const [parteImpressao, setParteImpressao] = useState('completo')
   const [imprimir, setImprimir] = useState(0)
   const [portalParecer, imprimirParecer] = useImprimirParecer()
+  const [pedidoGoogle, setPedidoGoogle] = useState(true)
   const parecer = dados.parecer?.parecer?.carta_paciente?.length ? dados.parecer : null
   const imprimirCartaMedico = () => imprimirParecer({ parecer: parecer.parecer, data: parecer.data, paciente: { nome: paciente.nome } })
 
@@ -412,6 +413,7 @@ function Conteudo({ dados, acesso }) {
     {triagem && <Triagem token={acesso.token} chave={acesso.chave} nome={paciente.nome} crise={dados.crise} aoFechar={() => setTriagem(false)} />}
     <Impressao dados={dados} parte={parteImpressao} postura={postura} />
     {portalParecer}
+    {pedidoGoogle && <PedidoAvaliacaoGoogle nome={paciente.primeiro_nome} aoFechar={() => setPedidoGoogle(false)} />}
     </>
   )
 }
@@ -1056,6 +1058,64 @@ function Estrelas() {
           <path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" />
         </svg>
       ))}
+    </div>
+  )
+}
+
+// Cartão que abre por cima de tudo sempre que o paciente entra no link.
+function PedidoAvaliacaoGoogle({ nome, aoFechar }) {
+  useEffect(() => {
+    const tecla = (e) => e.key === 'Escape' && aoFechar()
+    window.addEventListener('keydown', tecla)
+    const antes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', tecla)
+      document.body.style.overflow = antes
+    }
+  }, [aoFechar])
+  const avaliar = () => {
+    try {
+      localStorage.setItem('pp_avaliou_google', '1')
+    } catch { /* sem armazenamento */ }
+    setTimeout(aoFechar, 300)
+  }
+  return (
+    <div className="nao-imprimir fixed inset-0 z-[60] flex items-end justify-center bg-petroleo-escuro/70 p-4 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="titulo-google">
+      <div className="tela-entra relative w-full max-w-md overflow-hidden rounded-[30px] bg-white shadow-2xl">
+        <button type="button" onClick={aoFechar} aria-label="Fechar" className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white">
+          <Icone nome="x" tamanho={20} />
+        </button>
+        <div className="relative overflow-hidden bg-petroleo-escuro px-6 pb-6 pt-7 text-white">
+          <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -top-6 h-44 opacity-[0.08] invert" />
+          <div className="relative">
+            <Estrelas />
+            <h2 id="titulo-google" className="mt-3 text-[26px] font-extrabold leading-[1.1] tracking-tight">
+              {nome ? `${nome}, me ajuda com 1 minutinho?` : 'Me ajuda com 1 minutinho?'}
+            </h2>
+          </div>
+        </div>
+        <div className="px-6 pb-6 pt-5">
+          <p className="text-[16px] leading-relaxed text-cinza-600">
+            Sua avaliação no Google ajuda outras pessoas com dor a encontrar o consultório. Para mim faz uma diferença enorme.
+          </p>
+          <a
+            href={TEXTOS.linkAvaliacaoGoogle}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={avaliar}
+            className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro shadow-[0_8px_24px_-10px_rgba(255,205,83,0.9)]"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" />
+            </svg>
+            Avaliar no Google
+          </a>
+          <button type="button" onClick={aoFechar} className="mt-2 flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl text-[15px] font-bold text-petroleo">
+            Agora não, entrar no site <Icone nome="seta" tamanho={17} />
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
