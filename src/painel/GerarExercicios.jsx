@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   assistenteDisponivel, chamarAssistente, chamarAssistenteProfundo, enviarFotoPostural, lerProtocolo, lerTreino, listarCheckins, listarExercicios,
   listarPrescricao, listarRegistrosAcademia, listarRelatorios, listarSessoes, salvarRelatorio, salvarTreino
@@ -40,6 +40,8 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
   const [substituir, setSubstituir] = useState(true)
   const [salvarAcademia, setSalvarAcademia] = useState(true)
   const [salvando, setSalvando] = useState(false)
+  // O que já foi salvo deste resultado: se uma parte falhar, salvar de novo não duplica as outras.
+  const salvos = useRef({})
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
@@ -63,6 +65,7 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
     setMsg('')
     setResultado(null)
     setSugestoes([])
+    salvos.current = {}
     const vistas = fotos.map((f) => f.vista)
     const respostas = avaliacao?.respostas || {}
     let custo = 0
@@ -169,9 +172,12 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
     setMsg('')
     try {
       const partes = []
-      const r = await salvarPrescricaoPropria({ pacienteId: paciente.id, sugestoes, substituir, atuais })
-      setAtuais(await listarPrescricao(paciente.id))
-      partes.push(`${r.total} exercícios do Dr. Pablo${r.semVideo ? ` (${r.semVideo} ainda sem vídeo)` : ''}`)
+      if (!salvos.current.exercicios) {
+        const r = await salvarPrescricaoPropria({ pacienteId: paciente.id, sugestoes, substituir, atuais })
+        setAtuais(await listarPrescricao(paciente.id))
+        salvos.current.exercicios = true
+        partes.push(`${r.total} exercícios do Dr. Pablo${r.semVideo ? ` (${r.semVideo} ainda sem vídeo)` : ''}`)
+      }
 
       const treinos = (resultado.treinos || []).filter((t) => t.itens.length)
       if (salvarAcademia && treinos.length) {
@@ -180,7 +186,7 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
         partes.push('treino de academia A, B e C')
       }
 
-      if (postura) {
+      if (postura && !salvos.current.postura) {
         // Fotos no espaço privado; a análise fica nos relatórios da ficha.
         const fotosSalvas = []
         for (const f of resultado.fotos) fotosSalvas.push({ caminho: await enviarFotoPostural(paciente.id, f.blob), vista: f.vista })
@@ -192,9 +198,10 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
           fotos: fotosSalvas,
           visivel_paciente: true
         })
+        salvos.current.postura = true
         partes.push('análise postural')
       }
-      if (resultado.parecer && salvarParecer) {
+      if (resultado.parecer && salvarParecer && !salvos.current.parecer) {
         await salvarRelatorio({
           paciente_id: paciente.id,
           relatorio: parecerEmTexto(resultado.parecer),
@@ -203,6 +210,7 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
           fotos: [],
           visivel_paciente: true
         })
+        salvos.current.parecer = true
         partes.push('parecer (carta ao paciente e ao médico)')
       }
       setMsg(`Salvo na ficha: ${partes.join(', ')}. Já aparece no link do paciente.`)
