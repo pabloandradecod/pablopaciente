@@ -13,6 +13,7 @@ const FichaPaciente = lazy(() => import('./painel/FichaPaciente.jsx'))
 const SessaoForm = lazy(() => import('./painel/SessaoForm.jsx'))
 const Biblioteca = lazy(() => import('./painel/Biblioteca.jsx'))
 const FilaSOS = lazy(() => import('./painel/FilaSOS.jsx'))
+const Agenda = lazy(() => import('./painel/Agenda.jsx'))
 const Retornos = lazy(() => import('./painel/Retornos.jsx'))
 const Configuracoes = lazy(() => import('./painel/Configuracoes.jsx'))
 const PreviaColuna = lazy(() => import('./PreviaColuna.jsx'))
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="pacientes/:id/sessoes/:sessaoId" element={<SessaoForm />} />
           <Route path="exercicios" element={<Biblioteca />} />
           <Route path="sos" element={<FilaSOS />} />
+          <Route path="agenda" element={<Agenda />} />
           <Route path="retornos" element={<Retornos />} />
           <Route path="configuracoes" element={<Configuracoes />} />
         </Route>

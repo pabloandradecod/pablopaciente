@@ -11,6 +11,7 @@ import Botao from '../components/ui/Botao.jsx'
 
 const ITENS = [
   { para: '/painel', rotulo: 'Início', icone: 'casa', fim: true },
+  { para: '/painel/agenda', rotulo: 'Agenda', icone: 'calendario' },
   { para: '/painel/retornos', rotulo: 'Retornos', icone: 'telefone', soComputador: true },
   { para: '/painel/pacientes', rotulo: 'Pacientes', icone: 'usuarios' },
   { para: '/painel/sos', rotulo: 'Fila SOS', icone: 'sirene' },
@@ -72,14 +73,15 @@ function LayoutAutenticado() {
                 key={i.para}
                 to={i.para}
                 end={i.fim}
+                title={i.rotulo}
                 className={({ isActive }) =>
-                  `relative flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                  `relative flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-semibold transition ${
                     isActive ? 'bg-white/12 text-white' : 'text-white/75 hover:text-white'
                   }`
                 }
               >
                 <Icone nome={i.icone} tamanho={18} />
-                {i.rotulo}
+                <span className="hidden xl:inline">{i.rotulo}</span>
                 {i.icone === 'sirene' && novos > 0 && <Contador n={novos} />}
               </NavLink>
             ))}
@@ -96,18 +98,18 @@ function LayoutAutenticado() {
       </main>
 
       {/* Navegação inferior no celular */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-cinza-100 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-cinza-100 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         {ITENS.filter((i) => !i.soComputador).map((i) => (
           <NavLink
             key={i.para}
             to={i.para}
             end={i.fim}
             className={({ isActive }) =>
-              `relative flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold ${isActive ? 'text-petroleo' : 'text-cinza-600'}`
+              `relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-2.5 text-[9.5px] font-semibold tracking-tight ${isActive ? 'text-petroleo' : 'text-cinza-600'}`
             }
           >
             <Icone nome={i.icone} tamanho={22} />
-            {i.rotulo}
+            <span className="max-w-full truncate">{i.rotulo}</span>
             {i.icone === 'sirene' && novos > 0 && (
               <span className="absolute left-1/2 top-1.5 ml-2"><Contador n={novos} /></span>
             )}

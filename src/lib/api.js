@@ -416,3 +416,39 @@ export async function listarRegistrosAcademia(pacienteId) {
     await supabase.from('registros_academia').select('*').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(300)
   )
 }
+
+// ---------------- Agenda (só no painel) ----------------
+// Hora no banco vem como "HH:MM:SS"; aqui sempre "HH:MM".
+const comHora = (r) => ({ ...r, hora: String(r.hora).slice(0, 5) })
+export async function listarAgenda(inicio, fim) {
+  // Busca em páginas de 1000 (limite do Supabase por consulta): um ano cheio passa disso.
+  const todas = []
+  for (let de = 0; ; de += 1000) {
+    const rows = checar(
+      await supabase
+        .from('agenda')
+        .select('*, pacientes(nome, whatsapp)')
+        .gte('data', inicio)
+        .lte('data', fim)
+        .order('data')
+        .order('hora')
+        .order('criado_em')
+        .range(de, de + 999)
+    )
+    todas.push(...rows)
+    if (rows.length < 1000) break
+  }
+  return todas.map(comHora)
+}
+export async function salvarAgendamento(a) {
+  const { id, pacientes: _p, criado_em: _c, ...campos } = a
+  const valor = { ...campos, atualizado_em: new Date().toISOString() }
+  if (id) return comHora(checar(await supabase.from('agenda').update(valor).eq('id', id).select().single()))
+  return comHora(checar(await supabase.from('agenda').insert(valor).select().single()))
+}
+export async function criarAgendamentos(lista) {
+  return checar(await supabase.from('agenda').insert(lista).select()).map(comHora)
+}
+export async function excluirAgendamento(id) {
+  checar(await supabase.from('agenda').delete().eq('id', id))
+}
