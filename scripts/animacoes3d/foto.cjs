@@ -1,7 +1,7 @@
 // Renderiza as fotos posturais de demonstração e grava a marcação exata dos pontos.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path')
 const fotos = JSON.parse(fs.readFileSync(path.join(__dirname, 'fotos-posturais.json')))
-const OUT = process.argv[2]
+const OUT = process.argv[2]; fs.mkdirSync(OUT, { recursive: true })
 ;(async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   const pg = await b.newPage({ viewport: { width: 900, height: 1200 } })
