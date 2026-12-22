@@ -213,7 +213,7 @@ function comporAO(renderer, cena, camera, W, H) {
   c.addPass(new OutputPass()); return c
 }
 export function criar(canvas, W, H, opcoes = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: !!opcoes.transparente })
   renderer.setPixelRatio(1); renderer.setSize(W, H, false)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -237,9 +237,9 @@ export function criar(canvas, W, H, opcoes = {}) {
     fragmentShader: `varying vec2 q;uniform float hz;void main(){vec2 d=(q-vec2(.5,.56))*vec2(1.15,1.);float r=smoothstep(0.,.78,length(d));vec3 a=vec3(.965,.985,.984),b=vec3(.735,.838,.838);vec3 c=mix(a,b,r);gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
     #include <colorspace_fragment>
     }` })
-  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fundoMat); fundo.frustumCulled = false; fundo.renderOrder = -10; cena.add(fundo)
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fundoMat); fundo.frustumCulled = false; fundo.renderOrder = -10; if (!opcoes.transparente) cena.add(fundo)
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ color: 0x0c3f44, opacity: 0.3 }))
-  piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; cena.add(piso)
+  piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; if (!opcoes.transparente) cena.add(piso)
   const camera = new THREE.PerspectiveCamera(26, W / H, 1, 3000)
   const pers = new Personagem(cena)
   const compor = opcoes.ao ? comporAO(renderer, cena, camera, W, H) : null
@@ -363,5 +363,5 @@ export function criar(canvas, W, H, opcoes = {}) {
       joelho: proj(J.joelhoN), tornozelo: proj(J.tornN)
     }
   }
-  return { enquadrar, desenhar, interpolar, caminhada, marcos, pers, canvas }
+  return { enquadrar, desenhar, interpolar, caminhada, marcos, pers, canvas, camera }
 }

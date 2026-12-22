@@ -3,6 +3,7 @@ import { urlVideo } from '../lib/api.js'
 import { normalizarNome, tituloSimples } from '../lib/linguagem.js'
 import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import Icone from '../components/ui/Icone.jsx'
+import { comemorar, toque } from './v2/comum.jsx'
 import VideoLoop from '../components/VideoLoop.jsx'
 import { FotosExercicio } from '../components/MidiaExercicio.jsx'
 import VideoGuiado, { ehVideoGuiado } from '../components/VideoGuiado.jsx'
@@ -284,7 +285,7 @@ function Anel({ pct, texto, grande }) {
 // ---------------------------------------------------------------- rotina guiada
 
 // Tela cheia, um exercício por vez. Ao marcar todos, o dia do protocolo é marcado sozinho.
-export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMudarFeitos, aoConcluir, aoFechar }) {
+export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMudarFeitos, aoConcluir, aoFechar, aoSentir }) {
   const primeiroPendente = Math.max(0, exercicios.findIndex((e) => !feitos.includes(e.nome)))
   const [i, setI] = useState(primeiroPendente)
   const [lista, setLista] = useState(false)
@@ -328,6 +329,7 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
   function marcarFeito() {
     if (confirmado) return
     setConfirmado(e.nome)
+    toque(25)
     setTimeout(() => {
       setConfirmado(null)
       avancar()
@@ -339,6 +341,7 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
     const todos = exercicios.every((x) => novo.includes(x.nome))
     if (todos) {
       aoConcluir?.()
+      comemorar(true)
       setFim(true)
       return
     }
@@ -349,7 +352,6 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
 
   const servir = e && paraQueServe(e, postura)
   const dificuldade = e && linkWhatsapp(WHATSAPP_CONSULTORIO, `Oi, Dr. Pablo! Aqui é ${nome}. Tive dificuldade no exercício "${e.nome}".`)
-  const qtd = exercicios.filter((x) => feitos.includes(x.nome)).length
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-papel" role="dialog" aria-modal="true" aria-label="Rotina de hoje">
@@ -373,7 +375,7 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
       <div id="rotina-topo" className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-lg px-5 pb-10">
           {fim ? (
-            <Concluida nome={nome} total={total} aoFechar={aoFechar} aoRever={() => { setFim(false); setI(0) }} />
+            <Concluida nome={nome} total={total} aoSentir={aoSentir} aoFechar={aoFechar} aoRever={() => { setFim(false); setI(0) }} />
           ) : lista ? (
             <Lista exercicios={exercicios} feitos={feitos} atual={i} aoEscolher={(k) => { setI(k); setLista(false) }} aoFechar={() => setLista(false)} />
           ) : (
@@ -402,7 +404,7 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
                   <div className="mt-0.5 text-xs font-semibold text-cinza-600">Séries</div>
                 </div>
                 <div className="px-2">
-                  <div className="text-3xl font-extrabold tracking-tight text-petroleo-escuro">{e.reps || '-'}</div>
+                  <div className={`font-extrabold tracking-tight text-petroleo-escuro ${String(e.reps || '').length > 10 ? 'pt-1 text-xl leading-7' : 'text-3xl'}`}>{e.reps || '-'}</div>
                   <div className="mt-0.5 text-xs font-semibold text-cinza-600">{rotuloReps(e.reps)}</div>
                 </div>
               </div>
@@ -501,20 +503,39 @@ function Lista({ exercicios, feitos, atual, aoEscolher, aoFechar }) {
   )
 }
 
-function Concluida({ nome, total, aoFechar, aoRever }) {
+const SENSACOES = [['leve', 'Leve'], ['certo', 'Na medida'], ['pesado', 'Pesado']]
+const RESPOSTA = {
+  leve: 'Que bom. Na próxima, capriche no movimento lento. Na consulta a gente vê se dá para avançar.',
+  certo: 'É esse o ponto. Continue assim.',
+  pesado: 'Obrigado por contar. Na próxima, faça uma série a menos. Se a dor aumentar, pare e me avise.'
+}
+
+function Concluida({ nome, total, aoFechar, aoRever, aoSentir }) {
+  const [s, setS] = useState(null)
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center text-center">
-      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-destaque text-petroleo-escuro shadow-[0_0_0_10px_rgba(255,205,83,0.25)]">
-        <Icone nome="check" tamanho={40} espessura={3} />
+    <div className="flex min-h-[78vh] flex-col items-center justify-center text-center">
+      <span className="confirma-feito flex h-24 w-24 items-center justify-center rounded-full bg-destaque text-petroleo-escuro shadow-[0_0_0_12px_rgba(255,205,83,0.25)]">
+        <Icone nome="check" tamanho={48} espessura={3} />
       </span>
-      <h2 className="mt-6 text-[30px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">Rotina de hoje feita, {nome}!</h2>
-      <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-cinza-600">
-        Você fez os {total} exercícios. O dia já ficou marcado no seu plano.
+      <h2 className="mt-7 text-[34px] font-extrabold leading-[1.05] tracking-tight text-petroleo-escuro">Rotina feita, {nome}!</h2>
+      <p className="mt-2 max-w-xs text-[16px] leading-relaxed text-cinza-600">
+        {total === 1 ? 'Você fez o exercício de hoje.' : `Você fez os ${total} exercícios.`} O dia de hoje já ficou marcado.
       </p>
-      <button type="button" onClick={aoFechar} className="mt-8 flex h-14 w-full max-w-xs items-center justify-center rounded-2xl bg-petroleo-escuro text-base font-extrabold text-white">
+      {aoSentir && (
+        <div className="mt-7 w-full max-w-sm rounded-[26px] bg-white p-5">
+          <p className="text-[17px] font-extrabold text-petroleo-escuro">Como foi hoje?</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {SENSACOES.map(([id, t]) => (
+              <button key={id} type="button" aria-pressed={s === id} onClick={() => { toque(); setS(id); aoSentir(id) }} className={`h-12 rounded-2xl text-[15px] font-extrabold transition active:scale-95 ${s === id ? 'bg-petroleo text-white' : 'bg-papel text-petroleo-escuro'}`}>{t}</button>
+            ))}
+          </div>
+          {s && <p className="abre-suave mt-3 text-[15px] font-semibold leading-snug text-petroleo-escuro" role="status">{RESPOSTA[s]}</p>}
+        </div>
+      )}
+      <button type="button" onClick={aoFechar} className="mt-6 flex h-14 w-full max-w-sm items-center justify-center rounded-2xl bg-petroleo-escuro text-base font-extrabold text-white">
         Voltar ao início
       </button>
-      <button type="button" onClick={aoRever} className="mt-3 text-sm font-bold text-petroleo">Rever os exercícios</button>
+      <button type="button" onClick={aoRever} className="mt-1 h-12 text-sm font-bold text-petroleo">Rever os exercícios</button>
     </div>
   )
 }

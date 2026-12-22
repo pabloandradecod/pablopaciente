@@ -21,10 +21,14 @@ function marcarVisto() {
 
 const PASSOS = [
   { id: 'inicio' },
+  { aba: 'hoje', alvo: 'voz', titulo: 'Mensagem minha', texto: 'Às vezes eu gravo um áudio ou escrevo só para você. Ele aparece aqui em cima.' },
+  { aba: 'hoje', alvo: 'diario', titulo: 'Como você está hoje?', texto: 'Três toques e pronto. Assim eu acompanho você mesmo longe do consultório.' },
   { aba: 'hoje', alvo: 'rotina', titulo: 'Sua rotina de hoje', texto: 'Aqui ficam os seus exercícios de casa. Toque em Começar e eu te guio um por um, com as séries, o tempo e o descanso.' },
   { aba: 'hoje', alvo: 'carta-aviso', titulo: 'Uma carta minha', texto: 'Quando eu escrever sobre o seu caso, o aviso aparece aqui. Toque para ler.' },
+  { aba: 'hoje', alvo: 'checkup', titulo: 'Check-up do Movimento', texto: 'Você marca no corpo onde dói e o que está difícil no dia a dia. Depois de um mês, a gente refaz e compara.' },
   { aba: 'hoje', alvo: 'recado', titulo: 'Recado da semana', texto: 'Toda semana eu deixo uma mensagem nova para você aqui.' },
   { aba: 'hoje', alvo: 'progresso', titulo: 'Seu progresso', texto: 'Os dias que você fez os exercícios nesta semana e em que ponto está o seu plano.' },
+  { aba: 'hoje', alvo: 'licoes', titulo: 'Entenda seu corpo', texto: 'Leituras de 1 minuto. As primeiras combinam com o que conversamos na sua avaliação.' },
   { aba: 'hoje', alvo: 'travou', titulo: 'Travou ou a dor voltou?', texto: 'Toque aqui. São 3 perguntas rápidas e o pedido de retorno chega direto para mim.' },
   { aba: 'plano', alvo: 'carta', titulo: 'O que eu vi no seu caso', texto: 'A minha carta para você. No final tem o PDF para levar ao seu médico.' },
   { aba: 'plano', alvo: 'exercicios', titulo: 'Seus exercícios', texto: 'Cada exercício com o vídeo ou a animação, para que ele serve no seu caso e o principal cuidado.' },
@@ -111,7 +115,7 @@ export default function Tour({ nome, irPara, aoFechar }) {
               <Simbolo tamanho={40} />
             </span>
             <h2 id="tour-titulo" className="mt-4 text-[26px] font-extrabold leading-[1.1] tracking-tight">
-              {passo.id === 'inicio' ? `Bem-vindo${nome ? `, ${nome}` : ''}!` : `Pronto${nome ? `, ${nome}` : ''}!`}
+              {passo.id === 'inicio' ? `Que bom ter você aqui${nome ? `, ${nome}` : ''}!` : `Pronto${nome ? `, ${nome}` : ''}!`}
             </h2>
           </div>
           <div className="px-6 pb-6 pt-5">

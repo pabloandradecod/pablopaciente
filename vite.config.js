@@ -58,6 +58,8 @@ export default defineConfig({
         // Dados de saúde nunca ficam em cache: só o app (HTML/JS/CSS) é cacheado.
         navigateFallback: '/index.html',
         runtimeCaching: [],
+        // Leitura de movimento (cerca de 20 MB): baixada só por quem faz os testes com a câmera.
+        globIgnores: ['pose/**'],
         // Versão nova assume na hora (sem esperar o usuário fechar todas as abas).
         skipWaiting: true,
         clientsClaim: true,

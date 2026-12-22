@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { lerRecadoSemana, pacienteDados, pacienteFotos, pacienteMarcarDia } from '../lib/api.js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lerRecadoSemana, pacienteDados, pacienteDiario, pacienteExtras, pacienteFotos, pacienteMarcarDia } from '../lib/api.js'
 import { recadoDaSemana } from '../lib/recados.js'
 import { formatarDia, minutosDoProtocolo } from '../lib/protocolo.js'
 import { situacaoProtocolo } from '../lib/protocolo.js'
@@ -18,7 +18,7 @@ import LinhaDoTempo from './LinhaDoTempo.jsx'
 import Tour, { tourJaVisto } from './Tour.jsx'
 import { CartaPaciente, useImprimirParecer } from '../components/Parecer.jsx'
 import { AvaliacaoVisual, ColunaVisual } from './Visuais.jsx'
-import { BoasFestas, CordaoLuzes, ehNatal, GorroNatal, Neve } from './Natal.jsx'
+import { BoasFestas, CordaoLuzes, ehNatal, Neve } from './Natal.jsx'
 import { CheckinCard, CheckinsAnteriores, RotinaCrise } from './Retorno.jsx'
 import Logo, { Simbolo } from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
@@ -28,6 +28,16 @@ import Impressao from './Impressao.jsx'
 import CompartilharStory from './CardStory.jsx'
 import AnalisePostural from '../painel/AnalisePostural.jsx'
 import { normalizarPostura } from '../lib/assistente.js'
+import { animacao3d } from '../components/MidiaExercicio.jsx'
+import Ceu, { CEU, periodo } from './v2/Ceu.jsx'
+import Diario from './v2/Diario.jsx'
+import VozDoPablo from './v2/VozDoPablo.jsx'
+import Licoes from './v2/Licoes.jsx'
+import Checkup, { AbaCheckup, CartaoCheckup } from './v2/Checkup.jsx'
+import Retrospectiva, { BannerRetrospectiva, resumoRetrospectiva } from './v2/Retrospectiva.jsx'
+import GraficoDiario from './v2/GraficoDiario.jsx'
+import { cartao, comemorar, guardar, isoLocal, ler, toque } from './v2/comum.jsx'
+
 
 export default function PaginaPaciente() {
   const [acesso, setAcesso] = useState(() => tokenDoLink())
@@ -40,11 +50,11 @@ export default function PaginaPaciente() {
     if (!acesso.chave) return setEstado('confirmar')
     let ativo = true
     setEstado('carregando')
-    pacienteDados(acesso.token, acesso.chave)
-      .then((r) => {
+    Promise.all([pacienteDados(acesso.token, acesso.chave), pacienteExtras(acesso.token, acesso.chave)])
+      .then(([r, extras]) => {
         if (!ativo) return
         if (r.ok) {
-          setDados(r)
+          setDados({ ...r, extras })
           setEstado('ok')
           document.title = `${r.paciente.primeiro_nome} | Dr. Pablo Andrade`
         } else {
@@ -187,6 +197,16 @@ function Titulo({ sobre, titulo, sub }) {
   )
 }
 
+function Atalhos({ lista }) {
+  const l = lista.filter(Boolean)
+  if (l.length < 3) return null
+  return (
+    <div className="sem-barra -mx-5 mb-5 flex gap-2 overflow-x-auto px-5" aria-label="Ir para">
+      {l.map(([id, t]) => <button key={id} type="button" onClick={() => { toque(8); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="h-11 shrink-0 rounded-full bg-white px-4 text-sm font-extrabold text-petroleo-escuro shadow-sm">{t}</button>)}
+    </div>
+  )
+}
+
 function Subtitulo({ children, acao }) {
   return (
     <div className="mb-3 mt-9 flex items-end justify-between gap-3">
@@ -195,8 +215,6 @@ function Subtitulo({ children, acao }) {
     </div>
   )
 }
-
-const cartao = 'rounded-[26px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]'
 
 function Conteudo({ dados, acesso }) {
   const { avaliacao, sessoes, exercicios, treino } = dados
@@ -226,9 +244,24 @@ function Conteudo({ dados, acesso }) {
   const parecer = dados.parecer?.parecer?.carta_paciente?.length ? dados.parecer : null
   const imprimirCartaMedico = () => imprimirParecer({ parecer: parecer.parecer, data: parecer.data, paciente: { nome: paciente.nome } })
 
+  // Novidades do 2.0. Se o banco não responder a parte nova, "extras" fica nulo e o resto do link segue normal.
+  const [extras, setExtras] = useState(dados.extras || null)
+  const [checkup, setCheckup] = useState(false)
+  const [retro, setRetro] = useState(false)
+  const [parteEvolucao, setParteEvolucao] = useState(null)
+  const retrospectiva = useMemo(() => resumoRetrospectiva({ sessoes, exercicios, protocolo, extras }), [sessoes, exercicios, protocolo, extras])
+  const aoDiario = useCallback((dia) => setExtras((x) => x && ({ ...x, diario: [...x.diario.filter((d) => d.dia !== dia.dia), dia] })), [])
+  const anotar = (campos) => {
+    if (!extras) return
+    pacienteDiario(acesso.token, acesso.chave, campos).then((r) => r?.ok && aoDiario(r.dia)).catch(() => {})
+  }
+  const fecharCheckup = useCallback(() => setCheckup(false), [])
+  const fecharRetro = useCallback(() => setRetro(false), [])
+
   const mudarFeitos = (lista) => {
     setFeitos(lista)
     gravarFeitos(lista)
+    anotar({ feitos: exercicios.filter((e) => lista.includes(e.nome)).length, total: exercicios.length })
   }
   const marcarDiaAuto = async () => {
     if (!protoSit || protoSit.hojeFeito || protoSit.terminou || !protoSit.comecou) return
@@ -238,7 +271,9 @@ function Conteudo({ dados, acesso }) {
     } catch { /* o botão do cartão do protocolo continua disponível */ }
   }
 
-  function irPara(id) {
+  function irPara(id, parte) {
+    toque(8)
+    setParteEvolucao(typeof parte === 'string' ? parte : null)
     setAba(id)
     try {
       window.history.replaceState(null, '', `#${id}`)
@@ -283,7 +318,7 @@ function Conteudo({ dados, acesso }) {
 
   return (
     <>
-    <div className="nao-imprimir min-h-screen bg-papel pb-[calc(96px+env(safe-area-inset-bottom))]">
+    <div className="nao-imprimir min-h-screen bg-papel pb-[calc(104px+env(safe-area-inset-bottom))]">
       <main key={aba} className="tela-entra mx-auto max-w-2xl px-5 pt-6">
         {aba === 'hoje' && (
           <AbaHoje
@@ -292,12 +327,19 @@ function Conteudo({ dados, acesso }) {
             minutos={minutos}
             aoComecar={() => setRotina(true)}
             aoPedirRetorno={() => setTriagem(true)}
+            extras={extras}
+            setExtras={setExtras}
+            aoDiario={aoDiario}
+            retrospectiva={retrospectiva}
+            aoRetro={() => setRetro(true)}
+            aoCheckup={() => setCheckup(true)}
           />
         )}
 
         {aba === 'plano' && (
           <>
-            <Titulo sobre="Seu acompanhamento" titulo="Meu plano" sub="O seu acompanhamento com o Dr. Pablo." />
+            <Titulo sobre="Seu acompanhamento" titulo="Meu plano" sub="Tudo o que combinamos, num lugar só." />
+            <Atalhos lista={[exercicios.length > 0 && ['pl-exercicios', 'Exercícios'], itens.length > 0 && ['pl-avaliacao', 'Avaliação'], treinos.length > 0 && ['pl-academia', 'Academia'], ['pl-pdf', 'PDF']]} />
             {parecer && (
               <div id="parecer" data-tour="carta" className="mb-4">
                 <CartaPaciente parecer={parecer.parecer} data={parecer.data} aoImprimirMedico={imprimirCartaMedico} />
@@ -311,7 +353,7 @@ function Conteudo({ dados, acesso }) {
             )}
 
             {exercicios.length > 0 && (
-              <div data-tour="exercicios">
+              <div data-tour="exercicios" id="pl-exercicios" className="scroll-mt-4">
                 <Subtitulo
                   acao={
                     <button type="button" onClick={() => setRotina(true)} className="flex shrink-0 items-center gap-1 text-sm font-bold text-petroleo">
@@ -343,7 +385,7 @@ function Conteudo({ dados, acesso }) {
 
             {itens.length > 0 && (
               <>
-                <Subtitulo>Resumo da avaliação</Subtitulo>
+                <div id="pl-avaliacao" className="scroll-mt-4" /><Subtitulo>Resumo da avaliação</Subtitulo>
                 <p className="-mt-2 mb-3 text-[15px] text-cinza-600">O que conversamos no dia {formatarData(avaliacao.data)}.</p>
                 <AvaliacaoVisual itens={itens} data={formatarData(avaliacao.data)} />
               </>
@@ -351,14 +393,14 @@ function Conteudo({ dados, acesso }) {
 
             {/* Academia fica separada dos exercícios de casa. */}
             {treinos.length > 0 && (
-              <div data-tour="academia">
+              <div data-tour="academia" id="pl-academia" className="scroll-mt-4">
                 <Subtitulo>Treino na academia</Subtitulo>
                 <p className="-mt-2 mb-3 text-[15px] text-cinza-600">Sugestão complementar em A, B e C. Não substitui os exercícios de casa.</p>
                 <TreinoAcademia treinos={treinos} orientacoes={treino?.observacao} token={acesso.token} chave={acesso.chave} nome={paciente.primeiro_nome} />
               </div>
             )}
 
-            <Subtitulo>Levar para outro profissional</Subtitulo>
+            <div id="pl-pdf" className="scroll-mt-4" /><Subtitulo>Levar para outro profissional</Subtitulo>
             <div data-tour="pdf" className={`p-5 ${cartao}`}>
               <p className="text-[15px] leading-relaxed text-cinza-600">
                 Gere um PDF para mostrar ao seu médico ou ao seu educador físico. No celular, escolha "Salvar como PDF" ou "Compartilhar".
@@ -375,7 +417,7 @@ function Conteudo({ dados, acesso }) {
           </>
         )}
 
-        {aba === 'evolucao' && <AbaEvolucao dados={dados} protocolo={protocolo} irPara={irPara} sessoes={sessoes} comDor={comDor} checkins={dados.checkins} postura={postura} exercicios={exercicios} />}
+        {aba === 'evolucao' && <AbaEvolucao key={parteEvolucao || 'e'} inicial={parteEvolucao} extras={extras} aoCheckup={() => setCheckup(true)} retrospectiva={retrospectiva} aoRetro={() => setRetro(true)} dados={dados} protocolo={protocolo} irPara={irPara} sessoes={sessoes} comDor={comDor} checkins={dados.checkins} postura={postura} exercicios={exercicios} />}
 
         {aba === 'ajuda' && (
           <AbaAjuda paciente={paciente} protocolo={protocolo} exercicios={exercicios} crise={dados.crise} aoPedirRetorno={() => setTriagem(true)} aoVerTour={() => setTour(true)} />
@@ -388,22 +430,15 @@ function Conteudo({ dados, acesso }) {
         </footer>
       </main>
 
-      {/* Menu fixo embaixo */}
-      <nav data-tour="menu" className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Menu">
-        <div className="mx-auto grid max-w-2xl grid-cols-4 px-2 pt-2">
+      {/* Menu flutuante, com o marcador que desliza até a aba */}
+      <nav data-tour="menu" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(12px,env(safe-area-inset-bottom))]" aria-label="Menu">
+        <div className="pointer-events-auto relative mx-auto grid max-w-md grid-cols-4 rounded-[28px] border border-white/60 bg-white/90 p-1.5 shadow-[0_18px_44px_-14px_rgba(10,56,58,0.45)] backdrop-blur-xl">
+          <span aria-hidden="true" className="absolute inset-y-1.5 left-1.5 w-[calc((100%-12px)/4)] rounded-[22px] bg-petroleo-escuro transition-transform duration-500 ease-[cubic-bezier(.3,1.3,.5,1)]" style={{ transform: `translateX(${ABAS.findIndex((a) => a.id === aba) * 100}%)` }} />
           {ABAS.map((a) => {
             const sel = aba === a.id
             return (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => irPara(a.id)}
-                aria-current={sel ? 'page' : undefined}
-                className={`flex flex-col items-center gap-1 pb-2 text-[12px] font-bold ${sel ? 'text-petroleo' : 'text-cinza-600'}`}
-              >
-                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${sel ? 'bg-petroleo-claro' : ''}`}>
-                  <Icone nome={a.icone} tamanho={22} espessura={sel ? 2.1 : 1.75} />
-                </span>
+              <button key={a.id} type="button" onClick={() => irPara(a.id)} aria-current={sel ? 'page' : undefined} className={`relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[11.5px] font-extrabold transition-colors duration-300 ${sel ? 'text-white' : 'text-cinza-600'}`}>
+                <span className={sel ? 'text-destaque' : ''}><Icone nome={a.icone} tamanho={22} espessura={sel ? 2.2 : 1.8} /></span>
                 {a.rotulo}
               </button>
             )
@@ -421,8 +456,11 @@ function Conteudo({ dados, acesso }) {
         aoMudarFeitos={mudarFeitos}
         aoConcluir={marcarDiaAuto}
         aoFechar={() => setRotina(false)}
+        aoSentir={extras ? (s) => anotar({ sensacao: s }) : null}
       />
     )}
+    {checkup && <Checkup acesso={acesso} nome={paciente.primeiro_nome} anterior={extras?.checkups?.at(-1)} comCamera={!!extras?.testes_liberados} aoFechar={fecharCheckup} aoSalvar={(c) => setExtras((x) => ({ ...x, checkups: [...x.checkups, c] }))} />}
+    {retro && retrospectiva && <Retrospectiva r={retrospectiva} nome={paciente.primeiro_nome} aoFechar={fecharRetro} />}
     {triagem && <Triagem token={acesso.token} chave={acesso.chave} nome={paciente.nome} crise={dados.crise} aoFechar={() => setTriagem(false)} />}
     <Impressao dados={dados} parte={parteImpressao} postura={postura} />
     {portalParecer}
@@ -436,7 +474,6 @@ function Conteudo({ dados, acesso }) {
 // ---------------------------------------------------------------- aba Hoje
 
 const DIAS_SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
-const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 // Recado da semana: o mesmo para todos; troca sozinho ou pelo que o Dr. Pablo escreveu no painel.
 function RecadoDoDr() {
@@ -458,39 +495,78 @@ function RecadoDoDr() {
   )
 }
 
-function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, natal, minutos, aoComecar, aoPedirRetorno }) {
+function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, natal, minutos, aoComecar, aoPedirRetorno, extras, setExtras, aoDiario, retrospectiva, aoRetro, aoCheckup }) {
   const hoje = new Date()
   const dataHoje = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   const qtd = exercicios.filter((e) => feitos.includes(e.nome)).length
   const tudoFeito = exercicios.length > 0 && qtd === exercicios.length
 
+  const qual = useMemo(() => periodo(), [])
+  const c = CEU[qual]
+  const aniversario = !!extras?.aniversario
+  const mensagem = extras?.mensagens?.[0]
+  const mostrarMensagem = mensagem && (!mensagem.vista || (Date.now() - new Date(mensagem.data)) / 86400000 < 21)
+  // Na época de festas a retrospectiva sobe para o topo até a pessoa abrir.
+  const [viuRetro, setViuRetro] = useState(() => ler('pp_retro', 0))
+  const temporada = retrospectiva?.ano && viuRetro !== retrospectiva.ano
+  const proximo = exercicios.find((e) => !feitos.includes(e.nome)) || exercicios[0]
+  // Capa do cartão: só as animações 3D (os vídeos guiados começam com letreiro e não servem de capa).
+  const capa = [proximo, ...exercicios].find((e) => e && !e.video_path && animacao3d(e.fotos))
+  const animacao = capa ? animacao3d(capa.fotos) : null
+  useEffect(() => {
+    if (aniversario && ler('pp_parabens', 0) !== hoje.getFullYear()) { guardar('pp_parabens', hoje.getFullYear()); setTimeout(() => comemorar(true), 700) }
+  }, [aniversario]) // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <>
-      <header className="relative">
-        {natal && <div className="pointer-events-none absolute -inset-x-5 -top-6 h-40 overflow-hidden"><CordaoLuzes /><Neve /></div>}
-        <Logo altura={40} className="relative" />
-        <h1 className={`${natal ? 'mt-12' : 'mt-8'} text-[40px] font-extrabold leading-[1] tracking-tight text-petroleo-escuro`}>
-          <span className="relative inline-block">
-            Olá
-            {natal && <GorroNatal className="natal-gorro absolute -left-[0.32em] -top-[0.62em] w-[1.25em]" />}
-          </span>, {paciente.primeiro_nome}.
-        </h1>
-        <p className="mt-2 text-[16px] font-medium text-cinza-600 first-letter:uppercase">{dataHoje}</p>
+      <header className="relative -mx-5 -mt-6 h-[340px] overflow-hidden rounded-b-[36px] sm:rounded-[36px]">
+        <Ceu qual={qual} natal={natal} />
+        {natal && <div className="pointer-events-none absolute inset-x-0 top-0 h-44 overflow-hidden"><CordaoLuzes /><Neve /></div>}
+        <div className={`relative px-5 ${natal ? 'pt-14' : 'pt-7'} ${c.texto}`}>
+          <Logo altura={36} claro={!c.claro} className="tela-entra" />
+          <p className={`tela-entra mt-6 text-[16px] font-bold ${c.sub}`} style={{ animationDelay: '.08s' }}>{aniversario ? 'Hoje o dia é seu' : <span className="inline-block first-letter:uppercase">{dataHoje}</span>}</p>
+          <h1 className="tela-entra mt-1 max-w-[88%] text-[40px] font-extrabold leading-[1] tracking-tight" style={{ animationDelay: '.14s' }}>
+            {aniversario ? 'Feliz aniversário,' : `${c.ola},`}<br />
+            {paciente.primeiro_nome}.
+          </h1>
+        </div>
       </header>
+
+      {aniversario && (
+        <div className={`relative -mt-12 mb-16 flex gap-3.5 p-5 ${cartao}`}>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-destaque text-petroleo-escuro"><Icone nome="presente" tamanho={24} /></span>
+          <p className="text-[17px] font-semibold leading-snug text-petroleo-escuro">{paciente.primeiro_nome}, que seja um ano com mais movimento e menos dor. É uma alegria cuidar de você. Um abraço, Pablo.</p>
+        </div>
+      )}
+
+      <div className="relative -mt-12 space-y-4">
+        {mostrarMensagem && <VozDoPablo key={mensagem.id} mensagem={mensagem} acesso={acesso} nome={paciente.primeiro_nome} aoMudar={(m) => setExtras((x) => ({ ...x, mensagens: x.mensagens.map((y) => (y.id === m.id ? m : y)) }))} />}
+        {extras && <Diario acesso={acesso} extras={extras} aoSalvar={aoDiario} temCrise={dados.crise?.length > 0} aoCrise={() => irPara('ajuda')} aoPedirRetorno={aoPedirRetorno} />}
+        {dados.checkin_pendente && !extras && <CheckinCard acesso={acesso} nome={paciente.primeiro_nome} ultimaSessao={sessoes.at(-1)} />}
+      </div>
 
       {/* Rotina de hoje */}
       {exercicios.length > 0 && (
-        <div data-tour="rotina" className="relative mt-7 overflow-hidden rounded-[28px] bg-petroleo-escuro p-6 text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
-          <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-12 -top-8 h-56 opacity-[0.07] invert" />
-          <div className="relative">
+        <div data-tour="rotina" className="relative mt-4 overflow-hidden rounded-[28px] bg-petroleo-escuro text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
+          {animacao ? (
+            <div className="relative h-52 overflow-hidden sm:h-80" aria-hidden="true">
+              <video key={animacao} src={animacao} autoPlay muted loop playsInline preload="metadata" disablePictureInPicture className="absolute inset-0 h-full w-full object-cover object-[50%_60%]" />
+              <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-petroleo-escuro to-transparent" />
+              {!tudoFeito && <span className="absolute left-4 top-4 max-w-[75%] truncate rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-extrabold text-petroleo-escuro">{capa.nome}</span>}
+            </div>
+          ) : (
+            <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-12 -top-8 h-56 opacity-[0.07] invert" />
+          )}
+          <div className={`relative px-6 pb-6 ${animacao ? 'pt-1' : 'pt-6'}`}>
             <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-destaque">Sua rotina de hoje</p>
             <h2 className="mt-2 text-[28px] font-extrabold leading-[1.08] tracking-tight">
               {tudoFeito ? 'Feita! Bom trabalho.' : protoSit && !protoSit.comecou ? 'Conheça seus exercícios' : 'Exercícios de casa'}
             </h2>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[15px] font-semibold text-white/80">
               <Icone nome="relogio" tamanho={17} /> {exercicios.length} {exercicios.length === 1 ? 'exercício' : 'exercícios'} · {minutos} minutos
-              {qtd > 0 && !tudoFeito && <span className="text-destaque">· {qtd} feitos</span>}
+              {qtd > 0 && !tudoFeito && <span className="text-destaque">· {qtd} {qtd === 1 ? 'feito' : 'feitos'}</span>}
             </p>
+            <div className="mt-4 flex gap-1.5" aria-hidden="true">{exercicios.map((e, k) => <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${feitos.includes(e.nome) ? 'bg-destaque' : 'bg-white/20'}`} />)}</div>
             {protoSit && !protoSit.comecou && <p className="mt-3 text-sm text-white/75">Seu plano de exercícios começa em {formatarDia(protoSit.inicio)}.</p>}
             <button
               type="button"
@@ -506,17 +582,17 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
         </div>
       )}
 
-      {dados.checkin_pendente && (
-        <div className="mt-4">
-          <CheckinCard acesso={acesso} nome={paciente.primeiro_nome} ultimaSessao={sessoes.at(-1)} />
-        </div>
-      )}
+      {temporada && <BannerRetrospectiva r={retrospectiva} aoAbrir={() => { setViuRetro(retrospectiva.ano); guardar('pp_retro', retrospectiva.ano); aoRetro() }} />}
 
       {dados.parecer?.parecer?.titulo_paciente && <AvisoParecer parecer={dados.parecer} aoAbrir={() => irPara('plano')} />}
 
-      <RecadoDoDr />
+      {extras && <CartaoCheckup checkups={extras.checkups} aoAbrir={aoCheckup} aoVer={() => irPara('evolucao', 'checkup')} />}
 
-      <SeuProgresso dados={dados} sessoes={sessoes} protocolo={protocolo} protoSit={protoSit} irPara={irPara} />
+      <SeuProgresso extras={extras} dados={dados} sessoes={sessoes} protocolo={protocolo} protoSit={protoSit} irPara={irPara} />
+
+      <Licoes itens={dados.avaliacao?.itens || []} />
+
+      <RecadoDoDr />
 
       {/* Travou: atalho direto para a triagem (sinais de alerta antes do pedido) */}
       <button type="button" data-tour="travou" onClick={aoPedirRetorno} className={`mt-4 flex w-full items-center gap-3 p-4 text-left ${cartao}`}>
@@ -554,16 +630,19 @@ function AvisoParecer({ parecer, aoAbrir }) {
 }
 
 // "Seu progresso": a semana, o plano de exercícios e as consultas num cartão só, em largura total.
-function SeuProgresso({ dados, sessoes, protocolo, protoSit, irPara }) {
+function SeuProgresso({ extras, dados, sessoes, protocolo, protoSit, irPara }) {
   const plano = dados.plano
   const ultima = sessoes.at(-1)
   const ativo = protoSit && protoSit.comecou && !protoSit.terminou
-  if (!ativo && !plano && !ultima) return null
+  if (!ativo && !plano && !ultima && !extras) return null
 
   const hoje = new Date()
   const domingo = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - hoje.getDay())
   const dias = Array.from({ length: 7 }, (_, k) => new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + k))
-  const feitosSet = new Set((protocolo?.dias || []).map((d) => String(d).slice(0, 10)))
+  const diario = extras?.diario || []
+  // Dia com exercício feito conta mesmo para quem não tem protocolo com prazo.
+  const feitosSet = new Set([...(protocolo?.dias || []).map((d) => String(d).slice(0, 10)), ...diario.filter((d) => d.feitos > 0).map((d) => d.dia)])
+  const anotados = new Set(diario.map((d) => d.dia))
   const naSemana = dias.filter((d) => feitosSet.has(isoLocal(d))).length
 
   const consultasFeitas = plano ? Math.min(sessoes.length, plano.sessoes) : 0
@@ -578,10 +657,11 @@ function SeuProgresso({ dados, sessoes, protocolo, protoSit, irPara }) {
     <div data-tour="progresso" className={`mt-4 p-5 ${cartao}`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Seu progresso</h2>
+        {!ativo && naSemana > 0 && <span className="text-sm font-extrabold text-petroleo">{naSemana} {naSemana === 1 ? 'dia' : 'dias'} de cuidado</span>}
         {ativo && <span className="text-sm font-extrabold text-petroleo">Semana {protoSit.semanaAtual} de {protoSit.semanas.length}</span>}
       </div>
 
-      {ativo && (
+      {(ativo || extras) && (
         <>
           <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
             {dias.map((d, k) => {
@@ -598,11 +678,13 @@ function SeuProgresso({ dados, sessoes, protocolo, protoSit, irPara }) {
                   >
                     {feito ? <Icone nome="check" tamanho={18} espessura={2.6} /> : d.getDate()}
                   </span>
+                  <span className={`h-1.5 w-1.5 rounded-full ${anotados.has(isoLocal(d)) ? 'bg-destaque' : 'bg-transparent'}`} aria-hidden="true" />
                 </div>
               )
             })}
           </div>
-          <p className="mt-3 text-[15px] font-semibold text-petroleo-escuro">
+          {!ativo && <p className="mt-2 text-[14px] font-semibold text-cinza-600">{naSemana ? 'Cada dia marcado é um dia que você fez exercício.' : 'Fez exercício, o dia ganha um check.'}{anotados.size > 0 && ' O ponto amarelo é o seu diário.'}</p>}
+          {ativo && <><p className="mt-2 text-[15px] font-semibold text-petroleo-escuro">
             {Math.min(naSemana, protoSit.porSemana)} de {protoSit.porSemana} dias nesta semana
           </p>
           <div className="mt-4">
@@ -613,7 +695,7 @@ function SeuProgresso({ dados, sessoes, protocolo, protoSit, irPara }) {
             <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-cinza-100">
               <div className="h-full rounded-full bg-petroleo transition-all duration-700" style={{ width: `${protoSit.pct}%` }} />
             </div>
-          </div>
+          </div></>}
         </>
       )}
 
@@ -633,13 +715,13 @@ function SeuProgresso({ dados, sessoes, protocolo, protoSit, irPara }) {
 
       {(ultima || proxima) && (
         <div className="mt-5 grid grid-cols-2 divide-x divide-cinza-100 border-t border-cinza-100 pt-4">
-          <button type="button" onClick={() => irPara('evolucao')} className="pr-3 text-left">
+          <button type="button" onClick={() => irPara('evolucao')} className="flex flex-col items-start justify-start pr-3 text-left">
             <span className="block text-[12px] font-bold uppercase tracking-wider text-cinza-600">Última consulta</span>
             <span className="mt-0.5 block text-[15px] font-extrabold text-petroleo-escuro">
               {ultima ? `${formatarDataCurta(ultima.data)}${ultima.dor_antes != null ? ` · dor ${ultima.dor_antes}/10` : ''}` : 'Ainda não houve'}
             </span>
           </button>
-          <button type="button" onClick={() => irPara('plano')} className="pl-4 text-left">
+          <button type="button" onClick={() => irPara('plano')} className="flex flex-col items-start justify-start pl-4 text-left">
             <span className="block text-[12px] font-bold uppercase tracking-wider text-cinza-600">Próxima etapa</span>
             <span className="mt-0.5 block text-[15px] font-extrabold leading-snug text-petroleo-escuro">{proxima || 'Ver meu plano'}</span>
           </button>
@@ -744,14 +826,15 @@ function ListaExercicios({ exercicios, feitos, postura }) {
 
 // ---------------------------------------------------------------- aba Evolução
 
-function AbaEvolucao({ dados, protocolo, irPara, sessoes, comDor, checkins, postura, exercicios }) {
+function AbaEvolucao({ inicial, extras, aoCheckup, retrospectiva, aoRetro, dados, protocolo, irPara, sessoes, comDor, checkins, postura, exercicios }) {
   const opcoes = [
     sessoes.length > 0 || postura || protocolo ? ['linha', 'Linha do tempo'] : null,
-    comDor.length > 0 || checkins?.length > 0 ? ['resumo', 'Resumo'] : null,
+    comDor.length > 0 || checkins?.length > 0 || extras?.diario?.some((d) => d.dor != null) ? ['resumo', 'Dor'] : null,
+    extras?.checkups?.length ? ['checkup', 'Check-up'] : null,
     postura ? ['postura', 'Postura'] : null,
     sessoes.length > 0 ? ['consultas', 'Consultas'] : null
   ].filter(Boolean)
-  const [parte, setParte] = useState(opcoes[0]?.[0])
+  const [parte, setParte] = useState(opcoes.some((o) => o[0] === inicial) ? inicial : opcoes[0]?.[0])
   const [sessaoSel, setSessaoSel] = useState(null)
   const segmentos = useMemo(() => {
     if (sessaoSel != null) return sessoes[sessaoSel]?.segmentos || []
@@ -768,7 +851,7 @@ function AbaEvolucao({ dados, protocolo, irPara, sessoes, comDor, checkins, post
         </div>
       )}
       {opcoes.length > 1 && (
-        <div data-tour="evolucao" className="mb-5 flex gap-1 rounded-[20px] bg-cinza-100 p-1" role="tablist">
+        <div data-tour="evolucao" className="sem-barra -mx-5 mb-5 flex gap-2 overflow-x-auto px-5" role="tablist">
           {opcoes.map(([id, rotulo]) => (
             <button
               key={id}
@@ -776,7 +859,7 @@ function AbaEvolucao({ dados, protocolo, irPara, sessoes, comDor, checkins, post
               role="tab"
               aria-selected={parte === id}
               onClick={() => setParte(id)}
-              className={`h-11 flex-auto whitespace-nowrap rounded-2xl font-bold transition ${opcoes.length > 3 ? 'px-1.5 text-[13px] sm:text-[15px]' : 'px-1 text-[15px]'} ${parte === id ? 'bg-white text-petroleo-escuro shadow-sm' : 'text-cinza-600'}`}
+              className={`h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[14px] font-extrabold transition ${parte === id ? 'bg-petroleo-escuro text-white' : 'bg-white text-petroleo-escuro'}`}
             >
               {rotulo}
             </button>
@@ -797,7 +880,12 @@ function AbaEvolucao({ dados, protocolo, irPara, sessoes, comDor, checkins, post
         />
       )}
 
+      {parte === 'linha' && retrospectiva && <BannerRetrospectiva r={retrospectiva} aoAbrir={aoRetro} />}
+
+      {parte === 'resumo' && <DiarioGrafico diario={extras?.diario || []} />}
       {parte === 'resumo' && <Evolucao sessoes={comDor} checkins={checkins} />}
+
+      {parte === 'checkup' && <AbaCheckup checkups={extras.checkups} aoAbrir={aoCheckup} />}
 
       {parte === 'postura' && postura && (
         <div>
@@ -1022,6 +1110,18 @@ function Evolucao({ sessoes, checkins }) {
   )
 }
 
+function DiarioGrafico({ diario }) {
+  const n = diario.filter((d) => d.dor != null).length
+  if (n < 2) return null
+  return (
+    <div className={`mb-4 p-6 ${cartao}`}>
+      <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Seu diário</h2>
+      <p className="mb-4 mt-1 text-[15px] text-cinza-600">A dor nos dias em que você anotou, últimos 30 dias.</p>
+      <GraficoDiario diario={diario} />
+    </div>
+  )
+}
+
 function BlocoDor({ rotulo, valor }) {
   if (valor == null) return <div />
   return (
@@ -1186,7 +1286,7 @@ function AvaliacaoGoogle() {
         </svg>
         Avaliar no Google
       </a>
-      {avaliou && <p className="mt-3 text-center text-sm font-semibold text-destaque">Obrigado pela avaliação! Ela ajuda muito.</p>}
+      {avaliou && <p className="mt-3 text-center text-sm font-semibold text-petroleo">Obrigado pela avaliação! Ela ajuda muito.</p>}
     </div>
   )
 }

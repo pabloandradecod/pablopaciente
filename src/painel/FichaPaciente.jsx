@@ -12,6 +12,7 @@ import AbaSessoes from './AbaSessoes.jsx'
 import AbaExercicios from './AbaExercicios.jsx'
 import AbaLink from './AbaLink.jsx'
 import AbaTreino from './AbaTreino.jsx'
+import AbaCuidado from './AbaCuidado.jsx'
 import AbaParecer from './AbaParecer.jsx'
 
 const ABAS = [
@@ -20,6 +21,7 @@ const ABAS = [
   { id: 'exercicios', rotulo: 'Dr. Pablo', icone: 'usuario' },
   { id: 'treino', rotulo: 'Academia', icone: 'haltere' },
   { id: 'parecer', rotulo: 'Parecer', icone: 'estrela' },
+  { id: 'cuidado', rotulo: 'Cuidado', icone: 'coracao' },
   { id: 'link', rotulo: 'Link', icone: 'link' }
 ]
 
@@ -71,12 +73,13 @@ export default function FichaPaciente() {
         <Botao para={`/painel/pacientes/${id}/editar`} variante="secundario" tamanho="sm" icone="editar">Editar</Botao>
       </div>
 
-      <div className="mb-5 grid grid-cols-6 gap-1 rounded-2xl bg-cinza-100 p-1">
+      <div className="mb-5 sem-barra flex gap-1 overflow-x-auto rounded-2xl bg-cinza-100 p-1">
         {ABAS.map((a) => (
           <button
             key={a.id}
             onClick={() => setParams({ aba: a.id }, { replace: true })}
-            className={`flex flex-col items-center gap-0.5 rounded-xl py-2 text-xs font-semibold transition sm:flex-row sm:justify-center sm:gap-2 sm:text-sm ${
+            ref={(el) => aba === a.id && el?.scrollIntoView({ block: 'nearest', inline: 'center' })}
+            className={`flex min-w-[74px] flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-xs font-semibold transition sm:flex-row sm:justify-center sm:gap-2 sm:text-sm ${
               aba === a.id ? 'bg-white text-petroleo shadow-sm' : 'text-cinza-600'
             }`}
           >
@@ -91,6 +94,7 @@ export default function FichaPaciente() {
       {aba === 'exercicios' && <AbaExercicios pacienteId={id} />}
       {aba === 'treino' && <AbaTreino paciente={p} />}
       {aba === 'parecer' && <AbaParecer paciente={p} />}
+      {aba === 'cuidado' && <AbaCuidado paciente={p} />}
       {aba === 'link' && <AbaLink paciente={p} />}
 
       <div className="mt-10 border-t border-cinza-200 pt-5">
@@ -101,7 +105,7 @@ export default function FichaPaciente() {
 
       <Modal aberto={excluir} aoFechar={() => setExcluir(false)} titulo="Excluir paciente">
         <p className="text-sm text-cinza-600">
-          Apaga definitivamente cadastro, avaliações, sessões, exercícios, link e pedidos SOS deste paciente. Use quando o paciente
+          Apaga definitivamente cadastro, avaliações, sessões, exercícios, diário, check-ups, mensagens, link e pedidos SOS deste paciente. Use quando o paciente
           pedir a exclusão (LGPD). Para confirmar, digite o primeiro nome: <strong>{p.nome.split(' ')[0]}</strong>
         </p>
         <input

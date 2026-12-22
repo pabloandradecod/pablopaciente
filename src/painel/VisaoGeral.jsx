@@ -1,3 +1,4 @@
+import NovidadesCuidado from './NovidadesCuidado.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { dadosRetornos, lerRecadoSemana, listarSOS, registrarContato, salvarRecadoSemana } from '../lib/api.js'
@@ -177,7 +178,9 @@ export default function VisaoGeral() {
 
       {erro && <p className="mt-3 text-sm text-alerta">{erro}</p>}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_340px]">
+      <NovidadesCuidado />
+
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* Quem chamar hoje */}
         <section className={`p-5 sm:p-6 ${cartao}`}>
           <div className="flex items-start justify-between gap-3">
@@ -227,7 +230,7 @@ export default function VisaoGeral() {
                     <Link to={`/painel/pacientes/${f.paciente.id}`} className="block truncate font-bold text-tinta hover:text-petroleo">{f.paciente.nome}</Link>
                     <p className="line-clamp-1 text-xs text-cinza-600" title={f.detalhe}>{f.detalhe}</p>
                   </div>
-                  <div className="flex w-full min-w-0 items-center gap-2 pl-[52px] sm:w-auto sm:gap-3 sm:pl-0">
+                  <div className="flex w-full min-w-0 items-center gap-2 pl-8 sm:w-auto sm:gap-3 sm:pl-0">
                   <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${COR[f.cor]}`}>{f.motivo}</span>
                   {f.dor != null && (
                     <span className="shrink-0 rounded-lg px-2 py-0.5 text-sm font-extrabold text-white" style={{ background: corDor(f.dor) }} title="Dor no check-in">{f.dor}</span>
@@ -271,7 +274,7 @@ export default function VisaoGeral() {
                     <span className="min-w-0 flex-1">
                       <Link to={`/painel/pacientes/${c.paciente_id}`} className="block truncate text-sm font-bold text-tinta hover:text-petroleo">{c.paciente.nome}</Link>
                       <span className="block text-[11px] text-cinza-600">
-                        {{ todos: 'Exercícios todos os dias', alguns: 'Exercícios alguns dias', nenhum: 'Não fez os exercícios' }[c.exercicios] || ''} · {quando(c.criado_em)}
+                        {{ todos: 'Exercícios todos os dias', alguns: 'Exercícios alguns dias', nenhum: 'Não fez os exercícios' }[c.exercicios] || 'Anotou no diário'} · {quando(c.criado_em)}
                       </span>
                     </span>
                   </li>

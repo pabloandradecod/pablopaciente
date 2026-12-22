@@ -3,6 +3,7 @@ import {
   assistenteDisponivel,
   chamarAssistenteProfundo,
   definirRelatorioVisivel,
+  lerCuidado,
   lerProtocolo,
   listarCampos,
   listarCheckins,
@@ -68,11 +69,12 @@ export default function AbaParecer({ paciente }) {
       listarPrescricao(paciente.id),
       lerProtocolo(paciente.id).catch(() => null),
       listarCheckins(paciente.id).catch(() => []),
-      listarRegistrosAcademia(paciente.id).catch(() => [])
+      listarRegistrosAcademia(paciente.id).catch(() => []),
+      lerCuidado(paciente.id).catch(() => ({ checkups: [], diario: [] }))
     ])
-      .then(([campos, avaliacao, sessoes, relatorios, prescricao, protocolo, checkins, academia]) => {
+      .then(([campos, avaliacao, sessoes, relatorios, prescricao, protocolo, checkins, academia, cuidado]) => {
         const posturais = relatorios.filter((r) => r.resposta?.postura).map((r) => ({ data: r.criado_em, postura: r.resposta.postura }))
-        setDados({ campos, avaliacao, sessoes, postura: posturais[0] || null, posturaAnterior: posturais[1] || null, prescricao, protocolo, checkins, academia })
+        setDados({ campos, avaliacao, sessoes, postura: posturais[0] || null, posturaAnterior: posturais[1] || null, prescricao, protocolo, checkins, academia, checkups: cuidado.checkups, diario: cuidado.diario })
       })
       .catch((e) => setErro(e.message))
   }, [paciente.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -99,6 +101,7 @@ export default function AbaParecer({ paciente }) {
       ['Análise postural', dados.postura ? (dados.posturaAnterior ? 'atual e anterior' : 'sim') : null],
       ['Exercícios de casa', dados.prescricao.length ? `${dados.prescricao.length}` : null],
       ['Protocolo', dados.protocolo?.protocolo_semanas ? `${dados.protocolo.dias.length} dias feitos` : null],
+      ['Check-ups', dados.checkups.length ? `${dados.checkups.length}` : null],
       ['Check-ins', dados.checkins.length ? `${dados.checkins.length}` : null],
       ['Academia', dados.academia.length ? `${dados.academia.length} registros` : null]
     ]

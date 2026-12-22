@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { pacienteEntrar, pacienteMetodo } from '../lib/api.js'
 import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import Botao from '../components/ui/Botao.jsx'
+import Ceu, { CEU, periodo } from './v2/Ceu.jsx'
+import { ehNatal } from './Natal.jsx'
 import Logo from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
 
@@ -42,17 +44,30 @@ export function LinkInativo() {
   )
 }
 
-export function Tela({ children }) {
+// Mesmo céu da tela Hoje: a pessoa já entra no ambiente que vai encontrar lá dentro.
+export function Tela({ children, comBoneco }) {
+  const qual = periodo()
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#041b1d] px-5 py-10 text-white">
-      <FundoMarca />
-      <div className="relative mx-auto max-w-sm">
-        <Logo claro altura={50} className="tela-entra mx-auto" />
-        <div className="tela-entra mt-10 rounded-[28px] bg-white p-7 text-tinta shadow-[0_30px_80px_-30px_rgba(0,0,0,0.7)]" style={{ animationDelay: '.08s' }}>
+    <div className="relative min-h-screen overflow-hidden bg-papel pb-10">
+      <div className="relative h-[330px] overflow-hidden rounded-b-[36px]">
+        <Ceu qual={qual} natal={ehNatal()} />
+        <div className="relative mx-auto max-w-md px-5 pt-9">
+          <Logo claro={qual === 'noite'} altura={46} className="tela-entra" />
+          {comBoneco && (
+            <div className={`tela-entra mt-6 max-w-[62%] ${CEU[qual].texto}`} style={{ animationDelay: '.06s' }}>
+              <p className={`text-sm font-bold ${CEU[qual].sub}`}>{CEU[qual].ola}</p>
+              <p className="mt-0.5 text-[30px] font-extrabold leading-[1.02] tracking-tight">Que bom ter você aqui.</p>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="relative mx-auto -mt-20 max-w-md px-5">
+        {comBoneco && <img src="/corpo/frente.webp" alt="" width="560" height="1235" className="pointer-events-none absolute -top-[150px] right-3 -z-0 w-[136px]" />}
+        <div className="tela-entra relative rounded-[28px] bg-white p-6 text-tinta shadow-[0_24px_60px_-28px_rgba(10,56,58,0.45)]" style={{ animationDelay: '.12s' }}>
           {children}
         </div>
-        <p className="tela-entra mt-6 flex items-center justify-center gap-1.5 text-[12px] font-semibold text-white/50" style={{ animationDelay: '.16s' }}>
-          <Icone nome="cadeado" tamanho={14} /> Seu acompanhamento é privado e protegido
+        <p className="tela-entra mt-5 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-cinza-600" style={{ animationDelay: '.2s' }}>
+          <Icone nome="cadeado" tamanho={14} /> Só você e o Dr. Pablo veem o que está aqui
         </p>
       </div>
     </div>
@@ -139,11 +154,8 @@ export default function Confirmacao({ token, aoConfirmar }) {
 
   const porSenha = metodo === 'senha'
   return (
-    <Tela>
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-petroleo-claro text-petroleo">
-        <Icone nome="cadeado" />
-      </div>
-      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">{porSenha ? 'Digite sua senha' : 'Confirme que é você'}</h1>
+    <Tela comBoneco>
+      <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">{porSenha ? 'Digite sua senha' : 'Confirme que é você'}</h1>
       <p className="mt-1.5 text-[15px] text-cinza-600">
         {porSenha
           ? 'Use a senha que o Dr. Pablo combinou com você. Ela só é pedida na primeira vez neste celular.'
@@ -169,13 +181,13 @@ export default function Confirmacao({ token, aoConfirmar }) {
               type="button"
               onClick={() => setVer((v) => !v)}
               aria-label={ver ? 'Esconder senha' : 'Mostrar senha'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-cinza-600"
+              className="absolute right-1 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-lg text-cinza-600"
             >
               <Icone nome="olho" tamanho={20} />
             </button>
           )}
         </div>
-        {erro && <p className="mt-2 text-sm font-medium text-alerta">{erro}</p>}
+        {erro && <p className="mt-2 text-sm font-medium text-alerta" role="alert">{erro}</p>}
         <Botao type="submit" tamanho="lg" bloco className="mt-4" carregando={enviando}>Entrar</Botao>
       </form>
       {porSenha && (
@@ -183,7 +195,7 @@ export default function Confirmacao({ token, aoConfirmar }) {
           href={linkWhatsapp(WHATSAPP_CONSULTORIO, 'Olá! Sou paciente do Dr. Pablo e esqueci a senha do meu link de acompanhamento.')}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4 block text-center text-sm font-semibold text-petroleo"
+          className="mt-2 flex h-11 items-center justify-center text-center text-sm font-semibold text-petroleo"
         >
           Esqueci a senha
         </a>

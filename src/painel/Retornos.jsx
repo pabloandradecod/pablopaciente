@@ -175,7 +175,7 @@ export default function Retornos() {
               <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <Link to={`/painel/pacientes/${c.paciente_id}`} className="min-w-0 truncate font-semibold hover:text-petroleo">{c.paciente.nome}</Link>
                 <span className="flex shrink-0 items-center gap-3 text-xs text-cinza-600">
-                  {{ todos: 'exercícios: todos os dias', alguns: 'exercícios: alguns dias', nenhum: 'exercícios: não fez' }[c.exercicios]}
+                  {{ todos: 'exercícios: todos os dias', alguns: 'exercícios: alguns dias', nenhum: 'exercícios: não fez' }[c.exercicios] || 'pelo diário'}
                   <span className="rounded-lg px-2 py-0.5 text-sm font-extrabold text-white" style={{ background: corDor(c.dor) }}>{c.dor}</span>
                 </span>
               </li>
