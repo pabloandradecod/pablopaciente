@@ -1,14 +1,16 @@
-// Motor 3D dos exercícios: personagem (manequim) guiado pelas poses 2D do catálogo,
+// Motor 3D dos exercícios: personagem humano (personagem.js) guiado pelas poses 2D do catálogo,
 // com luz de estúdio, sombras suaves e os objetos de cada exercício.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { Personagem } from './personagem.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
-const COR = {
-  pele: 0xe7ddd3, camisa: 0x0e5c62, camisaEscura: 0x0a4247, short: 0x24313a, tenis: 0xf4f5f5, sola: 0xf4c542,
-  fundo: 0xf1f4f4, piso: 0xe9eeee, amarelo: 0xf4c542
-}
+const COR = { fundo: 0xe9f0f0, piso: 0xe4ecec, amarelo: 0xf4c542, petroleo: 0x0e5c62, madeira: 0xc79a6b, metal: 0x20292d }
 
 // ------------------------------------------------------------------ interpolação de poses
 const PAI = {
@@ -31,6 +33,7 @@ function ik2(raiz, alvo, l1, l2, sinal) {
   const a = Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI
   return desde(raiz, base + sinal * a, l1)
 }
+const dobra = (r, m, f) => (m[0] - r[0]) * (f[1] - r[1]) - (m[1] - r[1]) * (f[0] - r[0])
 const lado = (r, m, f) => Math.sign((m[0] - r[0]) * (f[1] - r[1]) - (m[1] - r[1]) * (f[0] - r[0])) || 1
 
 export function interpolar(A, B, t) {
@@ -39,14 +42,20 @@ export function interpolar(A, B, t) {
   const j = { pelvis: [lerp(A.j.pelvis[0], B.j.pelvis[0], t), lerp(A.j.pelvis[1], B.j.pelvis[1], t)] }
   for (const k of ORDEM) {
     const [a1, l1] = polar(A.j[PAI[k]], A.j[k]), [a2, l2] = polar(B.j[PAI[k]], B.j[k])
-    j[k] = desde(j[PAI[k]], lerpAng(a1, a2, t), lerp(l1, l2, t))
+    let ang = lerpAng(a1, a2, t)
+    if (k.startsWith('pe') && Math.abs(lerpAng(a1, a2, 1) - a1) > 100) { // pé que gira muito acompanha a canela, sem dar a volta pelo lado errado
+      const jo = k.replace('pe', 'joelho'), to = k.replace('pe', 'torn'), cA = polar(A.j[jo], A.j[to])[0], cB = polar(B.j[jo], B.j[to])[0]
+      ang = polar(j[jo], j[to])[0] + lerpAng(a1 - cA, a2 - cB, t)
+    }
+    j[k] = desde(j[PAI[k]], ang, lerp(l1, l2, t))
   }
   // Membro com a ponta parada (mão ou pé apoiado): cinemática inversa para não escorregar.
   for (const [r, m, f] of MEMBROS) {
     if (dist2(A.j[f], B.j[f]) < 1.5) {
       const alvo = [lerp(A.j[f][0], B.j[f][0], t), lerp(A.j[f][1], B.j[f][1], t)]
       const l1 = lerp(dist2(A.j[r], A.j[m]), dist2(B.j[r], B.j[m]), t), l2 = lerp(dist2(A.j[m], A.j[f]), dist2(B.j[m], B.j[f]), t)
-      const s = lado(A.j[r], A.j[m], A.j[f])
+      const dA = dobra(A.j[r], A.j[m], A.j[f]), dB = dobra(B.j[r], B.j[m], B.j[f]) // vale o lado da pose mais dobrada (membro reto não tem lado)
+      const s = Math.sign(Math.abs(dA) > Math.abs(dB) ? dA : dB) || 1
       j[m] = ik2(j[r], alvo, l1, l2, s > 0 ? -1 : 1)
       if (lado(j[r], j[m], alvo) !== s) j[m] = ik2(j[r], alvo, l1, l2, s > 0 ? 1 : -1)
       const desl = [alvo[0] - j[f][0], alvo[1] - j[f][1]]
@@ -62,259 +71,18 @@ export function interpolar(A, B, t) {
   }
 }
 
-// ------------------------------------------------------------------ geometrias do corpo
-function lathe(perfil, seg = 40) {
-  // perfil: [[t, raio], ...] com t de 0 a 1 ao longo do segmento
-  const pts = perfil.map(([t, r]) => new THREE.Vector2(Math.max(r, 0.001), t))
-  const g = new THREE.LatheGeometry(pts, seg)
-  g.computeVertexNormals()
-  return g
-}
-const suave = (lista, n = 6) => {
-  // Catmull-Rom no perfil para curvas orgânicas
-  const out = []
-  for (let i = 0; i < lista.length - 1; i++) {
-    const p0 = lista[Math.max(0, i - 1)], p1 = lista[i], p2 = lista[i + 1], p3 = lista[Math.min(lista.length - 1, i + 2)]
-    for (let k = 0; k < n; k++) {
-      const t = k / n, t2 = t * t, t3 = t2 * t
-      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
-      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])])
-    }
-  }
-  out.push(lista[lista.length - 1])
-  return out
-}
-const PERFIL = {
-  coxa: suave([[-0.06, 0.1], [-0.03, 5.4], [0.04, 7.3], [0.3, 6.9], [0.65, 5.6], [0.92, 4.7], [1.02, 4.3], [1.06, 0.1]]),
-  perna: suave([[-0.05, 0.1], [-0.02, 4.4], [0.06, 4.6], [0.28, 5.1], [0.55, 4.1], [0.88, 3.0], [1.0, 2.8], [1.04, 0.1]]),
-  braco: suave([[-0.08, 0.1], [-0.04, 4.6], [0.08, 4.8], [0.35, 4.0], [0.7, 3.5], [0.97, 3.2], [1.03, 0.1]]),
-  antebraco: suave([[-0.04, 0.1], [-0.01, 3.1], [0.2, 3.4], [0.55, 2.8], [0.93, 2.15], [1.02, 2.05], [1.05, 0.1]]),
-  manga: suave([[-0.09, 0.1], [-0.05, 5.3], [0.1, 5.4], [0.42, 4.75], [0.46, 4.7], [0.47, 0.1]]),
-  shortCoxa: suave([[-0.08, 0.1], [-0.04, 6.4], [0.05, 8.0], [0.3, 7.6], [0.42, 7.3], [0.43, 0.1]]),
-  // tronco: t de 0 (abaixo do quadril) a 1 (base do pescoço); raio = meia-largura lateral
-  tronco: suave([[0, 0.5], [0.03, 9], [0.09, 14.6], [0.2, 16.4], [0.38, 13.6], [0.58, 15.2], [0.78, 16.8], [0.9, 16.4], [0.97, 11], [1, 4]]),
-  shortTronco: suave([[0, 0.5], [0.03, 9.6], [0.09, 15.2], [0.2, 17.0], [0.3, 15.9], [0.31, 0.1]]),
-  camisa: suave([[0.255, 0.1], [0.26, 15.5], [0.38, 14.0], [0.58, 15.6], [0.78, 17.2], [0.9, 16.8], [0.965, 11.6], [0.985, 6.5], [0.99, 0.1]])
-}
-
 function material(cor, rough = 0.6, extra = {}) {
-  return new THREE.MeshStandardMaterial({ color: cor, roughness: rough, metalness: 0, ...extra })
-}
-
-// ------------------------------------------------------------------ personagem
-class Personagem {
-  constructor(cena) {
-    this.g = new THREE.Group()
-    cena.add(this.g)
-    const M = {
-      pele: material(COR.pele, 0.42, { envMapIntensity: 0.6 }),
-      camisa: material(COR.camisa, 0.82),
-      short: material(COR.short, 0.88),
-      tenis: material(COR.tenis, 0.5),
-      sola: material(COR.sola, 0.6),
-      cabelo: material(0x2f2724, 0.75)
-    }
-    this.M = M
-    const malha = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; this.g.add(m); return m }
-    this.seg = {}
-    for (const s of ['N', 'F']) {
-      this.seg['coxa' + s] = malha(lathe(PERFIL.coxa), M.pele)
-      this.seg['shortCoxa' + s] = malha(lathe(PERFIL.shortCoxa), M.short)
-      this.seg['perna' + s] = malha(lathe(PERFIL.perna), M.pele)
-      this.seg['braco' + s] = malha(lathe(PERFIL.braco), M.pele)
-      this.seg['manga' + s] = malha(lathe(PERFIL.manga), M.camisa)
-      this.seg['antebraco' + s] = malha(lathe(PERFIL.antebraco), M.pele)
-      this.seg['mao' + s] = malha(new THREE.CapsuleGeometry(2.3, 5.2, 6, 16), M.pele)
-      this.seg['ombroBola' + s] = malha(new THREE.SphereGeometry(4.6, 24, 16), M.camisa)
-      const tenis = new THREE.Group()
-      const parte = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; m.receiveShadow = true; tenis.add(m); return m }
-      const cinza = material(0xdfe4e4, 0.55), faixa = material(COR.sola, 0.5)
-      parte(new RoundedBoxGeometry(8.2, 6.6, 21, 4, 3.0), M.tenis, 0, 1.9, -0.4)          // cabedal
-      parte(new THREE.SphereGeometry(1, 24, 16), M.tenis, 0, 0.6, 9.4, 4.1, 3.0, 4.4)     // biqueira
-      parte(new THREE.CylinderGeometry(4.2, 4.5, 5.0, 24), M.tenis, 0, 3.4, -5.8)          // gola
-      parte(new RoundedBoxGeometry(9.0, 2.0, 25.2, 3, 0.9), cinza, 0, -1.6, 1.0)          // sola
-      for (const sx of [-1, 1]) parte(new RoundedBoxGeometry(0.5, 1.5, 13, 2, 0.24), faixa, sx * 4.12, 1.2, 0.5) // faixa lateral
-      this.g.add(tenis)
-      this.seg['tenis' + s] = tenis
-      this.seg['joelho' + s] = malha(new THREE.SphereGeometry(4.5, 20, 14), M.pele)
-      this.seg['cotovelo' + s] = malha(new THREE.SphereGeometry(3.25, 18, 12), M.pele)
-      this.seg['tornozelo' + s] = malha(new THREE.SphereGeometry(3.0, 16, 12), M.pele)
-    }
-    // tronco (grupo orientado por base lateral/eixo/frente)
-    this.tronco = new THREE.Group(); this.g.add(this.tronco)
-    const tr = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; this.tronco.add(m); return m }
-    this.troncoPele = tr(lathe(PERFIL.tronco, 48), M.pele)
-    this.troncoShort = tr(lathe(PERFIL.shortTronco, 48), M.short)
-    this.troncoCamisa = tr(lathe(PERFIL.camisa, 48), M.camisa)
-    this.pescoco = malha(lathe(suave([[-0.1, 4.6], [0.3, 4.2], [0.8, 4.0], [1.1, 4.1]])), M.pele)
-    // cabeça
-    this.cabeca = new THREE.Group(); this.g.add(this.cabeca)
-    const cab = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), M.pele); cab.scale.set(8.0, 10.2, 9.2); cab.castShadow = true
-    const queixo = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), M.pele); queixo.scale.set(5.6, 4.6, 5.8); queixo.position.set(0, -5.6, 2.6); queixo.castShadow = true
-    const nariz = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), M.pele); nariz.scale.set(1.25, 1.9, 1.7); nariz.position.set(0, -0.6, 9.0)
-    const cabelo = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28, 0, Math.PI * 2, 0, Math.PI * 0.55), M.cabelo)
-    cabelo.scale.set(8.45, 10.5, 9.65); cabelo.rotation.x = -0.35; cabelo.position.set(0, 0.6, -0.7); cabelo.castShadow = true
-    for (const s of [-1, 1]) {
-      const orelha = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), M.pele); orelha.scale.set(0.9, 2.4, 1.6); orelha.position.set(7.8 * s, -0.8, -0.4)
-      this.cabeca.add(orelha)
-    }
-    this.cabeca.add(cab, queixo, nariz, cabelo)
-    // anéis de força (isometria)
-    this.aneis = []
-  }
-
-  // pose: { j: juntas 2D, vista, rosto, giro }
-  aplicar(pose) {
-    const P = pose.j
-    const lateral2D = pose.vista === 'frente'
-    const deLado = !lateral2D && pose.rosto == null
-    const p3 = (k, z = 0) => V(P[k][0], P[k][1], z)
-    const pel = p3('pelvis'), omb = p3('ombro')
-    const eixo = omb.clone().sub(pel).normalize()
-    // frente do tórax e eixo lateral (de F para N)
-    let frente, lat
-    if (lateral2D) {
-      lat = V(P.ombroN[0] - P.ombroF[0], P.ombroN[1] - P.ombroF[1], 0).normalize()
-      frente = V(0, 0, 1)
-    } else if (deLado) {
-      lat = V(-eixo.y, eixo.x, 0); if (lat.y < 0) lat.negate()
-      frente = V(0, 0, 1)
-    } else {
-      lat = V(0, 0, 1)
-      const r = pose.rosto * Math.PI / 180
-      frente = V(-eixo.y, eixo.x, 0)
-      if (frente.dot(V(Math.cos(r), Math.sin(r), 0)) < 0) frente.negate()
-    }
-    frente.sub(eixo.clone().multiplyScalar(frente.dot(eixo))).normalize()
-    // base destra (lado = eixo × frente) e o sentido do lado "perto" (N) guardado à parte
-    const base = eixo.clone().cross(frente).normalize()
-    const sN = Math.sign(base.dot(lat)) || 1
-    lat = base.clone().multiplyScalar(sN)
-    // juntas em 3D
-    const off = (k, w) => (lateral2D ? 0 : w)
-    const J3 = {}
-    const ombW = 15.5, quadW = 8.6
-    for (const s of ['N', 'F']) {
-      const sg = s === 'N' ? 1 : -1
-      const base = (k, w) => {
-        const b = p3(k)
-        if (!lateral2D) b.add(lat.clone().multiplyScalar(sg * w))
-        return b
-      }
-      J3['ombro' + s] = lateral2D ? p3('ombro' + s) : base('ombro', ombW)
-      J3['quadril' + s] = lateral2D ? p3('quadril' + s) : base('pelvis', quadW)
-      const desloc = (lateral2D ? V() : lat.clone().multiplyScalar(sg * (s === 'N' ? 1 : 1)))
-      const zOf = (k, w) => { const b = p3(k); if (!lateral2D) b.add(lat.clone().multiplyScalar(sg * w)); return b }
-      J3['cotovelo' + s] = zOf('cotovelo' + s, ombW + 1.5)
-      J3['mao' + s] = zOf('mao' + s, ombW + 0.5)
-      J3['joelho' + s] = zOf('joelho' + s, quadW + 0.4)
-      J3['torn' + s] = zOf('torn' + s, quadW + 0.4)
-      J3['pe' + s] = zOf('pe' + s, quadW + 0.4)
-      void desloc
-    }
-    if (lateral2D || deLado) {
-      const CAD = [['quadril', 'joelho', 'torn', 42, 40], ['ombro', 'cotovelo', 'mao', 27, 25]]
-      for (const s of ['N', 'F']) for (const [r, m, f, l1, l2] of CAD) {
-        const R = J3[r + s], Mm = J3[m + s], F = J3[f + s]
-        const d1 = Math.hypot(Mm.x - R.x, Mm.y - R.y), d2 = Math.hypot(F.x - Mm.x, F.y - Mm.y)
-        const z1 = Math.sqrt(Math.max(0, l1 * l1 - d1 * d1)), z2 = Math.sqrt(Math.max(0, l2 * l2 - d2 * d2))
-        Mm.z = R.z + (z1 > 3 ? z1 : 0); F.z = Mm.z + (z2 > 3 ? z2 : 0)
-        if (f === 'torn') J3['pe' + s].z = F.z
-      }
-    }
-    this.J3 = J3; this.lat = lat; this.frente = frente; this.eixo = eixo
-    // segmentos
-    const coloca = (m, a, b, ext = 0) => {
-      const d = b.clone().sub(a); const l = d.length() || 1e-3
-      m.position.copy(a)
-      m.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize())
-      m.scale.set(1, l, 1)
-    }
-    for (const s of ['N', 'F']) {
-      coloca(this.seg['coxa' + s], J3['quadril' + s], J3['joelho' + s])
-      coloca(this.seg['shortCoxa' + s], J3['quadril' + s], J3['joelho' + s])
-      coloca(this.seg['perna' + s], J3['joelho' + s], J3['torn' + s])
-      coloca(this.seg['braco' + s], J3['ombro' + s], J3['cotovelo' + s])
-      coloca(this.seg['manga' + s], J3['ombro' + s], J3['cotovelo' + s])
-      coloca(this.seg['antebraco' + s], J3['cotovelo' + s], J3['mao' + s])
-      this.seg['joelho' + s].position.copy(J3['joelho' + s])
-      this.seg['cotovelo' + s].position.copy(J3['cotovelo' + s])
-      this.seg['tornozelo' + s].position.copy(J3['torn' + s])
-      this.seg['ombroBola' + s].position.copy(J3['ombro' + s]).add(eixo.clone().multiplyScalar(-1.2)).add(lat.clone().multiplyScalar((s === 'N' ? -1 : 1) * 0.8))
-      // mão: continua o antebraço
-      const dm = J3['mao' + s].clone().sub(J3['cotovelo' + s]).normalize()
-      const mao = this.seg['mao' + s]
-      mao.position.copy(J3['mao' + s]).add(dm.clone().multiplyScalar(4.4))
-      mao.quaternion.setFromUnitVectors(V(0, 1, 0), dm)
-      mao.scale.set(1, 1, 0.62)
-      // tênis
-      const t = J3['torn' + s]
-      let dp
-      if (lateral2D || deLado) {
-        const dx = P['pe' + s][0] - P['torn' + s][0], dy = P['pe' + s][1] - P['torn' + s][1]
-        dp = V(dx * 0.25, lateral2D ? 0 : dy * 0.25, 1).normalize()
-      } else {
-        dp = J3['pe' + s].clone().sub(t).normalize()
-      }
-      const perna = J3['joelho' + s].clone().sub(t).normalize()
-      let cima
-      if (lateral2D) cima = V(0, 1, 0)
-      else if (deLado) { cima = perna.clone() }
-      else {
-        cima = V(-dp.y, dp.x, 0).normalize()
-        if (cima.dot(perna) < 0) cima.negate()
-      }
-      cima.sub(dp.clone().multiplyScalar(cima.dot(dp))).normalize()
-      const ladoPe = cima.clone().cross(dp).normalize()
-      const tenis = this.seg['tenis' + s]
-      tenis.position.copy(t).add(dp.clone().multiplyScalar(5.5))
-      tenis.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ladoPe, cima, dp))
-    }
-    // tronco: de 8 abaixo do quadril até 3 acima do ombro
-    const ini = pel.clone().add(eixo.clone().multiplyScalar(-8))
-    const comp = omb.distanceTo(pel) + 11
-    this.tronco.position.copy(ini)
-    this.tronco.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(base, eixo, frente))
-    const largura = lateral2D ? Math.max(0.6, Math.min(1.15, V(P.ombroN[0] - P.ombroF[0], P.ombroN[1] - P.ombroF[1]).length() / 30)) : 1
-    for (const m of [this.troncoPele, this.troncoShort, this.troncoCamisa]) m.scale.set(largura, comp, 0.6)
-    // pescoço e cabeça
-    const cab = p3('cabeca')
-    const topoTronco = omb.clone().add(eixo.clone().multiplyScalar(1.5))
-    const dirPesc = cab.clone().sub(topoTronco).normalize()
-    coloca(this.pescoco, topoTronco, topoTronco.clone().add(dirPesc.clone().multiplyScalar(7.5)))
-    const cimaCab = dirPesc.clone()
-    let face
-    if (lateral2D || deLado) {
-      face = frente.clone()
-      if (lateral2D && pose.giro) face.applyAxisAngle(cimaCab, -pose.giro * 1.05)
-    } else {
-      const r = pose.rosto * Math.PI / 180
-      face = V(Math.cos(r), Math.sin(r), 0)
-    }
-    face.sub(cimaCab.clone().multiplyScalar(face.dot(cimaCab))).normalize()
-    const latCab = cimaCab.clone().cross(face).normalize()
-    this.cabeca.position.copy(cab)
-    this.face = face; this.cimaCab = cimaCab
-    this.cabeca.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(latCab, cimaCab, face))
-  }
-
-  pontoJunta(nome) {
-    if (this.J3[nome]) return this.J3[nome].clone()
-    if (nome === 'cabeca') return this.cabeca.position.clone()
-    if (nome === 'pelvis') return this.tronco.position.clone().add(this.eixo.clone().multiplyScalar(8))
-    if (nome === 'ombro') return this.J3.ombroN.clone().add(this.J3.ombroF).multiplyScalar(0.5)
-    return V()
-  }
+  return new THREE.MeshPhysicalMaterial({ color: cor, roughness: rough, metalness: 0, envMapIntensity: 0.8, ...extra })
 }
 
 // ------------------------------------------------------------------ objetos de cena
-function caixa(w, h, d, cor, r = 1.5, rough = 0.7) {
-  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), material(cor, rough))
+function caixa(w, h, d, cor, r = 1.5, rough = 0.7, extra = {}) {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 5, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), material(cor, rough, extra))
   m.castShadow = true; m.receiveShadow = true
   return m
 }
 function cilindro(r, l, cor, rough = 0.6) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 24), material(cor, rough)); m.castShadow = true; m.receiveShadow = true
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 32), material(cor, rough)); m.castShadow = true; m.receiveShadow = true
   return m
 }
 function entre(m, a, b) {
@@ -322,60 +90,62 @@ function entre(m, a, b) {
   m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize())
 }
 
+function pernas(add, xs, zs, y0, y1, r = 1.35) { for (const x of xs) for (const z of zs) { const p = cilindro(r, y1 - y0, COR.metal, 0.35); p.material.metalness = 0.6; p.position.set(x, (y0 + y1) / 2, z); add(p) } }
+
 function montarProps(grupo, props, pers, pose) {
-  while (grupo.children.length) grupo.remove(grupo.children[0])
+  while (grupo.children.length) { const c = grupo.children[0]; c.geometry?.dispose(); grupo.remove(c) }
   const add = (m) => grupo.add(m)
-  const frontal = pose.vista === 'frente'
+  const frontal = pose.vista === 'frente', { piso, assento } = pers.ctx
   for (const pr of props) {
     const k = pr[0]
     if (k === 'tapete') {
-      const w = pr[2] - pr[1]; const m = caixa(w, 1.4, 64, 0x8fbcbc, 0.7, 0.95); m.position.set(pr[1] + w / 2, 0.7, 0); add(m)
+      const w = pr[2] - pr[1], prof = frontal ? 90 : 74, cx = pr[1] + w / 2
+      const m = caixa(w, 1.4, prof, 0x1b7f80, 0.65, 0.92, { sheen: 0.5, sheenColor: new THREE.Color(0x8fe0d8), sheenRoughness: 0.6 }); m.position.set(cx, piso + 0.7, 0); add(m)
+      for (const sz of [-1, 1]) { const l = caixa(w - 8, 0.08, 0.7, 0x66b7b2, 0.03, 0.9); l.castShadow = false; l.position.set(cx, piso + 1.43, sz * (prof / 2 - 4)); add(l) }
     } else if (k === 'parede') {
       const ladoP = pr.length > 2 ? pr[2] : 1
-      const m = caixa(8, 170, frontal ? 80 : 130, 0xe4eaea, 1, 0.95); m.position.set(pr[1] + 4 * ladoP, 85, frontal ? -14 : -20); add(m)
+      const m = caixa(8, 230, frontal ? 110 : 190, 0xeef4f4, 1, 0.95, { emissive: 0xb9d2d2, emissiveIntensity: 0.32 }); m.position.set(pr[1] + 4 * ladoP, piso + 115, frontal ? -26 : -46); add(m)
+      const rod = caixa(9.4, 7, frontal ? 110.5 : 190.5, 0xf6f9f9, 0.6, 0.6); rod.position.set(pr[1] + 4 * ladoP, piso + 3.5, frontal ? -26 : -46); add(rod)
     } else if (k === 'cadeira') {
-      const x = pr[1], f = pr.length > 2 ? pr[2] : 1
-      const madeira = 0xc9a27c
-      const assento = caixa(40, 4, 42, madeira, 1.5, 0.6); assento.position.set(x, 38, frontal ? -6 : 0); add(assento)
-      for (const [dx, dz] of [[-17, -17], [17, -17], [-17, 17], [17, 17]]) { const p = cilindro(1.3, 37, 0x2a3236, 0.4); p.position.set(x + dx, 18.5, dz + (frontal ? -6 : 0)); add(p) }
-      if (frontal) {
-        const enc = caixa(40, 30, 3.5, madeira, 1.5, 0.6); enc.position.set(x, 66, -26); add(enc)
-        for (const dx of [-17, 17]) { const p = cilindro(1.2, 30, 0x2a3236, 0.4); p.position.set(x + dx, 50, -26); add(p) }
-      } else {
-        const enc = caixa(4, 30, 42, madeira, 1.5, 0.6); enc.position.set(x - 18 * f, 66, 0); enc.rotation.z = 0.08 * f; add(enc)
-        for (const dz of [-17, 17]) { const p = cilindro(1.2, 30, 0x2a3236, 0.4); p.position.set(x - 18 * f, 50, dz); add(p) }
-      }
+      const enc = pers.ctx.encosto, x = enc ? enc.x + 21 : pr[1], f = enc ? 1 : pr.length > 2 ? pr[2] : 1, z = frontal ? -6 : 0, alt = assento ?? piso + 47
+      const s1 = caixa(44, 3.2, 46, COR.madeira, 1.5, 0.5); s1.position.set(x, alt - 4, z); add(s1)
+      const s2 = caixa(42, 3.2, 44, COR.petroleo, 1.5, 0.75); s2.position.set(x, alt - 1.6, z); add(s2)
+      pernas(add, [x - 19, x + 19], [z - 20, z + 20], piso, alt - 5)
+      if (frontal) { const e = caixa(42, 28, 3.4, COR.madeira, 1.6, 0.5); e.position.set(x, alt + 34, z - 23); add(e); pernas(add, [x - 18, x + 18], [z - 23], alt - 4, alt + 34, 1.2) } else {
+        const e = caixa(3.4, 26, 44, COR.madeira, 1.6, 0.5); e.position.set(x - 21 * f, alt + 35, z); add(e); pernas(add, [x - 21 * f], [z - 19, z + 19], alt - 4, alt + 34, 1.2) }
     } else if (k === 'degrau') {
-      const m = caixa(pr[2], pr[3], 56, 0xd3dada, 2, 0.8); m.position.set(pr[1] + pr[2] / 2, pr[3] / 2, 0); add(m)
-      const faixa = caixa(3.2, 0.7, 54, COR.amarelo, 0.3); faixa.position.set(pr[1] + 2.2, pr[3] + 0.2, 0); add(faixa)
+      const cx = pr[1] + pr[2] / 2, m = caixa(pr[2], pr[3], 64, COR.petroleo, 2, 0.7); m.position.set(cx, piso + pr[3] / 2, 0); add(m)
+      const t = caixa(pr[2] - 3, 0.6, 61, 0x16393e, 0.28, 0.95); t.position.set(cx, piso + pr[3] + 0.05, 0); add(t)
+      const fx = caixa(2.2, 0.7, 61, COR.amarelo, 0.3); fx.position.set(pr[1] + 3.2, piso + pr[3] + 0.1, 0); add(fx)
     } else if (k === 'cama') {
-      const [x0, x1, h] = [pr[1], pr[2], pr[3]]
-      const esp = Math.max(8, h * 0.22)
-      const colchao = caixa(x1 - x0, esp, 74, 0xdde9e9, 3.5, 0.95); colchao.position.set((x0 + x1) / 2, h - esp / 2, -4); add(colchao)
-      const estrado = caixa(x1 - x0 + 2, 4, 76, 0x8a6a4e, 1.2, 0.55); estrado.position.set((x0 + x1) / 2, h - esp - 2, -4); add(estrado)
-      for (const xx of [x0 + 4, x1 - 4]) for (const zz of [-36, 28]) { const p = cilindro(1.8, h - esp - 4, 0x8a6a4e, 0.5); p.position.set(xx, (h - esp - 4) / 2, zz); add(p) }
+      const [x0, x1] = [pr[1], pr[2]], h = assento ?? pr[3], w = x1 - x0, cx = (x0 + x1) / 2
+      const alto = pr[3] > 45
+      const c = caixa(w, 9, 78, alto ? COR.petroleo : COR.petroleo, 3.6, 0.6); c.position.set(cx, h - 4.5, -4); add(c)
+      const e = caixa(w - 4, 3.6, 72, COR.madeira, 1.2, 0.5); e.position.set(cx, h - 10.6, -4); add(e)
+      pernas(add, [x0 + 9, x1 - 9], [-33, 25], piso, h - 12, 2)
     } else if (k === 'bola' || k === 'bola_j') {
       let c, r
-      if (k === 'bola') { c = V(pr[1], pr[2], 0); r = pr[3] } else { const b = pers.pontoJunta(pr[1]); c = V(b.x + pr[2], b.y + pr[3], 0); r = pr[4] }
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), material(COR.amarelo, 0.35)); m.position.copy(c); m.castShadow = true; add(m)
+      if (k === 'bola') { c = V(pr[1], pr[2], 0); r = pr[3] } else { const a = pers.pontoJunta('joelhoN'), b = pers.pontoJunta('joelhoF'); c = a.clone().add(b).multiplyScalar(0.5); c.y += 1.5; r = Math.min(pr[4], a.distanceTo(b) / 2 - 4.2) }
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), material(COR.amarelo, 0.32, { clearcoat: 0.4 })); m.position.copy(c); m.castShadow = true; m.receiveShadow = true; add(m)
     } else if (k === 'toalha_rolo') {
-      const m = cilindro(5, 44, 0xf2e3b3, 0.95); m.rotation.x = Math.PI / 2; m.position.set(pr[1], pr[2], 0); add(m)
+      const m = cilindro(5, 50, 0xf3e6bd, 0.95); m.rotation.x = Math.PI / 2; m.position.set(pr[1], piso + pr[2], 0); add(m)
     } else if (k === 'faixa') {
       const a = pers.pontoJunta(pr[1]), b = pers.pontoJunta(pr[2])
-      const m = cilindro(0.9, a.distanceTo(b), COR.amarelo, 0.7); entre(m, a, b); add(m)
+      const pe = pr[2].startsWith('pe') || pr[2].startsWith('torn')
+      const m = caixa(3.4, a.distanceTo(b), 0.7, COR.amarelo, 0.3, 0.85); entre(m, a, b); add(m); void pe
     } else if (k === 'bastao') {
       const c = pers.pontoJunta('maoN').add(pers.pontoJunta('maoF')).multiplyScalar(0.5)
-      const m = cilindro(1.2, 120, 0x9a6b3f, 0.45); m.rotation.x = Math.PI / 2; m.position.copy(c); add(m)
+      const dir = pers.pontoJunta('maoN').sub(pers.pontoJunta('cotoveloN')).normalize(); c.addScaledVector(dir, 8.5)
+      const m = cilindro(1.4, 120, COR.madeira, 0.4); m.rotation.x = Math.PI / 2; m.position.copy(c); add(m)
     } else if (k === 'bastao_costas') {
-      const fr = pers.frente, ei = pers.eixo
-      const pel = pers.pontoJunta('pelvis'), cab = pers.pontoJunta('cabeca')
-      const a = pel.clone().add(ei.clone().multiplyScalar(-14)).add(fr.clone().multiplyScalar(-11.5))
-      const b = cab.clone().add(ei.clone().multiplyScalar(14)).add(fr.clone().multiplyScalar(-10.5))
-      const m = cilindro(1.2, a.distanceTo(b), 0x9a6b3f, 0.45); entre(m, a, b); add(m)
+      const fr = pers.frente, ei = pers.eixo, pel = pers.pontoJunta('pelvis')
+      const a = pel.clone().addScaledVector(ei, -16).addScaledVector(fr, -13.5), b = pel.clone().addScaledVector(ei, 88).addScaledVector(fr, -11)
+      const m = cilindro(1.4, a.distanceTo(b), COR.madeira, 0.4); entre(m, a, b); add(m)
     } else if (k === 'banco') {
-      const w = pr[2] - pr[1]
-      const m = caixa(w + 8, 4, 40, 0xc9a27c, 1.5, 0.6); m.position.set((pr[1] + pr[2]) / 2, pr[3] - 2, -6); add(m)
-      for (const xx of [pr[1], pr[2]]) for (const zz of [-22, 10]) { const p = cilindro(1.3, pr[3] - 4, 0x2a3236, 0.4); p.position.set(xx, (pr[3] - 4) / 2, zz); add(p) }
+      const w = pr[2] - pr[1], cx = (pr[1] + pr[2]) / 2, alt = assento ?? pr[3]
+      const m = caixa(w + 8, 5, 42, COR.petroleo, 2.2, 0.65); m.position.set(cx, alt - 2.5, -4); add(m)
+      const e = caixa(w + 4, 2.4, 38, COR.madeira, 1, 0.5); e.position.set(cx, alt - 6, -4); add(e)
+      pernas(add, [pr[1] + 2, pr[2] - 2], [-19, 11], piso, alt - 7)
     }
   }
 }
@@ -394,47 +164,65 @@ function aneis(grupo, props, pers, fase) {
 }
 
 // ------------------------------------------------------------------ cena / câmera / render
-export function criar(canvas, W, H) {
+function comporAO(renderer, cena, camera, W, H) {
+  const c = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }))
+  c.addPass(new RenderPass(cena, camera))
+  const ao = new GTAOPass(cena, camera, W, H); ao.updateGtaoMaterial({ radius: 9, distanceExponent: 1.4, thickness: 6, scale: 1.15, samples: 12, screenSpaceRadius: false }); c.addPass(ao)
+  c.addPass(new OutputPass()); return c
+}
+export function criar(canvas, W, H, opcoes = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
-  renderer.setSize(W, H, false)
-  renderer.setPixelRatio(1)
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.05
+  renderer.toneMappingExposure = 1.0
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.shadowMap.type = THREE.VSMShadowMap
   const cena = new THREE.Scene()
-  cena.background = new THREE.Color(COR.fundo)
-  cena.fog = new THREE.Fog(COR.fundo, 500, 1100)
   const pm = new THREE.PMREMGenerator(renderer)
   cena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture
-  cena.environmentIntensity = 0.55
-  cena.add(new THREE.HemisphereLight(0xffffff, 0xcfd9d9, 0.9))
-  const sol = new THREE.DirectionalLight(0xffffff, 2.4)
-  sol.position.set(-110, 260, 220); sol.castShadow = true
-  sol.shadow.mapSize.set(2048, 2048); sol.shadow.radius = 6; sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.6
-  Object.assign(sol.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220, near: 10, far: 900 })
+  cena.environmentIntensity = 0.5
+  cena.add(new THREE.HemisphereLight(0xffffff, 0xb9cccc, 0.7))
+  // luz principal (com sombra), preenchimento suave e recorte por trás
+  const sol = new THREE.DirectionalLight(0xfff4e6, 2.7); sol.castShadow = true
+  sol.shadow.mapSize.set(1280, 1280); sol.shadow.radius = 4.4; sol.shadow.blurSamples = 10; sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.5
+  Object.assign(sol.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 10, far: 900 })
   cena.add(sol); cena.add(sol.target)
-  const recorte = new THREE.DirectionalLight(0xdff3f3, 1.3); recorte.position.set(160, 140, -220); cena.add(recorte)
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), material(COR.piso, 0.95))
+  const recorte = new THREE.DirectionalLight(0xc9f5f2, 2.4); cena.add(recorte); cena.add(recorte.target)
+  const lateral = new THREE.DirectionalLight(0xdfeaf5, 0.55); cena.add(lateral); cena.add(lateral.target)
+  // estúdio: fundo infinito em degradê, com halo atrás do personagem
+  const fundoMat = new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, toneMapped: false, uniforms: { hz: { value: 0.42 } }, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,1.,1.);}',
+    fragmentShader: `varying vec2 q;uniform float hz;void main(){vec2 d=(q-vec2(.5,.56))*vec2(1.15,1.);float r=smoothstep(0.,.78,length(d));vec3 a=vec3(.965,.985,.984),b=vec3(.735,.838,.838);vec3 c=mix(a,b,r);gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
+    #include <colorspace_fragment>
+    }` })
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fundoMat); fundo.frustumCulled = false; fundo.renderOrder = -10; cena.add(fundo)
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ color: 0x0c3f44, opacity: 0.3 }))
   piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; cena.add(piso)
   const camera = new THREE.PerspectiveCamera(26, W / H, 1, 3000)
   const pers = new Personagem(cena)
+  const compor = opcoes.ao ? comporAO(renderer, cena, camera, W, H) : null
   const gProps = new THREE.Group(); cena.add(gProps)
   const gAneis = new THREE.Group(); cena.add(gAneis)
   let enq = null
+  function luzes(alvo, az) {
+    const g = Math.sign(az) || 1
+    sol.target.position.copy(alvo); sol.position.copy(alvo).add(V(-95 * g, 300, 170))
+    recorte.target.position.copy(alvo); recorte.position.copy(alvo).add(V(-150 * g, 170, -240))
+    lateral.target.position.copy(alvo); lateral.position.copy(alvo).add(V(260 * g, 60, 120))
+  }
   const gRastro = new THREE.Group(); cena.add(gRastro)
-  const matsRastro = Array.from({ length: 10 }, (_, i) => new THREE.MeshBasicMaterial({ color: COR.amarelo, transparent: true, opacity: 0.3 + 0.07 * i }))
+  const matsRastro = Array.from({ length: 10 }, (_, i) => new THREE.MeshBasicMaterial({ color: 0xf0a800, toneMapped: false, transparent: true, opacity: 0.4 + 0.06 * i }))
   const geoRastro = new THREE.SphereGeometry(1, 12, 8)
   let rastro = []
 
   function enquadrar(ex) {
+    pers.calibrar(ex); pers.tabelar(ex, interpolar); piso.position.y = pers.ctx.piso
     // caixa das duas poses e dos objetos
     const pts = []
     for (const pose of [ex.ini, ex.fim]) {
       pers.aplicar(pose)
       for (const v of Object.values(pers.J3)) pts.push(v)
-      pts.push(pers.cabeca.position.clone().add(V(0, 11, 0)))
+      pts.push(pers.cabeca.position.clone().addScaledVector(pers.cimaCab, 12))
       pts.push(pers.tronco.position.clone())
     }
     for (const pr of [...ex.props, ...ex.props_fim]) {
@@ -458,7 +246,7 @@ export function criar(canvas, W, H) {
       const t = i / nR; pers.aplicar(interpolar(ex.ini, ex.fim, t)); rastro.push({ t, p: pers.pontoJunta(melhor) })
     }
     const b = new THREE.Box3().setFromPoints(pts)
-    b.min.y = Math.min(b.min.y, 0)
+    b.min.y = Math.min(b.min.y, pers.ctx.piso)
     const c = b.getCenter(V()), s = b.getSize(V())
     if (ex.camera) {
       // "foto" postural: câmera parada na altura do quadril, de frente, lente longa
@@ -469,20 +257,20 @@ export function criar(canvas, W, H) {
       const alvoF = V(c.x, s.y * 0.5 - 2, 0)
       camera.position.set(c.x + dF * Math.sin(ex.camera.az || 0), alvoF.y + dF * (ex.camera.elev || 0), dF * Math.cos(ex.camera.az || 0))
       camera.lookAt(alvoF)
-      sol.target.position.copy(alvoF); sol.position.copy(alvoF).add(V(-110, 260, 220))
+      luzes(alvoF, 0.2)
       return
     }
     if (camera.fov !== 26) { camera.fov = 26; camera.updateProjectionMatrix() }
     const fov = camera.fov * Math.PI / 180
-    const altura = Math.max(s.y * 1.32 + 30, (s.x * 1.25 + 40) / camera.aspect, 120)
+    const altura = Math.max(s.y * 1.13 + 22, (s.x * 1.1 + 46) / camera.aspect, 112)
     const d = altura / 2 / Math.tan(fov / 2)
-    const alvo = V(c.x, c.y * 0.92 + 4, 0)
+    const alvo = V(c.x, c.y + 1, 0)
     let az = ex.ini.vista === 'frente' || ex.ini.rosto == null ? 0.36 : 0.26
     // parede à direita do corpo: olha pelo outro lado para não esconder o paciente
     if ([...ex.props, ...ex.props_fim].some((p) => p[0] === 'parede' && p[1] > c.x)) az = -az
     camera.position.set(c.x + d * Math.sin(az), alvo.y + d * 0.19, d * Math.cos(az))
     camera.lookAt(alvo)
-    sol.target.position.copy(alvo); sol.position.copy(alvo).add(V(-110, 260, 220))
+    luzes(alvo, az)
     enq = { alvo }
   }
 
@@ -497,7 +285,7 @@ export function criar(canvas, W, H) {
       const idade = Math.min(1, (tAtual - r.t) / 0.7)
       const m = new THREE.Mesh(geoRastro, matsRastro[Math.round((1 - idade) * 9)]); m.position.copy(r.p); m.scale.setScalar(0.9 + 0.5 * (1 - idade)); gRastro.add(m)
     }
-    renderer.render(cena, camera)
+    if (compor) compor.render(); else renderer.render(cena, camera)
   }
   // Marcos anatômicos projetados na imagem (0 a 1000), para a marcação de demonstração.
   function marcos(ex, tipo) {
@@ -520,5 +308,5 @@ export function criar(canvas, W, H) {
       joelho: proj(J.joelhoN), tornozelo: proj(J.tornN)
     }
   }
-  return { enquadrar, desenhar, interpolar, marcos, canvas }
+  return { enquadrar, desenhar, interpolar, marcos, pers, canvas }
 }
