@@ -18,7 +18,10 @@ import LinhaDoTempo from './LinhaDoTempo.jsx'
 import Tour, { tourJaVisto } from './Tour.jsx'
 import { CartaPaciente, useImprimirParecer } from '../components/Parecer.jsx'
 import { AvaliacaoVisual, ColunaVisual } from './Visuais.jsx'
-import { BoasFestas, CordaoLuzes, ehNatal, Neve } from './Natal.jsx'
+import { BoasFestas } from './Natal.jsx'
+import Clima from './v2/Clima.jsx'
+import { epocaAtual } from './v2/epoca.js'
+import { Pablo, PabloFala, RostoPablo } from './v2/Pablo.jsx'
 import { CheckinCard, CheckinsAnteriores, RotinaCrise } from './Retorno.jsx'
 import Logo, { Simbolo } from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
@@ -29,7 +32,7 @@ import CompartilharStory from './CardStory.jsx'
 import AnalisePostural from '../painel/AnalisePostural.jsx'
 import { normalizarPostura } from '../lib/assistente.js'
 import { animacao3d } from '../components/MidiaExercicio.jsx'
-import Ceu, { CEU, periodo } from './v2/Ceu.jsx'
+import Ceu, { Astro, CEU, periodo } from './v2/Ceu.jsx'
 import Diario from './v2/Diario.jsx'
 import VozDoPablo from './v2/VozDoPablo.jsx'
 import Licoes from './v2/Licoes.jsx'
@@ -222,7 +225,7 @@ function Conteudo({ dados, acesso }) {
   const paciente = useMemo(() => ({ ...dados.paciente, primeiro_nome: nomeProprio(dados.paciente.primeiro_nome) }), [dados.paciente])
   const treinos = (treino?.treinos || []).filter((t) => t.itens?.length)
   const postura = usePostura(dados.postura, acesso, dados.postura_anterior)
-  const natal = useMemo(() => ehNatal(), [])
+  const epoca = useMemo(() => epocaAtual(), [])
   const [protocolo, setProtocolo] = useState(dados.protocolo || null)
   const protoSit = useMemo(() => situacaoProtocolo(protocolo), [protocolo])
   const [feitos, setFeitos] = useState(lerFeitos)
@@ -323,7 +326,7 @@ function Conteudo({ dados, acesso }) {
         {aba === 'hoje' && (
           <AbaHoje
             {...comum}
-            natal={natal}
+            epoca={epoca}
             minutos={minutos}
             aoComecar={() => setRotina(true)}
             aoPedirRetorno={() => setTriagem(true)}
@@ -476,6 +479,13 @@ function Conteudo({ dados, acesso }) {
 const DIAS_SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
 // Recado da semana: o mesmo para todos; troca sozinho ou pelo que o Dr. Pablo escreveu no painel.
+// O que o Pablo fala quando a pessoa toca nele.
+const FALAS = {
+  dia: ['Oi! Bom te ver por aqui.', 'Devagar e com capricho. É assim que o corpo aprende.', 'Já tomou água hoje?', 'Está há muito tempo sentado? Levanta um pouquinho.', 'Se a dor aumentar, para e me chama.'],
+  feito: ['Boa! Hoje você fez a sua parte.', 'Agora descansa. Amanhã tem mais.', 'É esse capricho que faz diferença.'],
+  aniversario: ['Parabéns! Hoje o dia é todo seu.', 'Aproveita. E pode comer bolo, viu?']
+}
+
 function RecadoDoDr() {
   const [manual, setManual] = useState(null)
   useEffect(() => {
@@ -484,9 +494,7 @@ function RecadoDoDr() {
   const texto = recadoDaSemana(manual)
   return (
     <div data-tour="recado" className={`mt-4 flex gap-3.5 p-5 ${cartao}`}>
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-petroleo-claro">
-        <Simbolo tamanho={32} />
-      </span>
+      <RostoPablo tamanho={52} />
       <div className="min-w-0">
         <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-petroleo">Recado do Dr. Pablo</p>
         <p className="mt-1.5 text-[17px] font-semibold leading-snug text-petroleo-escuro">“{texto}”</p>
@@ -495,7 +503,7 @@ function RecadoDoDr() {
   )
 }
 
-function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, natal, minutos, aoComecar, aoPedirRetorno, extras, setExtras, aoDiario, retrospectiva, aoRetro, aoCheckup }) {
+function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, epoca, minutos, aoComecar, aoPedirRetorno, extras, setExtras, aoDiario, retrospectiva, aoRetro, aoCheckup }) {
   const hoje = new Date()
   const dataHoje = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   const qtd = exercicios.filter((e) => feitos.includes(e.nome)).length
@@ -519,13 +527,15 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
 
   return (
     <>
-      <header className="relative -mx-5 -mt-6 h-[340px] overflow-hidden rounded-b-[36px] sm:rounded-[36px]">
-        <Ceu qual={qual} natal={natal} />
-        {natal && <div className="pointer-events-none absolute inset-x-0 top-0 h-44 overflow-hidden"><CordaoLuzes /><Neve /></div>}
-        <div className={`relative px-5 ${natal ? 'pt-14' : 'pt-7'} ${c.texto}`}>
+      <header className="relative -mx-5 -mt-6 h-[350px] overflow-clip rounded-b-[36px] sm:rounded-[36px]">
+        <Ceu qual={qual} epoca={epoca} />
+        <Clima epoca={epoca} />
+        <Astro qual={qual} className="right-8 top-[92px] h-32 w-32 sm:right-16" />
+        <PabloFala pose={aniversario ? 'aniversario' : tudoFeito ? 'comemora' : epoca} falas={aniversario ? FALAS.aniversario : tudoFeito ? FALAS.feito : FALAS.dia} className={`bottom-6 sm:right-10 ${tudoFeito && !aniversario ? '-right-3 h-[232px]' : '-right-1.5 h-[252px] max-[379px]:h-[222px]'}`} />
+        <div className={`pointer-events-none relative px-5 ${epoca === 'natal' ? 'pt-14' : 'pt-9'} ${c.texto}`}>
           <Logo altura={36} claro={!c.claro} className="tela-entra" />
-          <p className={`tela-entra mt-6 text-[16px] font-bold ${c.sub}`} style={{ animationDelay: '.08s' }}>{aniversario ? 'Hoje o dia é seu' : <span className="inline-block first-letter:uppercase">{dataHoje}</span>}</p>
-          <h1 className="tela-entra mt-1 max-w-[88%] text-[40px] font-extrabold leading-[1] tracking-tight" style={{ animationDelay: '.14s' }}>
+          <p className={`tela-entra mt-5 max-w-[46%] text-[15px] font-bold leading-snug ${c.sub}`} style={{ animationDelay: '.08s' }}>{aniversario ? 'Hoje o dia é seu' : <span className="inline-block first-letter:uppercase">{dataHoje}</span>}</p>
+          <h1 className={`tela-entra mt-1.5 max-w-[54%] font-extrabold leading-[1.02] tracking-tight ${aniversario || paciente.primeiro_nome.length > 9 ? 'text-[27px]' : 'text-[31px] max-[379px]:text-[27px]'} sm:text-[40px]`} style={{ animationDelay: '.14s' }}>
             {aniversario ? 'Feliz aniversário,' : `${c.ola},`}<br />
             {paciente.primeiro_nome}.
           </h1>
@@ -606,7 +616,7 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
         <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
       </button>
 
-      {natal && <div className="mt-4"><BoasFestas nome={paciente.primeiro_nome} /></div>}
+      {(epoca === 'natal' || epoca === 'anonovo') && <BoasFestas nome={paciente.primeiro_nome} epoca={epoca} />}
     </>
   )
 }
@@ -929,9 +939,7 @@ function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVe
 
       <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-petroleo to-petroleo-escuro p-6 text-white">
         <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white">
-            <Simbolo tamanho={40} />
-          </span>
+          <RostoPablo tamanho={68} />
           <div>
             <div className="text-xl font-extrabold leading-tight">{TEXTOS.profissional}</div>
             <div className="text-[15px] text-white/75">Fisioterapia e quiropraxia · {TEXTOS.cidade}</div>
@@ -1215,9 +1223,10 @@ function PedidoAvaliacaoGoogle({ nome, aoFechar }) {
         </button>
         <div className="relative overflow-hidden bg-petroleo-escuro px-6 pb-6 pt-7 text-white">
           <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -top-6 h-44 opacity-[0.08] invert" />
-          <div className="relative">
+          <Pablo pose="carinho" className="absolute -bottom-9 right-10 h-[176px] w-auto" />
+          <div className="relative min-h-[118px]">
             <Estrelas />
-            <h2 id="titulo-google" className="mt-3 text-[26px] font-extrabold leading-[1.1] tracking-tight">
+            <h2 id="titulo-google" className="mt-3 max-w-[56%] text-[24px] font-extrabold leading-[1.1] tracking-tight">
               {nome ? `${nome}, me ajuda com 1 minutinho?` : 'Me ajuda com 1 minutinho?'}
             </h2>
           </div>

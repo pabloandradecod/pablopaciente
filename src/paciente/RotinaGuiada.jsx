@@ -1,3 +1,4 @@
+import { Pablo } from './v2/Pablo.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { urlVideo } from '../lib/api.js'
 import { normalizarNome, tituloSimples } from '../lib/linguagem.js'
@@ -514,10 +515,11 @@ function Concluida({ nome, total, aoFechar, aoRever, aoSentir }) {
   const [s, setS] = useState(null)
   return (
     <div className="flex min-h-[78vh] flex-col items-center justify-center text-center">
-      <span className="confirma-feito flex h-24 w-24 items-center justify-center rounded-full bg-destaque text-petroleo-escuro shadow-[0_0_0_12px_rgba(255,205,83,0.25)]">
-        <Icone nome="check" tamanho={48} espessura={3} />
-      </span>
-      <h2 className="mt-7 text-[34px] font-extrabold leading-[1.05] tracking-tight text-petroleo-escuro">Rotina feita, {nome}!</h2>
+      <div className="relative h-[230px] w-[250px] overflow-hidden rounded-b-[40px]">
+        <span className="confirma-feito absolute left-1/2 top-8 -ml-[88px] h-44 w-44 rounded-full bg-destaque" />
+        <Pablo pose="comemora" className="absolute -bottom-10 left-1/2 -ml-[98px] h-[262px] w-auto" />
+      </div>
+      <h2 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-tight text-petroleo-escuro">Rotina feita, {nome}!</h2>
       <p className="mt-2 max-w-xs text-[16px] leading-relaxed text-cinza-600">
         {total === 1 ? 'Você fez o exercício de hoje.' : `Você fez os ${total} exercícios.`} O dia de hoje já ficou marcado.
       </p>

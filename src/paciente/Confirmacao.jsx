@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { pacienteEntrar, pacienteMetodo } from '../lib/api.js'
 import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import Botao from '../components/ui/Botao.jsx'
-import Ceu, { CEU, periodo } from './v2/Ceu.jsx'
-import { ehNatal } from './Natal.jsx'
+import Ceu, { Astro, CEU, periodo } from './v2/Ceu.jsx'
+import Clima from './v2/Clima.jsx'
+import { epocaAtual } from './v2/epoca.js'
+import { PabloFala } from './v2/Pablo.jsx'
 import Logo from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
 
@@ -45,24 +47,33 @@ export function LinkInativo() {
 }
 
 // Mesmo céu da tela Hoje: a pessoa já entra no ambiente que vai encontrar lá dentro.
+const FALAS = ['Oi! Pode entrar, estou te esperando.', 'É rapidinho: confirma que é você e já abre.', 'Aqui dentro só você e eu vemos o que tem.']
+
 export function Tela({ children, comBoneco }) {
   const qual = periodo()
+  const epoca = epocaAtual()
   return (
     <div className="relative min-h-screen overflow-hidden bg-papel pb-10">
-      <div className="relative h-[330px] overflow-hidden rounded-b-[36px]">
-        <Ceu qual={qual} natal={ehNatal()} />
-        <div className="relative mx-auto max-w-md px-5 pt-9">
-          <Logo claro={qual === 'noite'} altura={46} className="tela-entra" />
+      <div className="relative h-[370px] overflow-hidden rounded-b-[36px]">
+        <Ceu qual={qual} epoca={epoca} />
+        {comBoneco && <Clima epoca={epoca} />}
+        <div className="relative mx-auto max-w-md px-5 pt-11">
+          <Logo claro={qual === 'noite'} altura={42} className="tela-entra" />
           {comBoneco && (
-            <div className={`tela-entra mt-6 max-w-[62%] ${CEU[qual].texto}`} style={{ animationDelay: '.06s' }}>
+            <div className={`tela-entra mt-7 max-w-[50%] ${CEU[qual].texto}`} style={{ animationDelay: '.06s' }}>
               <p className={`text-sm font-bold ${CEU[qual].sub}`}>{CEU[qual].ola}</p>
-              <p className="mt-0.5 text-[30px] font-extrabold leading-[1.02] tracking-tight">Que bom ter você aqui.</p>
+              <p className="mt-1 text-[31px] max-[379px]:text-[27px] font-extrabold leading-[1.02] tracking-tight">Que bom ter você aqui.</p>
             </div>
           )}
         </div>
       </div>
       <div className="relative mx-auto -mt-20 max-w-md px-5">
-        {comBoneco && <img src="/corpo/frente.webp" alt="" width="560" height="1235" className="pointer-events-none absolute -top-[150px] right-3 -z-0 w-[136px]" />}
+        {comBoneco && (
+          <>
+            <Astro qual={qual} className="-top-[218px] right-7 h-32 w-32" />
+            <PabloFala pose={epoca} falas={FALAS} className="bottom-full right-2 -mb-6 h-[262px] max-[379px]:h-[232px]" />
+          </>
+        )}
         <div className="tela-entra relative rounded-[28px] bg-white p-6 text-tinta shadow-[0_24px_60px_-28px_rgba(10,56,58,0.45)]" style={{ animationDelay: '.12s' }}>
           {children}
         </div>

@@ -77,12 +77,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .natal-luz { filter: drop-shadow(0 0 3px var(--cor)); animation: natal-pisca 1.8s ease-in-out infinite; }
 @keyframes natal-pisca { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; filter: none; } }
-.natal-gorro { transform: rotate(-14deg); transform-origin: 30% 90%; animation: natal-balanca 3.2s ease-in-out infinite; }
-@keyframes natal-balanca { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(-10deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .natal-neve { display: none; }
-  .natal-luz, .natal-gorro { animation: none; }
+  .natal-luz { animation: none; }
   .revelar { opacity: 1; transform: none; transition: none; }
   .seg-tratado, .barra-crescer, .marca-texto { animation: none; }
   .pa-traco, .pa-surge, .pa-pop { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; }
@@ -165,3 +163,18 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .ceu-estrela, .ceu-astro, .ceu-serra, .abre-suave, .onda, .coracao-bate, .vira-corpo, .varre-corpo, .story-barra { animation: none; }
 }
+
+/* O Pablo chega e respira; folhas, pétalas, névoa e fogos de cada época */
+.pablo-chega { transform-origin: 50% 100%; animation: pablo-chega .8s cubic-bezier(.2,1.1,.3,1) both, pablo-respira 4.5s ease-in-out .9s infinite; }
+@keyframes pablo-chega { from { transform: translateY(46%) scale(.94); opacity: 0; } }
+@keyframes pablo-respira { 0%, 100% { transform: none; } 50% { transform: scale(1.012, 1.018) rotate(.5deg); } }
+.clima-folha { animation: clima-folha linear infinite; }
+@keyframes clima-folha { 0% { transform: translate3d(0,-10px,0) rotate(0); } 50% { transform: translate3d(var(--deriva),190px,0) rotate(200deg); } 90% { opacity: .9; } 100% { transform: translate3d(0,390px,0) rotate(390deg); opacity: 0; } }
+.clima-nevoa { animation: clima-nevoa 24s ease-in-out infinite alternate; }
+@keyframes clima-nevoa { to { transform: translateX(30%); } }
+.clima-estouro { opacity: 0; animation: clima-estouro 4.4s ease-out infinite; }
+@keyframes clima-estouro { 0% { transform: scale(.1); opacity: 0; } 8% { opacity: 1; } 30% { transform: scale(1); opacity: .9; } 48%, 100% { transform: scale(1.12); opacity: 0; } }
+.pablo-vivo { animation: none; }
+.pablo-pulo { transform-origin: 50% 100%; animation: pablo-pulo .55s cubic-bezier(.3,.9,.4,1.2); }
+@keyframes pablo-pulo { 20% { transform: scale(1.05,.94); } 50% { transform: translateY(-14px) scale(.98,1.03); } 80% { transform: scale(1.02,.98); } }
+@media (prefers-reduced-motion: reduce) { .clima { display: none; } .pablo-chega, .pablo-pulo { animation: none; } }

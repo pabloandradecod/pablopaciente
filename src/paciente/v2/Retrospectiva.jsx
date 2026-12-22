@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Simbolo } from '../../components/ui/Logo.jsx'
+import { Pablo, RostoPablo } from './Pablo.jsx'
 import Icone from '../../components/ui/Icone.jsx'
 import { BotaoGrande, comemorar, semMovimento, Sobre, useTelaCheia } from './comum.jsx'
 
@@ -46,14 +46,14 @@ export function BannerRetrospectiva({ r, aoAbrir }) {
 function telas(r, nome) {
   const p = (n, um, v) => (n === 1 ? um : v)
   return [
-    { fundo: 'linear-gradient(170deg,#0A383A,#041b1d)', sobre: r.ano ? `Retrospectiva ${r.ano}` : 'Sua história', grande: `${nome}, isso é sobre você.`, texto: 'Toque na tela para passar.' },
+    { pose: 'acena', fundo: 'linear-gradient(170deg,#0A383A,#041b1d)', sobre: r.ano ? `Retrospectiva ${r.ano}` : 'Sua história', grande: `${nome}, isso é sobre você.`, texto: 'Toque na tela para passar.' },
     { fundo: 'linear-gradient(170deg,#FFCD53,#FFB93B)', escuro: true, sobre: longa(r.inicio), grande: 'Foi o dia em que você decidiu se cuidar.', texto: r.dias >= 14 ? `De lá para cá, já são ${r.dias} dias.` : 'E já deu o primeiro passo, que costuma ser o mais difícil.' },
     { fundo: 'linear-gradient(170deg,#006B68,#0A383A)', sobre: 'No consultório', numero: r.consultas, grande: p(r.consultas, 'consulta comigo', 'consultas comigo'), texto: r.regioes > 0 ? p(r.regioes, 'Um segmento da sua coluna recebeu cuidado.', `${r.regioes} segmentos da sua coluna receberam cuidado.`) : 'Cada uma pensada para o seu caso.' },
     r.dor && { fundo: 'linear-gradient(170deg,#DEF2E9,#A8DCCB)', escuro: true, sobre: 'A dor', de: r.dor.de, numero: r.dor.para, grande: `De ${r.dor.de} para ${r.dor.para}`, texto: `${r.dor.texto[0].toUpperCase()}${r.dor.texto.slice(1)}. Cada caso tem seu tempo, e esse é o seu.` },
     (r.cuidado > 0 || r.exercicios > 0) && (r.cuidado > 0
       ? { fundo: 'linear-gradient(170deg,#0A383A,#041b1d)', sobre: 'Em casa', numero: r.cuidado, grande: p(r.cuidado, 'dia de exercício registrado', 'dias de exercício registrados'), texto: 'Ninguém fez isso por você. Foi você.' }
       : { fundo: 'linear-gradient(170deg,#0A383A,#041b1d)', sobre: 'Em casa', numero: r.exercicios, grande: p(r.exercicios, 'exercício escolhido para você', 'exercícios escolhidos para você'), texto: 'Estão aqui, esperando você. Que tal começar hoje?' }),
-    { fim: true, fundo: 'linear-gradient(170deg,#006B68,#041b1d)', sobre: r.ano ? `Que venha ${r.ano + 1}` : 'Seguimos juntos', grande: `Obrigado por confiar em mim, ${nome}.`, texto: 'Aqui você não é mais um. Quando precisar, é só me chamar.' }
+    { fim: true, pose: 'carinho', fundo: 'linear-gradient(170deg,#006B68,#041b1d)', sobre: r.ano ? `Que venha ${r.ano + 1}` : 'Seguimos juntos', grande: `Obrigado por confiar em mim, ${nome}.`, texto: 'Aqui você não é mais um. Quando precisar, é só me chamar.' }
   ].filter(Boolean)
 }
 
@@ -88,7 +88,7 @@ export default function Retrospectiva({ r, nome, aoFechar }) {
             ))}
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-extrabold"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-white"><Simbolo tamanho={23} /></span> Dr. Pablo</span>
+            <span className="flex items-center gap-2 text-sm font-extrabold"><RostoPablo tamanho={40} /> Dr. Pablo</span>
             <span className="flex">
               {!t.fim && <button type="button" onClick={() => setPausa(!pausa)} aria-label={pausa ? 'Continuar' : 'Pausar'} className="flex h-11 w-11 items-center justify-center"><Icone nome={pausa ? 'play' : 'parar'} tamanho={20} /></button>}
               <button type="button" autoFocus onClick={aoFechar} aria-label="Fechar" className="flex h-11 w-11 items-center justify-center"><Icone nome="x" tamanho={22} /></button>
@@ -96,6 +96,12 @@ export default function Retrospectiva({ r, nome, aoFechar }) {
           </div>
         </div>
         <div key={i} className="relative flex flex-1 flex-col justify-center px-7" aria-live="polite">
+          {t.pose && (
+            <div className={`relative mb-6 h-[clamp(150px,30vh,280px)] w-fit overflow-hidden rounded-b-[36px] pr-6 ${t.fim ? '[@media(max-height:739px)]:hidden' : ''}`}>
+              <span className="ceu-astro absolute bottom-[8%] left-1/2 aspect-square h-[72%] -translate-x-1/2 rounded-full bg-destaque" />
+              <Pablo pose={t.pose} className="relative -mb-[10%] h-[112%] w-auto max-w-none" />
+            </div>
+          )}
           <Sobre className="tela-entra opacity-80">{t.sobre}</Sobre>
           {t.numero != null && (
             <p className="tela-entra mt-2 flex items-baseline gap-4 text-[clamp(120px,40vw,190px)] font-extrabold leading-[0.86] tracking-[-0.06em]" style={{ animationDelay: '.12s' }}>
@@ -150,7 +156,7 @@ function Compartilhar({ ano }) {
 async function gerarImagem(ano) {
   await Promise.all(['900', '700'].map((p) => document.fonts?.load(`${p} 40px Montserrat`).catch(() => null)))
   const img = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src })
-  const logo = await img('/marca/logo-completa-branca.webp')
+  const [logo, pablo] = await Promise.all(['/marca/logo-completa-branca.webp', '/pablo/comemora.webp'].map(img))
   const c = document.createElement('canvas')
   c.width = 1080; c.height = 1920
   const g = c.getContext('2d')
@@ -158,17 +164,18 @@ async function gerarImagem(ano) {
   f.addColorStop(0, '#0F7A78'); f.addColorStop(0.55, '#0A383A'); f.addColorStop(1, '#041b1d')
   g.fillStyle = f; g.fillRect(0, 0, 1080, 1920)
   // sol e serra
-  g.fillStyle = '#FFCD53'; g.beginPath(); g.arc(790, 1130, 170, 0, 7); g.fill()
+  g.fillStyle = '#FFCD53'; g.beginPath(); g.arc(720, 1300, 250, 0, 7); g.fill()
   for (const [cor, y] of [['#1F8580', 0], ['#0E5A5A', 110], ['#062A2C', 230]]) {
     g.fillStyle = cor; g.beginPath(); g.moveTo(0, 1330 + y)
     g.bezierCurveTo(150, 1270 + y, 250, 1290 + y, 350, 1170 + y); g.bezierCurveTo(400, 1120 + y, 430, 1190 + y, 480, 1240 + y)
     g.bezierCurveTo(520, 1100 + y, 570, 1080 + y, 630, 1200 + y); g.bezierCurveTo(700, 1140 + y, 760, 1160 + y, 830, 1270 + y); g.bezierCurveTo(930, 1310 + y, 1000, 1290 + y, 1080, 1320 + y)
     g.lineTo(1080, 1920); g.lineTo(0, 1920); g.fill()
   }
+  g.drawImage(pablo, 440, 1130, 616, 770)
   g.fillStyle = '#FFCD53'; g.font = '900 250px Montserrat, sans-serif'; if (ano) g.fillText(String(ano), 78, 560)
   g.fillStyle = '#fff'; g.font = '900 112px Montserrat, sans-serif'
   const linhas = ano ? ['O ano em que', 'eu cuidei', 'de mim.'] : ['Eu escolhi', 'cuidar', 'de mim.']
   linhas.forEach((l, k) => g.fillText(l, 88, (ano ? 730 : 560) + k * 122))
-  g.drawImage(logo, 90, 1650, (110 * logo.width) / logo.height, 110)
+  g.drawImage(logo, 88, 1740, (110 * logo.width) / logo.height, 110)
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error())), 'image/png'))
 }

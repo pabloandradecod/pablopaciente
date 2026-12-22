@@ -1,48 +1,6 @@
-// Clima de Natal no link do paciente: liga sozinho de 1º de dezembro a 6 de janeiro (Dia de Reis).
-// Para testar fora da época: ?natal=1 (liga) ou ?natal=0 (desliga).
+import { RostoPablo } from './v2/Pablo.jsx'
 
-export function ehNatal(hoje = new Date()) {
-  try {
-    const p = new URLSearchParams(window.location.search).get('natal')
-    if (p === '1') return true
-    if (p === '0') return false
-  } catch { /* sem window */ }
-  const m = hoje.getMonth(), d = hoje.getDate()
-  return m === 11 || (m === 0 && d <= 6)
-}
-
-export function anoNovo(hoje = new Date()) {
-  return hoje.getMonth() === 11 ? hoje.getFullYear() + 1 : hoje.getFullYear()
-}
-
-// Gorrinho de Papai Noel (fica inclinado sobre o "O" do "Olá").
-export function GorroNatal({ className = '' }) {
-  return (
-    <svg viewBox="0 0 120 100" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id="gorro-vermelho" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#E5484D" />
-          <stop offset="1" stopColor="#B4232A" />
-        </linearGradient>
-        <radialGradient id="gorro-pele" cx="0.4" cy="0.35" r="0.7">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#E6ECEC" />
-        </radialGradient>
-      </defs>
-      {/* corpo do gorro, caindo para a direita */}
-      <path d="M14 74 C20 40 44 14 74 12 C92 11 104 22 108 40 C100 32 90 30 82 34 C88 48 92 62 94 74 Z" fill="url(#gorro-vermelho)" />
-      <path d="M74 12 C92 11 104 22 108 40 C102 36 96 34 90 34 C88 26 82 18 74 12 Z" fill="#000" opacity="0.12" />
-      {/* pompom */}
-      <circle cx="106" cy="44" r="11" fill="url(#gorro-pele)" />
-      {/* barra de pelúcia */}
-      <rect x="6" y="68" width="96" height="22" rx="11" fill="url(#gorro-pele)" />
-      <g fill="#C9D4D4" opacity="0.7">
-        <circle cx="22" cy="80" r="2" /><circle cx="38" cy="76" r="1.6" /><circle cx="54" cy="82" r="2" /><circle cx="70" cy="77" r="1.6" /><circle cx="86" cy="81" r="2" />
-      </g>
-    </svg>
-  )
-}
-
+// Enfeites de Natal e recado de fim de ano. As datas ficam em v2/epoca.js.
 // Neve leve caindo no topo da página (desliga com "reduzir movimento").
 const FLOCOS = Array.from({ length: 26 }, (_, i) => ({
   x: (i * 37.7) % 100,
@@ -92,31 +50,22 @@ export function CordaoLuzes() {
   )
 }
 
-// Recado de boas festas do Dr. Pablo.
-export function BoasFestas({ nome }) {
+// Recado de fim de ano do Dr. Pablo.
+export function BoasFestas({ nome, epoca }) {
+  const hoje = new Date()
+  const virou = hoje.getMonth() === 0
+  const ano = virou ? hoje.getFullYear() : hoje.getFullYear() + 1
+  const [titulo, texto] = epoca === 'natal'
+    ? [`Feliz Natal, ${nome}!`, `Obrigado por confiar no nosso cuidado este ano. Que ${ano} chegue leve, com saúde e gente boa por perto.`]
+    : virou
+      ? [`Feliz ${ano}, ${nome}!`, 'Ano novo, mesmo combinado: você faz a sua parte em casa e eu faço a minha aqui.']
+      : [`${ano} está chegando, ${nome}!`, 'Obrigado por este ano. Descanse, aproveite a família, e no ano que vem a gente continua daqui.']
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-destaque/50 bg-destaque-claro p-4 text-petroleo-escuro">
-      <svg viewBox="0 0 100 100" className="pointer-events-none absolute -right-4 -top-4 h-28 w-28 text-destaque/40" aria-hidden="true">
-        <g stroke="currentColor" strokeWidth="5" strokeLinecap="round" fill="none">
-          {[0, 60, 120].map((a) => <line key={a} x1="50" y1="8" x2="50" y2="92" transform={`rotate(${a} 50 50)`} />)}
-          {[0, 60, 120, 180, 240, 300].map((a) => <path key={a} d="M40 22 L50 32 L60 22" transform={`rotate(${a} 50 50)`} />)}
-        </g>
-      </svg>
-      <div className="relative flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white">
-          <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
-            <path d="M12 2 L16 8 H14 L18 13 H15.5 L19.5 18 H4.5 L8.5 13 H6 L10 8 H8 Z" fill="#7BD88F" />
-            <rect x="10.6" y="18" width="2.8" height="3.4" rx="0.6" fill="#E9C46A" />
-            <circle cx="12" cy="2.4" r="1.6" fill="#FFCD53" />
-          </svg>
-        </span>
-        <div className="min-w-0">
-          <p className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-petroleo">Boas festas</p>
-          <p className="mt-0.5 text-[15px] font-bold leading-snug">
-            Feliz Natal, {nome}! Obrigado por confiar no nosso cuidado este ano.
-          </p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-cinza-600">Que {anoNovo()} chegue leve, com saúde e bons momentos. — Dr. Pablo Andrade</p>
-        </div>
+    <div className="mt-4 flex items-start gap-3.5 rounded-[28px] bg-destaque-claro p-5 text-petroleo-escuro">
+      <RostoPablo tamanho={52} />
+      <div className="min-w-0">
+        <p className="text-[19px] font-extrabold leading-tight tracking-tight">{titulo}</p>
+        <p className="mt-1.5 text-[16px] font-semibold leading-snug text-petroleo-escuro/80">{texto}</p>
       </div>
     </div>
   )

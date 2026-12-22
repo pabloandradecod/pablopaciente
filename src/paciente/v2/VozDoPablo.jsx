@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { pacienteAudio, pacienteMensagemVista } from '../../lib/api.js'
-import { Simbolo } from '../../components/ui/Logo.jsx'
+import { RostoPablo } from './Pablo.jsx'
 import Icone from '../../components/ui/Icone.jsx'
 import { comemorar, Sobre } from './comum.jsx'
 
@@ -73,7 +73,7 @@ export default function VozDoPablo({ mensagem: m, acesso, nome, aoMudar }) {
     <section data-tour="voz" className="relative overflow-hidden rounded-[28px] bg-petroleo-escuro p-5 text-white shadow-[0_18px_40px_-24px_rgba(10,56,58,0.9)]">
       <div className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-[#7FE7DC]/10 blur-2xl" />
       <div className="relative flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white"><Simbolo tamanho={28} /></span>
+        <RostoPablo tamanho={50} className="ring-2 ring-white/25" />
         <div className="min-w-0 flex-1">
           <Sobre className="text-destaque">{m.vista ? 'Mensagem do Dr. Pablo' : 'Mensagem nova para você'}</Sobre>
           <p className="text-[13px] font-semibold text-white/70">Dr. Pablo, {quando}</p>

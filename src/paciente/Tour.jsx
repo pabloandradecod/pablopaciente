@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import Icone from '../components/ui/Icone.jsx'
-import { Simbolo } from '../components/ui/Logo.jsx'
+import { Pablo } from './v2/Pablo.jsx'
 
 // Tour da primeira entrada: passa pelas abas e destaca cada parte do link com uma explicação curta.
 // Partes que o paciente não tem (ex.: sem treino de academia) são puladas sozinhas.
@@ -110,15 +110,16 @@ export default function Tour({ nome, irPara, aoFechar }) {
     return (
       <div className="fixed inset-0 z-[70] flex items-center justify-center bg-petroleo-escuro/75 p-5 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="tour-titulo">
         <div className="tela-entra w-full max-w-sm overflow-hidden rounded-[30px] bg-white text-center shadow-2xl">
-          <div className="bg-petroleo-escuro px-6 pb-6 pt-7 text-white">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white">
-              <Simbolo tamanho={40} />
-            </span>
-            <h2 id="tour-titulo" className="mt-4 text-[26px] font-extrabold leading-[1.1] tracking-tight">
+          <div className="relative h-[210px] overflow-hidden bg-[linear-gradient(180deg,#A9E3DA,#FFF0C9)]">
+            <span className="absolute left-1/2 top-5 h-36 w-36 -translate-x-1/2 rounded-full bg-destaque/80" />
+            <Pablo pose={passo.id === 'inicio' ? 'acena' : 'comemora'} className="absolute -bottom-14 left-1/2 -ml-[92px] h-[250px] w-auto" />
+          </div>
+          <div className="px-6 pt-5 text-petroleo-escuro">
+            <h2 id="tour-titulo" className=" text-[26px] font-extrabold leading-[1.1] tracking-tight">
               {passo.id === 'inicio' ? `Que bom ter você aqui${nome ? `, ${nome}` : ''}!` : `Pronto${nome ? `, ${nome}` : ''}!`}
             </h2>
           </div>
-          <div className="px-6 pb-6 pt-5">
+          <div className="px-6 pb-6 pt-2">
             <p className="text-[16px] leading-relaxed text-cinza-600">
               {passo.id === 'inicio'
                 ? 'Este é o seu espaço comigo. Em menos de um minuto eu te mostro onde fica cada coisa, para nada passar despercebido.'
