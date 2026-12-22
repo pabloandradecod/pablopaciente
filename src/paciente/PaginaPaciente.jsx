@@ -23,7 +23,7 @@ import { BoasFestas } from './Natal.jsx'
 import Clima from './v2/Clima.jsx'
 import { epocaAtual } from './v2/epoca.js'
 import { Pablo, PabloFala, RostoPablo } from './v2/Pablo.jsx'
-import { CheckinCard, CheckinsAnteriores, RotinaCrise } from './Retorno.jsx'
+import { CheckinsAnteriores, RotinaCrise } from './Retorno.jsx'
 import Logo, { Simbolo } from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import { nomeSegmento, TODOS_CODIGOS } from '../components/coluna/segmentos.js'
@@ -34,13 +34,10 @@ import AnalisePostural from '../painel/AnalisePostural.jsx'
 import { normalizarPostura } from '../lib/assistente.js'
 import { animacao3d } from '../components/MidiaExercicio.jsx'
 import Ceu, { Astro, CEU, periodo } from './v2/Ceu.jsx'
-import Diario from './v2/Diario.jsx'
 import VozDoPablo from './v2/VozDoPablo.jsx'
 import Licoes from './v2/Licoes.jsx'
 import { CartaoLembrete, FolhaLembrete, useLembrete } from './v2/Lembrete.jsx'
-import Checkup, { AbaCheckup, CartaoCheckup } from './v2/Checkup.jsx'
 import Retrospectiva, { BannerRetrospectiva, resumoRetrospectiva } from './v2/Retrospectiva.jsx'
-import GraficoDiario from './v2/GraficoDiario.jsx'
 import { cartao, comemorar, guardar, isoLocal, ler, toque } from './v2/comum.jsx'
 
 
@@ -251,7 +248,6 @@ function Conteudo({ dados, acesso }) {
 
   // Novidades do 2.0. Se o banco não responder a parte nova, "extras" fica nulo e o resto do link segue normal.
   const [extras, setExtras] = useState(dados.extras || null)
-  const [checkup, setCheckup] = useState(false)
   const [retro, setRetro] = useState(false)
   const [parteEvolucao, setParteEvolucao] = useState(null)
   const retrospectiva = useMemo(() => resumoRetrospectiva({ sessoes, exercicios, protocolo, extras }), [sessoes, exercicios, protocolo, extras])
@@ -262,7 +258,6 @@ function Conteudo({ dados, acesso }) {
   }
   const lembrete = useLembrete(acesso, protoSit?.fim)
   const temLembrete = !!extras && exercicios.length > 0 && !protoSit?.terminou
-  const fecharCheckup = useCallback(() => setCheckup(false), [])
   const fecharRetro = useCallback(() => setRetro(false), [])
 
   const mudarFeitos = (lista) => {
@@ -336,10 +331,8 @@ function Conteudo({ dados, acesso }) {
             aoPedirRetorno={() => setTriagem(true)}
             extras={extras}
             setExtras={setExtras}
-            aoDiario={aoDiario}
             retrospectiva={retrospectiva}
             aoRetro={() => setRetro(true)}
-            aoCheckup={() => setCheckup(true)}
             lembrete={temLembrete ? lembrete : null}
           />
         )}
@@ -425,7 +418,7 @@ function Conteudo({ dados, acesso }) {
           </>
         )}
 
-        {aba === 'evolucao' && <AbaEvolucao key={parteEvolucao || 'e'} inicial={parteEvolucao} extras={extras} aoCheckup={() => setCheckup(true)} retrospectiva={retrospectiva} aoRetro={() => setRetro(true)} dados={dados} protocolo={protocolo} irPara={irPara} sessoes={sessoes} comDor={comDor} checkins={dados.checkins} postura={postura} exercicios={exercicios} />}
+        {aba === 'evolucao' && <AbaEvolucao key={parteEvolucao || 'e'} inicial={parteEvolucao} retrospectiva={retrospectiva} aoRetro={() => setRetro(true)} dados={dados} protocolo={protocolo} irPara={irPara} sessoes={sessoes} comDor={comDor} checkins={dados.checkins} postura={postura} exercicios={exercicios} />}
 
         {aba === 'ajuda' && (
           <AbaAjuda paciente={paciente} protocolo={protocolo} exercicios={exercicios} crise={dados.crise} aoPedirRetorno={() => setTriagem(true)} aoVerTour={() => setTour(true)} lembrete={temLembrete ? lembrete : null} />
@@ -467,7 +460,6 @@ function Conteudo({ dados, acesso }) {
         aoSentir={extras ? (s) => anotar({ sensacao: s }) : null}
       />
     )}
-    {checkup && <Checkup acesso={acesso} nome={paciente.primeiro_nome} anterior={extras?.checkups?.at(-1)} comCamera={!!extras?.testes_liberados} aoFechar={fecharCheckup} aoSalvar={(c) => setExtras((x) => ({ ...x, checkups: [...x.checkups, c] }))} />}
     {retro && retrospectiva && <Retrospectiva r={retrospectiva} nome={paciente.primeiro_nome} aoFechar={fecharRetro} />}
     {triagem && <Triagem token={acesso.token} chave={acesso.chave} nome={paciente.nome} crise={dados.crise} aoFechar={() => setTriagem(false)} />}
     {lembrete.aberto && <FolhaLembrete l={lembrete} />}
@@ -500,7 +492,7 @@ function RecadoDoDr() {
   const texto = recadoDaSemana(manual)
   return (
     <div data-tour="recado" className={`mt-4 flex gap-3.5 p-5 ${cartao}`}>
-      <RostoPablo tamanho={52} />
+      <RostoPablo tamanho={56} foto />
       <div className="min-w-0">
         <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-petroleo">Recado do Dr. Pablo</p>
         <p className="mt-1.5 text-[17px] font-semibold leading-snug text-petroleo-escuro">“{texto}”</p>
@@ -509,7 +501,7 @@ function RecadoDoDr() {
   )
 }
 
-function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, epoca, minutos, aoComecar, aoPedirRetorno, extras, setExtras, aoDiario, retrospectiva, aoRetro, aoCheckup, lembrete }) {
+function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, epoca, minutos, aoComecar, aoPedirRetorno, extras, setExtras, retrospectiva, aoRetro, lembrete }) {
   const hoje = new Date()
   const dataHoje = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   const qtd = exercicios.filter((e) => feitos.includes(e.nome)).length
@@ -557,8 +549,6 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
 
       <div className="relative -mt-12 space-y-4">
         {mostrarMensagem && <VozDoPablo key={mensagem.id} mensagem={mensagem} acesso={acesso} nome={paciente.primeiro_nome} aoMudar={(m) => setExtras((x) => ({ ...x, mensagens: x.mensagens.map((y) => (y.id === m.id ? m : y)) }))} />}
-        {extras && <Diario acesso={acesso} extras={extras} aoSalvar={aoDiario} temCrise={dados.crise?.length > 0} aoCrise={() => irPara('ajuda')} aoPedirRetorno={aoPedirRetorno} />}
-        {dados.checkin_pendente && !extras && <CheckinCard acesso={acesso} nome={paciente.primeiro_nome} ultimaSessao={sessoes.at(-1)} />}
       </div>
 
       {/* Rotina de hoje */}
@@ -603,8 +593,6 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
       {temporada && <BannerRetrospectiva r={retrospectiva} aoAbrir={() => { setViuRetro(retrospectiva.ano); guardar('pp_retro', retrospectiva.ano); aoRetro() }} />}
 
       {dados.parecer?.parecer?.titulo_paciente && <AvisoParecer parecer={dados.parecer} aoAbrir={() => irPara('plano')} />}
-
-      {extras && <CartaoCheckup checkups={extras.checkups} aoAbrir={aoCheckup} aoVer={() => irPara('evolucao', 'checkup')} />}
 
       <SeuProgresso extras={extras} dados={dados} sessoes={sessoes} protocolo={protocolo} protoSit={protoSit} irPara={irPara} />
 
@@ -660,7 +648,6 @@ function SeuProgresso({ extras, dados, sessoes, protocolo, protoSit, irPara }) {
   const diario = extras?.diario || []
   // Dia com exercício feito conta mesmo para quem não tem protocolo com prazo.
   const feitosSet = new Set([...(protocolo?.dias || []).map((d) => String(d).slice(0, 10)), ...diario.filter((d) => d.feitos > 0).map((d) => d.dia)])
-  const anotados = new Set(diario.map((d) => d.dia))
   const naSemana = dias.filter((d) => feitosSet.has(isoLocal(d))).length
 
   const consultasFeitas = plano ? Math.min(sessoes.length, plano.sessoes) : 0
@@ -696,12 +683,11 @@ function SeuProgresso({ extras, dados, sessoes, protocolo, protoSit, irPara }) {
                   >
                     {feito ? <Icone nome="check" tamanho={18} espessura={2.6} /> : d.getDate()}
                   </span>
-                  <span className={`h-1.5 w-1.5 rounded-full ${anotados.has(isoLocal(d)) ? 'bg-destaque' : 'bg-transparent'}`} aria-hidden="true" />
                 </div>
               )
             })}
           </div>
-          {!ativo && <p className="mt-2 text-[14px] font-semibold text-cinza-600">{naSemana ? 'Cada dia marcado é um dia que você fez exercício.' : 'Fez exercício, o dia ganha um check.'}{anotados.size > 0 && ' O ponto amarelo é o seu diário.'}</p>}
+          {!ativo && <p className="mt-2 text-[14px] font-semibold text-cinza-600">{naSemana ? 'Cada dia marcado é um dia que você fez exercício.' : 'Fez exercício, o dia ganha um check.'}</p>}
           {ativo && <><p className="mt-2 text-[15px] font-semibold text-petroleo-escuro">
             {Math.min(naSemana, protoSit.porSemana)} de {protoSit.porSemana} dias nesta semana
           </p>
@@ -844,11 +830,10 @@ function ListaExercicios({ exercicios, feitos, postura }) {
 
 // ---------------------------------------------------------------- aba Evolução
 
-function AbaEvolucao({ inicial, extras, aoCheckup, retrospectiva, aoRetro, dados, protocolo, irPara, sessoes, comDor, checkins, postura, exercicios }) {
+function AbaEvolucao({ inicial, retrospectiva, aoRetro, dados, protocolo, irPara, sessoes, comDor, checkins, postura, exercicios }) {
   const opcoes = [
     sessoes.length > 0 || postura || protocolo ? ['linha', 'Linha do tempo'] : null,
-    comDor.length > 0 || checkins?.length > 0 || extras?.diario?.some((d) => d.dor != null) ? ['resumo', 'Dor'] : null,
-    extras?.checkups?.length ? ['checkup', 'Check-up'] : null,
+    comDor.length > 0 || checkins?.length > 0 ? ['resumo', 'Dor'] : null,
     postura ? ['postura', 'Postura'] : null,
     sessoes.length > 0 ? ['consultas', 'Consultas'] : null
   ].filter(Boolean)
@@ -900,10 +885,7 @@ function AbaEvolucao({ inicial, extras, aoCheckup, retrospectiva, aoRetro, dados
 
       {parte === 'linha' && retrospectiva && <BannerRetrospectiva r={retrospectiva} aoAbrir={aoRetro} />}
 
-      {parte === 'resumo' && <DiarioGrafico diario={extras?.diario || []} />}
       {parte === 'resumo' && <Evolucao sessoes={comDor} checkins={checkins} />}
-
-      {parte === 'checkup' && <AbaCheckup checkups={extras.checkups} aoAbrir={aoCheckup} />}
 
       {parte === 'postura' && postura && (
         <div>
@@ -1124,18 +1106,6 @@ function Evolucao({ sessoes, checkins }) {
         </div>
       )}
     </>
-  )
-}
-
-function DiarioGrafico({ diario }) {
-  const n = diario.filter((d) => d.dor != null).length
-  if (n < 2) return null
-  return (
-    <div className={`mb-4 p-6 ${cartao}`}>
-      <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Seu diário</h2>
-      <p className="mb-4 mt-1 text-[15px] text-cinza-600">A dor nos dias em que você anotou, últimos 30 dias.</p>
-      <GraficoDiario diario={diario} />
-    </div>
   )
 }
 

@@ -51,6 +51,7 @@ export function PabloFala({ pose, falas, className = '' }) {
   )
 }
 
-export function RostoPablo({ tamanho = 48, className = '' }) {
-  return <img src="/pablo/rosto.webp" alt="" width={tamanho} height={tamanho} style={{ width: tamanho, height: tamanho }} className={`shrink-0 rounded-full object-cover ${className}`} />
+// foto: a foto de verdade do Dr. Pablo, usada nos recados. No resto, o personagem.
+export function RostoPablo({ tamanho = 48, foto = false, className = '' }) {
+  return <img src={`/pablo/${foto ? 'foto' : 'rosto'}.webp`} alt="" width={tamanho} height={tamanho} style={{ width: tamanho, height: tamanho }} className={`shrink-0 rounded-full object-cover ${className}`} />
 }

@@ -62,7 +62,7 @@ export function BoasFestas({ nome, epoca }) {
       : [`${ano} está chegando, ${nome}!`, 'Obrigado por este ano. Descanse, aproveite a família, e no ano que vem a gente continua daqui.']
   return (
     <div className="mt-4 flex items-start gap-3.5 rounded-[28px] bg-destaque-claro p-5 text-petroleo-escuro">
-      <RostoPablo tamanho={52} />
+      <RostoPablo tamanho={56} foto />
       <div className="min-w-0">
         <p className="text-[19px] font-extrabold leading-tight tracking-tight">{titulo}</p>
         <p className="mt-1.5 text-[16px] font-semibold leading-snug text-petroleo-escuro/80">{texto}</p>

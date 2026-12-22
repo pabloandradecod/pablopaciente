@@ -32,6 +32,15 @@ export async function listarPacientes() {
       .order('nome')
   )
 }
+// Lista completa para a planilha: só cadastro e datas, nada clínico.
+export async function pacientesParaPlanilha() {
+  const todos = []
+  for (let i = 0; ; i += 500) {
+    const parte = checar(await supabase.from('pacientes').select('id, nome, whatsapp, data_nascimento, primeira_consulta, criado_em, sessoes(data)').order('nome').order('id').range(i, i + 499))
+    todos.push(...parte)
+    if (parte.length < 500) return todos
+  }
+}
 export async function lerPaciente(id) {
   return checar(await supabase.from('pacientes').select('*').eq('id', id).single())
 }
@@ -222,9 +231,6 @@ export async function pacienteDados(token, chave) {
   if (!d) return d
   return { ...d, exercicios: d.exercicios?.map(comAnimacao), crise: d.crise?.map(comAnimacao) }
 }
-export async function pacienteCheckin(token, chave, dor, exercicios) {
-  return checar(await supabase.rpc('paciente_checkin', { p_token: token, p_chave: chave, p_dor: dor, p_exercicios: exercicios }))
-}
 export async function pacientePedirSOS(token, chave, triagem) {
   return checar(await supabase.rpc('paciente_pedir_sos', { p_token: token, p_chave: chave, p_triagem: triagem }))
 }
@@ -248,9 +254,6 @@ export async function pacienteExtras(token, chave) {
 export async function pacienteDiario(token, chave, dados) {
   return checar(await supabase.rpc('paciente_diario', { p_token: token, p_chave: chave, p_dados: dados }))
 }
-export async function pacienteCheckup(token, chave, dados) {
-  return checar(await supabase.rpc('paciente_checkup', { p_token: token, p_chave: chave, p_dados: dados }))
-}
 export async function pacienteMensagemVista(token, chave, id, coracao = null) {
   return checar(await supabase.rpc('paciente_mensagem_vista', { p_token: token, p_chave: chave, p_id: id, p_coracao: coracao }))
 }
@@ -262,13 +265,12 @@ export async function pacienteAudio(token, chave, id) {
 
 // ---------------- Cuidado (painel) ----------------
 export async function lerCuidado(pacienteId) {
-  const [diario, checkups, mensagens, lembretes] = await Promise.all([
-    supabase.from('diario').select('*').eq('paciente_id', pacienteId).order('dia', { ascending: false }).limit(60).then(checar),
-    supabase.from('checkups').select('*').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(24).then(checar),
+  const [diario, mensagens, lembretes] = await Promise.all([
+    supabase.from('diario').select('dia, exercicios_feitos, exercicios_total, sensacao').eq('paciente_id', pacienteId).order('dia', { ascending: false }).limit(60).then(checar),
     supabase.from('mensagens_pablo').select('*').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(30).then(checar),
     supabase.from('lembretes').select('id, hora, dias').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(1).then((r) => r.data || [])
   ])
-  return { diario: diario.reverse(), checkups, mensagens, lembrete: lembretes[0] || null }
+  return { diario: diario.reverse(), mensagens, lembrete: lembretes[0] || null }
 }
 export async function enviarMensagem(pacienteId, { texto, blob, duracao }) {
   let audio = null
@@ -291,19 +293,15 @@ export async function excluirMensagem(m) {
 export async function urlAudioPainel(caminho) {
   return checar(await supabase.storage.from('audios-pablo').createSignedUrl(caminho, 3600)).signedUrl
 }
-export async function liberarTestes(pacienteId, liberado) {
-  checar(await supabase.from('pacientes').update({ testes_camera: liberado }).eq('id', pacienteId).select('id'))
-}
 // Novidades dos pacientes na visão geral: últimos 14 dias.
 export async function novidadesCuidado() {
   const desde = new Date(Date.now() - 14 * 86400000).toISOString()
-  const [pacientes, diario, checkups, mensagens] = await Promise.all([
+  const [pacientes, diario, mensagens] = await Promise.all([
     supabase.from('pacientes').select('id, nome, whatsapp, data_nascimento').then(checar),
-    supabase.from('diario').select('*').gte('dia', desde.slice(0, 10)).then(checar),
-    supabase.from('checkups').select('id, paciente_id, mapa, atividades, testes, criado_em').gte('criado_em', desde).then(checar),
+    supabase.from('diario').select('paciente_id, dia, exercicios_feitos, sensacao').gte('dia', desde.slice(0, 10)).then(checar),
     supabase.from('mensagens_pablo').select('id, paciente_id, vista_em, coracao_em').gte('coracao_em', desde).then(checar)
   ])
-  return { pacientes, diario, checkups, mensagens }
+  return { pacientes, diario, mensagens }
 }
 
 // ---------------- Protocolo de exercícios (painel) ----------------
@@ -322,17 +320,15 @@ export async function salvarProtocolo(pacienteId, campos) {
 // ---------------- Retornos e plano ----------------
 export async function dadosRetornos() {
   const desde = new Date(Date.now() - 200 * 86400000).toISOString()
-  const [pacientes, sessoes, checkins, contatos, protocoloDias, diario] = await Promise.all([
+  const [pacientes, sessoes, checkins, contatos, protocoloDias, diasExercicio] = await Promise.all([
     supabase.from('pacientes').select('id, nome, whatsapp, plano_sessoes, protocolo_semanas, protocolo_dias_semana, protocolo_inicio, protocolo_ao_final, protocolo_reavaliacao_em').then(checar),
     supabase.from('sessoes').select('paciente_id, data, dor_antes, dor_depois').gte('data', desde.slice(0, 10)).then(checar),
     supabase.from('checkins').select('paciente_id, dor, exercicios, criado_em').gte('criado_em', desde).then(checar),
     supabase.from('contatos').select('paciente_id, motivo, criado_em').gte('criado_em', desde).then(checar),
     supabase.from('protocolo_dias').select('paciente_id, dia').gte('dia', desde.slice(0, 10)).then(checar).catch(() => []),
-    supabase.from('diario').select('paciente_id, dia, dor, exercicios_feitos, criado_em').gte('dia', desde.slice(0, 10)).then(checar).catch(() => [])
+    supabase.from('diario').select('paciente_id, dia').gt('exercicios_feitos', 0).gte('dia', desde.slice(0, 10)).then(checar).catch(() => [])
   ])
-  // O diário do link vale como check-in: a dor de hoje também pode pedir uma ligação.
-  const doDiario = diario.filter((d) => d.dor != null).map((d) => ({ paciente_id: d.paciente_id, dor: d.dor, exercicios: null, criado_em: d.criado_em, diario: true }))
-  return { pacientes, sessoes, checkins: [...checkins, ...doDiario], contatos, protocoloDias }
+  return { pacientes, sessoes, checkins, contatos, protocoloDias, diasExercicio }
 }
 export async function registrarContato(pacienteId, motivo) {
   return checar(await supabase.from('contatos').insert({ paciente_id: pacienteId, motivo }).select().single())

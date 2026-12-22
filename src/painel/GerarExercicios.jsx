@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  lerCuidado,
   assistenteDisponivel, chamarAssistente, chamarAssistenteProfundo, enviarFotoPostural, lerProtocolo, lerTreino, listarCheckins, listarExercicios,
   listarPrescricao, listarRegistrosAcademia, listarRelatorios, listarSessoes, salvarRelatorio, salvarTreino
 } from '../lib/api.js'
@@ -130,13 +129,12 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
       if (comParecer) {
         setEtapa('Escrevendo o parecer: carta ao paciente e carta ao médico...')
         try {
-          const [sessoes, relatorios, protocolo, checkins, academia, cuidado] = await Promise.all([
+          const [sessoes, relatorios, protocolo, checkins, academia] = await Promise.all([
             listarSessoes(paciente.id).catch(() => []),
             listarRelatorios(paciente.id).catch(() => []),
             lerProtocolo(paciente.id).catch(() => null),
             listarCheckins(paciente.id).catch(() => []),
-            listarRegistrosAcademia(paciente.id).catch(() => []),
-            lerCuidado(paciente.id).catch(() => ({ checkups: [], diario: [] }))
+            listarRegistrosAcademia(paciente.id).catch(() => [])
           ])
           const anteriores = relatorios.filter((r) => r.resposta?.postura).map((r) => ({ data: r.criado_em, postura: r.resposta.postura }))
           const rp = await chamarAssistenteProfundo({
@@ -152,9 +150,7 @@ export default function GerarExercicios({ paciente, campos, avaliacao, aoSalvar 
               prescricao: novas.filter((x) => x.incluir !== false),
               protocolo,
               checkins,
-              academia,
-              checkups: cuidado.checkups,
-              diario: cuidado.diario
+              academia
             }),
             esquema: ESQUEMA_PARECER
           })

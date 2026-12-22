@@ -110,7 +110,7 @@ export default function Retornos() {
                         )}
                       </div>
                       {item.checkin && (
-                        <span className="shrink-0 rounded-xl px-2.5 py-1 text-sm font-extrabold text-white" style={{ background: corDor(item.checkin.dor) }} title="Dor no check-in">
+                        <span className="shrink-0 rounded-xl px-2.5 py-1 text-sm font-extrabold text-white" style={{ background: corDor(item.checkin.dor) }} title="Dor informada no link">
                           {item.checkin.dor}
                         </span>
                       )}
@@ -133,7 +133,7 @@ export default function Retornos() {
           <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center">
             <Icone nome="check" tamanho={28} className="mx-auto text-ok" />
             <p className="mt-2 font-bold text-petroleo-escuro">Ninguém para chamar agora</p>
-            <p className="mt-1 text-sm text-cinza-600">Os pacientes aparecem aqui quando a dor sobe no check-in, quando param os exercícios, quando o protocolo termina ou quando ficam sem retorno.</p>
+            <p className="mt-1 text-sm text-cinza-600">Os pacientes aparecem aqui quando pedem reavaliação, quando param os exercícios, quando o protocolo termina ou quando ficam sem retorno.</p>
           </div>
         )}
       </div>
@@ -168,14 +168,14 @@ export default function Retornos() {
 
       {respostasSemana.length > 0 && (
         <section className="mt-8">
-          <h2 className="font-bold text-petroleo-escuro">Check-ins da semana</h2>
+          <h2 className="font-bold text-petroleo-escuro">Respostas da semana</h2>
           <p className="mb-2 text-xs text-cinza-600">Respostas dos pacientes no link nos últimos 7 dias.</p>
           <ul className="divide-y divide-cinza-100 rounded-2xl border border-cinza-100 bg-white">
             {respostasSemana.map((c, i) => (
               <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <Link to={`/painel/pacientes/${c.paciente_id}`} className="min-w-0 truncate font-semibold hover:text-petroleo">{c.paciente.nome}</Link>
                 <span className="flex shrink-0 items-center gap-3 text-xs text-cinza-600">
-                  {{ todos: 'exercícios: todos os dias', alguns: 'exercícios: alguns dias', nenhum: 'exercícios: não fez' }[c.exercicios] || 'pelo diário'}
+                  {{ todos: 'exercícios: todos os dias', alguns: 'exercícios: alguns dias', nenhum: 'exercícios: não fez' }[c.exercicios] || 'pelo link'}
                   <span className="rounded-lg px-2 py-0.5 text-sm font-extrabold text-white" style={{ background: corDor(c.dor) }}>{c.dor}</span>
                 </span>
               </li>

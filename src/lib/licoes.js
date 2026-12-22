@@ -8,7 +8,7 @@ export const LICOES = [
       'Noite mal dormida, preocupação e muito tempo parado deixam esse alarme mais sensível. Por isso a mesma coluna pode doer muito num dia e pouco no outro.',
       'Entender isso não é dizer que a dor é da sua cabeça. Ela é real. Só quer dizer que existe mais de um jeito de baixar o volume.'
     ],
-    pratica: ['Anote no diário como dormiu e como está a dor. Depois de alguns dias, dá para ver o que mexe com ela.', 'Na dúvida se é seguro se mover, me pergunte.'],
+    pratica: ['Repare em como você dormiu nos dias em que a dor aumenta. Depois de um tempo, dá para ver o que mexe com ela.', 'Na dúvida se é seguro se mover, me pergunte.'],
     fonte: 'Série sobre dor lombar, revista The Lancet, 2018'
   },
   {
@@ -76,7 +76,7 @@ export const LICOES = [
     partes: [
       'Quando um nervo fica irritado na região lombar, a dor pode aparecer no glúteo, na coxa ou no pé. O lugar que dói não é sempre o lugar que precisa de cuidado.',
       'Um bom sinal, em muitos casos, é a dor ir subindo da perna de volta para as costas, mesmo que as costas doam um pouco mais por um tempo.',
-      'Marque no mapa do Check-up até onde ela está descendo. Essa informação me ajuda muito.'
+      'Repare até onde ela está descendo e me conte na consulta. Essa informação me ajuda muito.'
     ],
     pratica: ['Observe qual posição faz a dor subir e qual faz descer.', 'Se um exercício faz a dor descer mais, pare e me avise.', 'Se perder força no pé ou na perna, procure atendimento na hora.'],
     fonte: 'Jensen e colaboradores, BMJ, 2019, e May e Aina, Manual Therapy, 2012'

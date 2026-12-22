@@ -11,6 +11,13 @@ export function formatarDataCurta(iso) {
   return `${d}/${m}`
 }
 
+export function idade(nasc) {
+  if (!nasc) return null
+  const [a, m, d] = nasc.split('-').map(Number)
+  const h = new Date()
+  return h.getFullYear() - a - (h.getMonth() + 1 < m || (h.getMonth() + 1 === m && h.getDate() < d) ? 1 : 0)
+}
+
 export function hojeISO() {
   const d = new Date()
   const p = (n) => String(n).padStart(2, '0')

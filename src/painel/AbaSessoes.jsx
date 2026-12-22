@@ -151,23 +151,19 @@ function Checkins({ pacienteId }) {
   useEffect(() => {
     listarCheckins(pacienteId).then(setLista).catch(() => setLista([]))
   }, [pacienteId])
-  if (!lista) return null
+  if (!lista?.length) return null
   return (
     <Card>
       <h2 className="flex items-center gap-2 font-bold text-petroleo-escuro"><Icone nome="conversa" tamanho={18} /> Check-ins pelo link</h2>
-      <p className="mt-1 text-xs text-cinza-600">O link pergunta a dor e se fez os exercícios a partir de 5 dias depois da última sessão, no máximo 1 vez por semana.</p>
-      {lista.length === 0 ? (
-        <p className="mt-3 text-sm text-cinza-600">Nenhuma resposta ainda.</p>
-      ) : (
-        <ul className="mt-3 divide-y divide-cinza-100">
-          {lista.map((c) => (
-            <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span className="text-cinza-600">{formatarData(c.criado_em.slice(0, 10))} · exercícios: {TEXTO_EXERCICIOS[c.exercicios]}</span>
-              <span className="rounded-lg px-2 py-0.5 font-extrabold text-white" style={{ background: corDor(c.dor) }}>{c.dor}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <p className="mt-1 text-xs text-cinza-600">Respostas antigas, de quando o link perguntava sobre a dor e os exercícios.</p>
+      <ul className="mt-3 divide-y divide-cinza-100">
+        {lista.map((c) => (
+          <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <span className="text-cinza-600">{formatarData(c.criado_em.slice(0, 10))} · exercícios: {TEXTO_EXERCICIOS[c.exercicios]}</span>
+            <span className="rounded-lg px-2 py-0.5 font-extrabold text-white" style={{ background: corDor(c.dor) }}>{c.dor}</span>
+          </li>
+        ))}
+      </ul>
     </Card>
   )
 }

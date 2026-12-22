@@ -93,25 +93,6 @@ export default function Configuracoes() {
         </ul>
       </Card>
 
-      <Card>
-        <TituloSecao sub="No Check-up do Movimento, o paciente pode medir a abertura dos braços, a inclinação do tronco e quantas vezes senta e levanta. O vídeo não sai do celular dele; só o número é guardado.">Testes com a câmera</TituloSecao>
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Quem pode usar os testes com a câmera">
-          {[['', 'Só quem eu liberar', 'Você liga na ficha de cada paciente, aba Cuidado.'], ['ate59', 'Todos até 59 anos', 'De 60 anos para cima, só quem você liberar na ficha.']].map(([v, t, d]) => {
-            const on = (cfg.testes_camera || '') === v
-            return (
-              <button key={v} type="button" role="radio" aria-checked={on} className={`rounded-2xl border-2 p-4 text-left ${on ? 'border-petroleo bg-petroleo-claro' : 'border-cinza-200 bg-white'}`} onClick={async () => {
-                const antes = cfg.testes_camera
-                setCfg({ ...cfg, testes_camera: v })
-                try { await salvarConfiguracao('testes_camera', v) } catch (e) { setCfg({ ...cfg, testes_camera: antes }); setMsg(e.message) }
-              }}>
-                <span className="flex items-center justify-between font-bold text-petroleo-escuro">{t}{on && <Icone nome="check" tamanho={18} />}</span>
-                <span className="mt-0.5 block text-sm text-cinza-600">{d}</span>
-              </button>
-            )
-          })}
-        </div>
-      </Card>
-
       <Card className="space-y-4">
         <TituloSecao sub="Use {nome} e {link} na mensagem. Eles são trocados automaticamente.">Textos</TituloSecao>
         <AreaTexto id="msg-link" rotulo="Mensagem do WhatsApp ao enviar o link" rows={5} value={cfg.mensagem_link || ''} onChange={(e) => setCfg({ ...cfg, mensagem_link: e.target.value })} />

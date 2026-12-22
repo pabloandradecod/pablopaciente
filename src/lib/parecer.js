@@ -1,5 +1,3 @@
-import { mapaEmTexto } from './corpo.js'
-import { TESTES, textoTeste } from './movimento.js'
 // Parecer do Dr. Pablo: cruza as observações da avaliação com tudo o que existe do paciente
 // (queixa, sessões, postura, exercícios, adesão, check-ins, academia) e escreve duas cartas
 // na voz do Dr. Pablo: uma para o paciente e outra para o médico.
@@ -65,7 +63,7 @@ E) "titulo_paciente": curto, com o primeiro nome. Ex.: "Mariana, o que eu vi no 
 Antes de responder, releia as cartas como se fosse o paciente e como se fosse o médico. Corte toda frase genérica, toda frase que soa como robô e toda repetição.`
 }
 
-export function montarMensagemParecer({ paciente, campos, avaliacao, observacoes, sessoes = [], postura = null, posturaAnterior = null, prescricao = [], protocolo = null, checkins = [], academia = [], checkups = [], diario = [] }) {
+export function montarMensagemParecer({ paciente, campos, avaliacao, observacoes, sessoes = [], postura = null, posturaAnterior = null, prescricao = [], protocolo = null, checkins = [], academia = [] }) {
   const porChave = Object.fromEntries((campos || []).map((c) => [c.chave, c]))
   const linhas = Object.entries(avaliacao?.respostas || {})
     .filter(([, v]) => v !== null && v !== '' && !(Array.isArray(v) && !v.length))
@@ -106,14 +104,6 @@ export function montarMensagemParecer({ paciente, campos, avaliacao, observacoes
         .join('\n')
     : '(nenhum check-in)'
 
-  // Check-up do Movimento: relato da própria pessoa pelo link, mais as medidas aproximadas da câmera.
-  const ch = [...checkups].sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)))
-  const textoCheckups = (ch.length > 1 ? [ch[0], ch.at(-1)] : ch)
-    .map((c) => `- ${dataBR(c.criado_em)}: onde dói: ${mapaEmTexto(c.mapa) || 'nada marcado'}${c.atividades?.length ? `; capacidade nas atividades (0 não consigo, 10 como antes): ${c.atividades.map((a) => `${a.nome} ${a.nota}`).join(', ')}` : ''}${Object.keys(c.testes || {}).length ? `; medidas pela câmera, aproximadas: ${Object.entries(c.testes).map(([k, r]) => `${TESTES[k]?.titulo || k}: ${textoTeste(k, r)}`).join('; ')}` : ''}`)
-    .join('\n') || '(nenhum)'
-  const dd = diario.filter((d) => d.dor != null)
-  const textoDiario = dd.length ? `${dd.length} dias anotados, dor média ${(dd.reduce((s, d) => s + d.dor, 0) / dd.length).toFixed(1)}; dias com exercício: ${diario.filter((d) => d.exercicios_feitos > 0).length}; noites mal dormidas: ${diario.filter((d) => d.sono === 1).length}.` : '(sem anotações)'
-
   const comDesconforto = academia.filter((r) => r.desconforto > 0)
   const textoAcademia = academia.length
     ? `${academia.length} registros de treino na academia.${comDesconforto.length ? ` Desconforto marcado: ${comDesconforto.slice(0, 6).map((r) => `${r.exercicio_nome} (${r.desconforto}/10${r.local_desconforto ? `, ${r.local_desconforto}` : ''}, ${dataBR(r.criado_em)})`).join('; ')}.` : ' Sem desconforto marcado.'}`
@@ -139,12 +129,6 @@ ${textoSessoes}
 
 ANÁLISE POSTURAL POR FOTOS${postura ? ` (${dataBR(postura.data)})` : ''}
 ${postura ? posturaEmTexto(postura.postura) : '(não feita)'}${posturaAnterior?.postura?.resumo ? `\n\nAVALIAÇÃO POSTURAL ANTERIOR (${dataBR(posturaAnterior.data)}): ${posturaAnterior.postura.resumo}` : ''}
-
-CHECK-UPS FEITOS PELO PACIENTE NO LINK (relato e medida caseira, não é exame)
-${textoCheckups}
-
-DIÁRIO DO PACIENTE, ÚLTIMOS 60 REGISTROS
-${textoDiario}
 
 EXERCÍCIOS DE CASA PRESCRITOS
 ${textoExercicios}

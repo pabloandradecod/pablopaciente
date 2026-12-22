@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { novidadesCuidado } from '../lib/api.js'
-import { mapaEmTexto } from '../lib/corpo.js'
 import { linkWhatsapp } from '../lib/whatsapp.js'
 import Icone from '../components/ui/Icone.jsx'
 
@@ -26,19 +25,17 @@ export default function NovidadesCuidado() {
   if (!d) return null
   const por = Object.fromEntries(d.pacientes.map((p) => [p.id, p]))
   const itens = [
-    ...d.checkups.map((c) => ({ q: c.criado_em, p: por[c.paciente_id], icone: 'corpo', t: 'fez um check-up', s: mapaEmTexto(c.mapa) || 'sem dor marcada' })),
     ...d.mensagens.map((m) => ({ q: m.coracao_em, p: por[m.paciente_id], icone: 'coracao', t: 'mandou carinho pela sua mensagem' })),
-    ...d.diario.filter((x) => x.dor >= 7).map((x) => ({ q: `${x.dia}T12:00:00`, p: por[x.paciente_id], icone: 'alerta', t: `anotou dor ${x.dor}`, s: x.animo <= 2 ? 'e disse que o dia está difícil' : '', forte: true })),
     ...d.diario.filter((x) => x.sensacao === 'pesado').map((x) => ({ q: `${x.dia}T12:00:00`, p: por[x.paciente_id], icone: 'haltere', t: 'achou os exercícios pesados' }))
   ].filter((x) => x.p).sort((a, b) => new Date(b.q) - new Date(a.q)).slice(0, 8)
   const niver = aniversariantes(d.pacientes)
-  const ativos = new Set(d.diario.map((x) => x.paciente_id)).size
+  const ativos = new Set(d.diario.filter((x) => x.exercicios_feitos > 0).map((x) => x.paciente_id)).size
   if (!itens.length && !niver.length) return null
   return (
     <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <section className="rounded-[26px] bg-white p-5 sm:p-6">
         <h2 className="text-[22px] font-extrabold tracking-tight text-petroleo-escuro">Novidades dos pacientes</h2>
-        <p className="text-sm text-cinza-600">{ativos ? `${ativos} ${ativos === 1 ? 'pessoa usou' : 'pessoas usaram'} o diário nos últimos 14 dias.` : 'O que chegou pelo link nos últimos 14 dias.'}</p>
+        <p className="text-sm text-cinza-600">{ativos ? `${ativos} ${ativos === 1 ? 'pessoa fez' : 'pessoas fizeram'} exercício pelo link nos últimos 14 dias.` : 'O que chegou pelo link nos últimos 14 dias.'}</p>
         {itens.length === 0 ? <p className="mt-4 text-sm text-cinza-600">Nada novo por enquanto.</p> : (
           <ul className="mt-3 divide-y divide-cinza-100">
             {itens.map((x, i) => (

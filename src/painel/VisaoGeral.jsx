@@ -26,7 +26,7 @@ const MOTIVO_CURTO = {
   reavaliacao: 'Pediu reavaliação',
   protocolo_fim: 'Fim do protocolo',
   protocolo_parado: 'Protocolo parado',
-  checkin: 'Sem check-in'
+  checkin: 'Saber como está'
 }
 // Prioridade de contato: critérios do consultório, revisados pelo Dr. Pablo.
 export const PRIORIDADES = [
@@ -34,7 +34,7 @@ export const PRIORIDADES = [
   { id: 'atencao', rotulo: 'Atenção', descricao: 'Dificuldade com os exercícios', ponto: '#E58A3A' },
   { id: 'acompanhar', rotulo: 'Acompanhar', descricao: 'Protocolo parado ou sem retorno', ponto: '#E9B10E' },
   { id: 'retorno', rotulo: 'Retorno', descricao: 'Reavaliação pedida ou próxima', ponto: '#2F7FD1' },
-  { id: 'regular', rotulo: 'Regular', descricao: 'Lembrar do check-in da semana', ponto: '#2E9E6B' }
+  { id: 'regular', rotulo: 'Regular', descricao: 'Saber como está depois da sessão', ponto: '#2E9E6B' }
 ]
 const PRIORIDADE_DA_CATEGORIA = {
   piorou: 'alta',
@@ -128,9 +128,10 @@ export default function VisaoGeral() {
       .filter(({ s }) => s && !s.terminou && s.fim - Date.now() <= 10 * DIA)
       .sort((a, b) => a.s.fim - b.s.fim)
 
+    const exercitando = new Set([...(dados.protocoloDias || []), ...(dados.diasExercicio || [])].filter((d) => new Date(`${d.dia}T12:00:00`) >= semana).map((d) => d.paciente_id)).size
     const sessoesSemana = dados.sessoes.filter((s) => new Date(`${s.data}T12:00:00`) >= semana).length
     fila.sort((a, b) => ordemPrioridade(a.prioridade) - ordemPrioridade(b.prioridade))
-    return { fila, sosNovos, respostas, terminando, sessoesSemana, dorAlta: respostas.filter((c) => c.dor >= 6).length }
+    return { fila, sosNovos, respostas, terminando, sessoesSemana, exercitando }
   }, [dados, sos])
 
   async function contatar(f, abrir) {
@@ -172,7 +173,7 @@ export default function VisaoGeral() {
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicador para="/painel/sos" titulo="Pedidos de retorno" valor={painel.sosNovos.length} sub={painel.sosNovos.length ? 'novos na Fila SOS' : 'nenhum novo'} icone="sirene" escuro={painel.sosNovos.length > 0} />
         <Indicador para="/painel/retornos" titulo="Para chamar" valor={pendentes.length} sub={`${pendentes.filter((f) => f.prioridade === "alta").length} com prioridade alta`} icone="telefone" />
-        <Indicador para="/painel/retornos" titulo="Check-ins da semana" valor={painel.respostas.length} sub={painel.dorAlta ? `${painel.dorAlta} com dor 6 ou mais` : 'respostas no link'} icone="check" />
+        <Indicador para="/painel/retornos" titulo="Exercícios em casa" valor={painel.exercitando} sub={`${painel.exercitando === 1 ? 'paciente marcou' : 'pacientes marcaram'} em 7 dias`} icone="check" />
         <Indicador para="/painel/retornos" titulo="Protocolos acabando" valor={painel.terminando.length} sub="nos próximos 10 dias" icone="calendario" />
       </div>
 
@@ -261,12 +262,9 @@ export default function VisaoGeral() {
           <RecadoSemana />
 
           {/* Respostas da semana */}
-          <section className={`p-5 ${cartao}`}>
+          {painel.respostas.length > 0 && <section className={`p-5 ${cartao}`}>
             <h2 className="text-lg font-extrabold tracking-tight text-petroleo-escuro">Respostas da semana</h2>
             <p className="text-xs text-cinza-600">Check-ins feitos pelos pacientes no link.</p>
-            {painel.respostas.length === 0 ? (
-              <p className="mt-4 text-sm text-cinza-600">Nenhuma resposta nos últimos 7 dias.</p>
-            ) : (
               <ul className="mt-3 space-y-2">
                 {painel.respostas.slice(0, 6).map((c, i) => (
                   <li key={i} className="flex items-center gap-3 rounded-2xl bg-papel p-3">
@@ -274,14 +272,13 @@ export default function VisaoGeral() {
                     <span className="min-w-0 flex-1">
                       <Link to={`/painel/pacientes/${c.paciente_id}`} className="block truncate text-sm font-bold text-tinta hover:text-petroleo">{c.paciente.nome}</Link>
                       <span className="block text-[11px] text-cinza-600">
-                        {{ todos: 'Exercícios todos os dias', alguns: 'Exercícios alguns dias', nenhum: 'Não fez os exercícios' }[c.exercicios] || 'Anotou no diário'} · {quando(c.criado_em)}
+                        {{ todos: 'Exercícios todos os dias', alguns: 'Exercícios alguns dias', nenhum: 'Não fez os exercícios' }[c.exercicios] || 'Respondeu no link'} · {quando(c.criado_em)}
                       </span>
                     </span>
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
+          </section>}
 
           {/* Protocolos acabando */}
           {painel.terminando.length > 0 && (

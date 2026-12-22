@@ -105,7 +105,7 @@ export default function FichaPaciente() {
 
       <Modal aberto={excluir} aoFechar={() => setExcluir(false)} titulo="Excluir paciente">
         <p className="text-sm text-cinza-600">
-          Apaga definitivamente cadastro, avaliações, sessões, exercícios, diário, check-ups, mensagens, link e pedidos SOS deste paciente. Use quando o paciente
+          Apaga definitivamente cadastro, avaliações, sessões, exercícios, registros do link, mensagens, link e pedidos SOS deste paciente. Use quando o paciente
           pedir a exclusão (LGPD). Para confirmar, digite o primeiro nome: <strong>{p.nome.split(' ')[0]}</strong>
         </p>
         <input

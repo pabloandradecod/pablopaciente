@@ -16,7 +16,7 @@ export const CATEGORIAS = {
   reavaliacao: { titulo: 'Pediram reavaliação', descricao: 'Terminaram o protocolo de exercícios e pediram a reavaliação pelo link.', cor: 'alerta' },
   protocolo_fim: { titulo: 'Protocolo terminou', descricao: 'O prazo do protocolo de exercícios acabou. Hora de chamar para reavaliar.', cor: 'destaque' },
   protocolo_parado: { titulo: 'Protocolo parado', descricao: 'Estão no meio do protocolo e não marcam dia feito há 6 dias ou mais.', cor: 'destaque' },
-  checkin: { titulo: 'Pedir o check-in da semana', descricao: 'A última sessão foi há 6 a 20 dias e ainda não responderam no link.', cor: 'cinza' }
+  checkin: { titulo: 'Saber como está depois da sessão', descricao: 'A última sessão foi há 6 a 20 dias. Vale perguntar como a pessoa está.', cor: 'cinza' }
 }
 export const ORDEM = ['piorou', 'reavaliacao', 'protocolo_fim', 'parou', 'protocolo_parado', 'sumiu', 'manutencao', 'checkin']
 
@@ -61,7 +61,7 @@ export function montarRetornos({ pacientes, sessoes, checkins, contatos, protoco
         ? { ...base, categoria: 'manutencao', detalhe: `Concluiu o plano de ${p.plano_sessoes} sessões. Última sessão há ${desde} dias.` }
         : { ...base, categoria: 'sumiu', detalhe: `Última sessão há ${desde} dias${p.plano_sessoes ? ` (sessão ${ss.length} de ${p.plano_sessoes})` : ''}.` }
     } else if (desde >= 6 && desde <= 20 && !ck && !jaChamado(data(ultima.data))) {
-      item = { ...base, categoria: 'checkin', detalhe: `Última sessão há ${desde} dias, sem check-in no link.` }
+      item = { ...base, categoria: 'checkin', detalhe: `Última sessão há ${desde} dias. Pergunte como está.` }
     }
     if (proto && (!item || ORDEM.indexOf(proto.categoria) < ORDEM.indexOf(item.categoria))) item = proto
     if (item) itens.push(item)
@@ -118,6 +118,6 @@ export function mensagemRetorno(item) {
     case 'manutencao':
       return `Oi, ${nome}, tudo bem? Aqui é o Dr. Pablo. Já faz um tempo que você concluiu o plano. Que tal uma reavaliação para vermos como está a coluna e ajustar os exercícios? Me diz os melhores dias e horários.`
     default:
-      return `Oi, ${nome}! Aqui é o Dr. Pablo. Passando para saber como você está. Quando puder, abre o link do seu acompanhamento e responde o check-in da semana: leva 10 segundos.`
+      return `Oi, ${nome}! Aqui é o Dr. Pablo. Passando para saber como você está desde a nossa última sessão. Como está a dor? Está conseguindo fazer os exercícios? Me conta por aqui.`
   }
 }

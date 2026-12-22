@@ -1,22 +1,47 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listarPacientes } from '../lib/api.js'
-import { formatarData } from '../lib/datas.js'
-import { formatarTelefone } from '../lib/whatsapp.js'
+import { listarPacientes, pacientesParaPlanilha } from '../lib/api.js'
+import { formatarData, hojeISO, idade } from '../lib/datas.js'
+import { formatarTelefone, normalizarWhatsapp } from '../lib/whatsapp.js'
 import Botao from '../components/ui/Botao.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import Carregando from '../components/ui/Carregando.jsx'
 
 const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
+const COLUNAS = [
+  { titulo: 'Nome', largura: 34 }, { titulo: 'Telefone', largura: 18 }, { titulo: 'WhatsApp com 55', largura: 18 },
+  { titulo: 'Nascimento', largura: 13, tipo: 'data' }, { titulo: 'Idade', largura: 8, tipo: 'numero' },
+  { titulo: 'Primeira consulta', largura: 17, tipo: 'data' }, { titulo: 'Última consulta', largura: 16, tipo: 'data' },
+  { titulo: 'Consultas', largura: 11, tipo: 'numero' }, { titulo: 'Cadastrado em', largura: 15, tipo: 'data' }
+]
+
 export default function Pacientes() {
   const [lista, setLista] = useState(null)
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState('')
+  const [exportando, setExportando] = useState(false)
 
   useEffect(() => {
     listarPacientes().then(setLista).catch((e) => setErro(e.message))
   }, [])
+
+  async function exportar() {
+    setExportando(true)
+    setErro('')
+    try {
+      const { baixar, criarPlanilha } = await import('../lib/planilha.js')
+      const todos = await pacientesParaPlanilha()
+      const arquivo = criarPlanilha('Pacientes', COLUNAS, todos.map((p) => {
+        const datas = (p.sessoes || []).map((s) => s.data).sort()
+        return [p.nome.trim(), formatarTelefone(p.whatsapp), normalizarWhatsapp(p.whatsapp), p.data_nascimento, idade(p.data_nascimento), p.primeira_consulta || datas[0], datas.at(-1), datas.length, new Date(new Date(p.criado_em) - 3 * 3600000).toISOString()]
+      }))
+      baixar(arquivo, `pacientes-${hojeISO()}.xlsx`)
+    } catch (e) {
+      setErro(`Não consegui exportar: ${e.message}`)
+    }
+    setExportando(false)
+  }
 
   const filtrados = useMemo(() => {
     if (!lista) return []
@@ -32,7 +57,10 @@ export default function Pacientes() {
           <h1 className="text-2xl font-bold text-petroleo-escuro">Pacientes</h1>
           {lista && <p className="text-sm text-cinza-600">{lista.length} cadastrados</p>}
         </div>
-        <Botao para="/painel/pacientes/novo" icone="mais">Novo paciente</Botao>
+        <div className="flex flex-wrap justify-end gap-2">
+          {lista?.length > 0 && <Botao variante="secundario" icone="download" carregando={exportando} onClick={exportar}>Exportar Excel</Botao>}
+          <Botao para="/painel/pacientes/novo" icone="mais">Novo paciente</Botao>
+        </div>
       </div>
 
       <div className="relative mb-4">

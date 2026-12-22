@@ -3,7 +3,6 @@ import {
   assistenteDisponivel,
   chamarAssistenteProfundo,
   definirRelatorioVisivel,
-  lerCuidado,
   lerProtocolo,
   listarCampos,
   listarCheckins,
@@ -32,7 +31,7 @@ function idade(nasc) {
   return a
 }
 const chaveRascunho = (id) => `pp_parecer_rascunho_${id}`
-const ETAPAS = ['Lendo a avaliação e as suas observações', 'Cruzando sessões, postura e exercícios', 'Olhando a adesão e os check-ins', 'Escrevendo a carta do paciente', 'Escrevendo a carta ao médico']
+const ETAPAS = ['Lendo a avaliação e as suas observações', 'Cruzando sessões, postura e exercícios', 'Olhando a adesão aos exercícios', 'Escrevendo a carta do paciente', 'Escrevendo a carta ao médico']
 
 // Parecer do Dr. Pablo: observações da avaliação + tudo do paciente, cruzados pela IA,
 // viram uma carta ao paciente e uma carta ao médico, na voz do Pablo.
@@ -69,12 +68,11 @@ export default function AbaParecer({ paciente }) {
       listarPrescricao(paciente.id),
       lerProtocolo(paciente.id).catch(() => null),
       listarCheckins(paciente.id).catch(() => []),
-      listarRegistrosAcademia(paciente.id).catch(() => []),
-      lerCuidado(paciente.id).catch(() => ({ checkups: [], diario: [] }))
+      listarRegistrosAcademia(paciente.id).catch(() => [])
     ])
-      .then(([campos, avaliacao, sessoes, relatorios, prescricao, protocolo, checkins, academia, cuidado]) => {
+      .then(([campos, avaliacao, sessoes, relatorios, prescricao, protocolo, checkins, academia]) => {
         const posturais = relatorios.filter((r) => r.resposta?.postura).map((r) => ({ data: r.criado_em, postura: r.resposta.postura }))
-        setDados({ campos, avaliacao, sessoes, postura: posturais[0] || null, posturaAnterior: posturais[1] || null, prescricao, protocolo, checkins, academia, checkups: cuidado.checkups, diario: cuidado.diario })
+        setDados({ campos, avaliacao, sessoes, postura: posturais[0] || null, posturaAnterior: posturais[1] || null, prescricao, protocolo, checkins, academia })
       })
       .catch((e) => setErro(e.message))
   }, [paciente.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -101,8 +99,7 @@ export default function AbaParecer({ paciente }) {
       ['Análise postural', dados.postura ? (dados.posturaAnterior ? 'atual e anterior' : 'sim') : null],
       ['Exercícios de casa', dados.prescricao.length ? `${dados.prescricao.length}` : null],
       ['Protocolo', dados.protocolo?.protocolo_semanas ? `${dados.protocolo.dias.length} dias feitos` : null],
-      ['Check-ups', dados.checkups.length ? `${dados.checkups.length}` : null],
-      ['Check-ins', dados.checkins.length ? `${dados.checkins.length}` : null],
+      ...(dados.checkins.length ? [['Respostas no link', `${dados.checkins.length}`]] : []),
       ['Academia', dados.academia.length ? `${dados.academia.length} registros` : null]
     ]
   }, [dados])
@@ -164,7 +161,7 @@ export default function AbaParecer({ paciente }) {
           <Icone nome="estrela" tamanho={20} /> Parecer do Dr. Pablo
         </h2>
         <p className="mt-1 text-sm text-cinza-600">
-          Escreva ou dite o que você observou na avaliação. A IA cruza com a ficha, as sessões, a postura, os exercícios, a adesão e os check-ins e escreve
+          Escreva ou dite o que você observou na avaliação. A IA cruza com a ficha, as sessões, a postura, os exercícios e a adesão, e escreve
           duas cartas na sua voz: uma para o paciente e outra para o médico. Você revisa antes de publicar.
         </p>
 
