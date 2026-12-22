@@ -262,12 +262,13 @@ export async function pacienteAudio(token, chave, id) {
 
 // ---------------- Cuidado (painel) ----------------
 export async function lerCuidado(pacienteId) {
-  const [diario, checkups, mensagens] = await Promise.all([
+  const [diario, checkups, mensagens, lembretes] = await Promise.all([
     supabase.from('diario').select('*').eq('paciente_id', pacienteId).order('dia', { ascending: false }).limit(60).then(checar),
     supabase.from('checkups').select('*').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(24).then(checar),
-    supabase.from('mensagens_pablo').select('*').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(30).then(checar)
+    supabase.from('mensagens_pablo').select('*').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(30).then(checar),
+    supabase.from('lembretes').select('id, hora, dias').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(1).then((r) => r.data || [])
   ])
-  return { diario: diario.reverse(), checkups, mensagens }
+  return { diario: diario.reverse(), checkups, mensagens, lembrete: lembretes[0] || null }
 }
 export async function enviarMensagem(pacienteId, { texto, blob, duracao }) {
   let audio = null

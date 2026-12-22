@@ -59,7 +59,9 @@ export default defineConfig({
         navigateFallback: '/index.html',
         runtimeCaching: [],
         // Leitura de movimento (cerca de 20 MB): baixada só por quem faz os testes com a câmera.
-        globIgnores: ['pose/**'],
+        globIgnores: ['pose/**', 'avisos-sw.js'],
+        // Aviso do lembrete de exercício (notificação).
+        importScripts: ['avisos-sw.js'],
         // Versão nova assume na hora (sem esperar o usuário fechar todas as abas).
         skipWaiting: true,
         clientsClaim: true,

@@ -8,6 +8,7 @@ import { supabaseConfigurado } from '../lib/supabase.js'
 import { formatarData, formatarDataCurta } from '../lib/datas.js'
 import { TEXTOS } from '../lib/textos.js'
 import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
+import { horaBonita } from '../lib/lembrete.js'
 import { gravarAcesso, limparChave, tokenDoLink } from './acesso.js'
 import Confirmacao, { Abertura, Tela } from './Confirmacao.jsx'
 import { Triagem } from './BotaoSOS.jsx'
@@ -36,6 +37,7 @@ import Ceu, { Astro, CEU, periodo } from './v2/Ceu.jsx'
 import Diario from './v2/Diario.jsx'
 import VozDoPablo from './v2/VozDoPablo.jsx'
 import Licoes from './v2/Licoes.jsx'
+import { CartaoLembrete, FolhaLembrete, useLembrete } from './v2/Lembrete.jsx'
 import Checkup, { AbaCheckup, CartaoCheckup } from './v2/Checkup.jsx'
 import Retrospectiva, { BannerRetrospectiva, resumoRetrospectiva } from './v2/Retrospectiva.jsx'
 import GraficoDiario from './v2/GraficoDiario.jsx'
@@ -258,6 +260,8 @@ function Conteudo({ dados, acesso }) {
     if (!extras) return
     pacienteDiario(acesso.token, acesso.chave, campos).then((r) => r?.ok && aoDiario(r.dia)).catch(() => {})
   }
+  const lembrete = useLembrete(acesso, protoSit?.fim)
+  const temLembrete = !!extras && exercicios.length > 0 && !protoSit?.terminou
   const fecharCheckup = useCallback(() => setCheckup(false), [])
   const fecharRetro = useCallback(() => setRetro(false), [])
 
@@ -336,6 +340,7 @@ function Conteudo({ dados, acesso }) {
             retrospectiva={retrospectiva}
             aoRetro={() => setRetro(true)}
             aoCheckup={() => setCheckup(true)}
+            lembrete={temLembrete ? lembrete : null}
           />
         )}
 
@@ -423,7 +428,7 @@ function Conteudo({ dados, acesso }) {
         {aba === 'evolucao' && <AbaEvolucao key={parteEvolucao || 'e'} inicial={parteEvolucao} extras={extras} aoCheckup={() => setCheckup(true)} retrospectiva={retrospectiva} aoRetro={() => setRetro(true)} dados={dados} protocolo={protocolo} irPara={irPara} sessoes={sessoes} comDor={comDor} checkins={dados.checkins} postura={postura} exercicios={exercicios} />}
 
         {aba === 'ajuda' && (
-          <AbaAjuda paciente={paciente} protocolo={protocolo} exercicios={exercicios} crise={dados.crise} aoPedirRetorno={() => setTriagem(true)} aoVerTour={() => setTour(true)} />
+          <AbaAjuda paciente={paciente} protocolo={protocolo} exercicios={exercicios} crise={dados.crise} aoPedirRetorno={() => setTriagem(true)} aoVerTour={() => setTour(true)} lembrete={temLembrete ? lembrete : null} />
         )}
 
         <footer className="mt-14 flex flex-col items-center gap-3 pb-4 text-center">
@@ -465,6 +470,7 @@ function Conteudo({ dados, acesso }) {
     {checkup && <Checkup acesso={acesso} nome={paciente.primeiro_nome} anterior={extras?.checkups?.at(-1)} comCamera={!!extras?.testes_liberados} aoFechar={fecharCheckup} aoSalvar={(c) => setExtras((x) => ({ ...x, checkups: [...x.checkups, c] }))} />}
     {retro && retrospectiva && <Retrospectiva r={retrospectiva} nome={paciente.primeiro_nome} aoFechar={fecharRetro} />}
     {triagem && <Triagem token={acesso.token} chave={acesso.chave} nome={paciente.nome} crise={dados.crise} aoFechar={() => setTriagem(false)} />}
+    {lembrete.aberto && <FolhaLembrete l={lembrete} />}
     <Impressao dados={dados} parte={parteImpressao} postura={postura} />
     {portalParecer}
     {pedidoGoogle && <PedidoAvaliacaoGoogle nome={paciente.primeiro_nome} aoFechar={() => setPedidoGoogle(false)} />}
@@ -503,7 +509,7 @@ function RecadoDoDr() {
   )
 }
 
-function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, epoca, minutos, aoComecar, aoPedirRetorno, extras, setExtras, aoDiario, retrospectiva, aoRetro, aoCheckup }) {
+function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, protoSit, feitos, irPara, epoca, minutos, aoComecar, aoPedirRetorno, extras, setExtras, aoDiario, retrospectiva, aoRetro, aoCheckup, lembrete }) {
   const hoje = new Date()
   const dataHoje = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   const qtd = exercicios.filter((e) => feitos.includes(e.nome)).length
@@ -591,6 +597,8 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
           </div>
         </div>
       )}
+
+      {lembrete && <CartaoLembrete l={lembrete} />}
 
       {temporada && <BannerRetrospectiva r={retrospectiva} aoAbrir={() => { setViuRetro(retrospectiva.ano); guardar('pp_retro', retrospectiva.ano); aoRetro() }} />}
 
@@ -930,7 +938,7 @@ function AbaEvolucao({ inicial, extras, aoCheckup, retrospectiva, aoRetro, dados
 
 // ---------------------------------------------------------------- aba Ajuda
 
-function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVerTour }) {
+function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVerTour, lembrete }) {
   const msgDuvida = `Oi, Dr. Pablo! Aqui é ${paciente.primeiro_nome}. Tenho uma dúvida sobre um exercício.`
   const msgConversa = `Oi, Dr. Pablo! Aqui é ${paciente.primeiro_nome}.`
   return (
@@ -951,6 +959,7 @@ function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVe
         {exercicios.length > 0 && (
           <ItemAjuda icone="conversa" titulo="Dúvida sobre um exercício" texto="Conte em qual movimento você precisou parar." href={linkWhatsapp(WHATSAPP_CONSULTORIO, msgDuvida)} />
         )}
+        {lembrete && <ItemAjuda icone="relogio" titulo="Lembrete do exercício" texto={lembrete.atual ? `Ligado para as ${horaBonita(lembrete.atual.hora)}. Toque para mudar.` : 'Escolha a hora e eu te chamo.'} onClick={lembrete.abrir} />}
         <ItemAjuda icone="calendario" titulo="Pedir retorno" texto="Travou ou a dor voltou? Antes, 3 perguntas rápidas." onClick={aoPedirRetorno} />
         <ItemAjuda icone="whatsapp" titulo="Falar pelo WhatsApp" texto="Para outros assuntos com o consultório." href={linkWhatsapp(WHATSAPP_CONSULTORIO, msgConversa)} />
       </div>

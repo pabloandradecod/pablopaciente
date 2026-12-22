@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { enviarMensagem, excluirMensagem, lerCuidado, liberarTestes, urlAudioPainel } from '../lib/api.js'
+import { diasEmTexto, horaBonita } from '../lib/lembrete.js'
 import { mapaEmTexto } from '../lib/corpo.js'
 import { linkWhatsapp } from '../lib/whatsapp.js'
 import Card, { TituloSecao } from '../components/ui/Card.jsx'
@@ -96,6 +97,7 @@ export default function AbaCuidado({ paciente }) {
 
         <Card>
           <TituloSecao sub={`O que ${nome} anotou nos últimos 30 dias.`}>Diário</TituloSecao>
+          {d.lembrete && <p className="mb-4 flex items-center gap-2 rounded-2xl bg-petroleo-claro px-3.5 py-3 text-sm font-bold text-petroleo-escuro"><Icone nome="relogio" tamanho={18} /> Lembrete do exercício ligado: {diasEmTexto(d.lembrete.dias)} às {horaBonita(d.lembrete.hora.slice(0, 5))}</p>}
           {c30.length === 0 ? <p className="text-sm text-cinza-600">Ainda não anotou nada. O diário aparece na tela Hoje do link.</p> : (
             <>
               <div className="mb-4 grid grid-cols-3 gap-2 text-center">

@@ -30,9 +30,39 @@ function lerParte(nome) {
   return d
 }
 
+// Versão "Pablo" (opcional, window.PABLO): mesma malha e mesmo esqueleto, só o rosto e o cabelo mudam. O movimento não é tocado.
+const PABLO = Boolean(globalThis.PABLO)
+const g2 = (x, y, r) => Math.exp(-(x * x + y * y) / (r * r))
+function moldar(nome, P) {
+  const cabeca = ['corpo', 'cabelo', 'olhos', 'sobrancelha', 'dentes', 'lingua'].includes(nome); if (!cabeca) return
+  for (let i = 0; i < P.length; i += 3) {
+    let x = P[i], y = P[i + 1], z = P[i + 2]; if (y < 66 || Math.abs(x) > 14) continue
+    const s = Math.sign(x) || 1, a = Math.abs(x)
+    if (nome === 'corpo' && z > 8) { // sorriso, maçãs do rosto, queixo um pouco mais largo
+      const canto = g2(a - 2.7, y - 75.3, 1.5); y += canto * 0.6; x += s * canto * 0.35; z -= canto * 0.25
+      const maca = g2(a - 4.4, y - 78.3, 2.2); y += maca * 0.35; z += maca * 0.45
+      x += s * g2(a - 4, y - 71.5, 3) * 0.35; z -= g2(a, y - 75.2, 1.9) * 0.4
+    }
+    if (nome !== 'cabelo') { // olhos maiores
+      const ex = a - 3.05, ey = y - 82.2, w = nome === 'olhos' ? 1 : nome === 'sobrancelha' ? 0 : z > 9 ? g2(ex, ey, 2.7) : 0
+      x += s * ex * 0.2 * w; y += ey * 0.3 * w; if (nome === 'olhos') z += (z - 13) * 0.12
+    }
+    if (nome === 'sobrancelha') { y = 84.15 + (y - 83) * 1.75 + (a < 3 ? (a - 3) * -0.12 : 0) - Math.max(0, a - 4.4) * 0.25; z += 0.18 }
+    if (nome === 'cabelo') { // testa à mostra e topete para cima
+      const frente = sm(3, 11, z), alto = sm(84, 93, y)
+      y += frente * (1 - alto) * sm(80, 85, y) * 2.3 * (1 - sm(6, 8.5, a)) + alto * (0.6 + 1.5 * frente) + alto * 0.55 * Math.sin(x * 1.9 + z * 0.8)
+      z += alto * frente * 0.8; x += alto * 0.5 * Math.sin(z * 1.3 + y)
+      if (a > 6) x -= s * 0.35
+    }
+    const k = 1 + 0.1 * sm(69, 76, y); x *= k; z = 3 + (z - 3) * k; y = 70 + (y - 70) * k // cabeça um pouco maior
+    P[i] = x; P[i + 1] = y; P[i + 2] = z
+  }
+}
+
 class Pele {
   constructor(nome, mat, { it = 0, lam = 0.5 } = {}) {
-    const d = this.d = lerParte(nome); this.n = d.P.length / 3; this.it = it; this.lam = lam
+    const d = this.d = lerParte(nome), rep0 = PABLO ? d.P.slice() : d.P; if (PABLO && !this.constructor.cuidador) moldar(nome, d.P)
+    this.n = d.P.length / 3; this.it = it; this.lam = lam
     this.p = new Float32Array(d.P.length); this.tmp = new Float32Array(d.P.length); this.s = new Float32Array(d.P.length)
     this.grau = new Float32Array(this.n); for (const v of d.A) this.grau[v]++
     this.nrm = new Float32Array(d.P.length)
@@ -47,7 +77,7 @@ class Pele {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nr * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nr * 3), 3))
     g.setAttribute('uv', new THREE.BufferAttribute(d.UV, 2))
     const rep = new Float32Array(nr * 3), ex = new Float32Array(nr * 4)
-    for (let i = 0; i < nr; i++) { for (let k = 0; k < 3; k++) rep[3 * i + k] = d.P[3 * d.RV[i] + k]; for (let k = 0; k < 4; k++) ex[4 * i + k] = d.X[4 * d.RV[i] + k] }
+    for (let i = 0; i < nr; i++) { for (let k = 0; k < 3; k++) rep[3 * i + k] = rep0[3 * d.RV[i] + k]; for (let k = 0; k < 4; k++) ex[4 * i + k] = d.X[4 * d.RV[i] + k] }
     g.setAttribute('aRep', new THREE.BufferAttribute(rep, 3)); g.setAttribute('aRoupa', new THREE.BufferAttribute(ex, 4))
     g.setIndex(new THREE.BufferAttribute(d.T, 1))
     this.malha = new THREE.Mesh(g, mat); this.malha.frustumCulled = false; this.malha.castShadow = true; this.malha.receiveShadow = true
@@ -138,7 +168,16 @@ function materiais(cuidador) {
       if(gola>9.4){float fundo=smoothstep(9.5,11.2,gola);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.012,.012),fundo);}
       float cinza=dot(diffuseColor.rgb,vec3(.3,.59,.11));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(cinza),.10)*vec3(1.05,.97,.92);
-      if(vRep.y>76.&&vRep.z>9.)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.02,.94,.93),.5);`,
+      if(vRep.y>76.&&vRep.z>9.)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.02,.94,.93),.5);${PABLO && !cuidador ? `
+      diffuseColor.rgb*=vec3(.96,.80,.68);
+      if(arm<.5&&vRep.y>66.&&vRep.y<84.&&vRep.z>1.){float ax=abs(vRep.x),y=vRep.y,n=fbm(vRep*vec3(7.,3.,7.));
+        float topo=mix(75.2,81.,smoothstep(3.9,7.8,ax));topo=mix(topo,86.,smoothstep(7.3,7.9,ax)*step(5.,vRep.z));
+        float b=(1.-smoothstep(topo-1.6,topo+.6,y))*smoothstep(69.6,71.2,y+(vRep.z-9.)*.22)*smoothstep(4.6,6.4,vRep.z-max(0.,y-79.)*.15);
+        float big=(1.-smoothstep(2.9,3.9,ax))*smoothstep(75.9,76.3,y)*(1.-smoothstep(77.0,77.7,y))*(1.-.45*(1.-smoothstep(.15,.5,ax)));
+        float boca=1.-smoothstep(.8,1.15,(ax*ax)/6.6+(y-75.35)*(y-75.35)/.9);
+        float m=max(b,big)*(1.-boca)*step(12.5,vRep.z+ax*2.2);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.014,.008),clamp(m*(.60+.34*n),0.,.86));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.19,.15),boca*step(14.,vRep.z)*.55);}` : ''}`,
     relevo: 'normal=relevo(normal,fbm(vRep*3.2)*.02);roughnessFactor=mix(.46,.6,fbm(vRep*1.7));'
   })
   const malha = '0.'
@@ -176,9 +215,10 @@ function materiais(cuidador) {
       diffuseColor.rgb=c;`,
     relevo: 'float y2=vRep.y+82.;normal=relevo(normal,y2>9.7?.05*sin(atan(vRep.z-1.,abs(vRep.x)-19.)*46.):(y2>2.2?.02*sin(vRep.x*9.)*sin(vRep.z*9.):0.));'
   })
-  const cabelo = new THREE.MeshPhysicalMaterial({ map: textura(texCabelo), color: 0x8a7466, roughness: 0.82, specularIntensity: 0.35, side: THREE.DoubleSide, alphaTest: 0.35, envMapIntensity: 0.4 })
+  const cabelo = new THREE.MeshPhysicalMaterial({ map: textura(texCabelo), color: PABLO && !cuidador ? 0xb58a6c : 0x8a7466, roughness: 0.82, specularIntensity: 0.35, side: THREE.DoubleSide, alphaTest: 0.35, envMapIntensity: 0.4 })
   const olhos = new THREE.MeshPhysicalMaterial({ map: textura(texOlhos), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, alphaTest: 0.05 })
   const sobr = new THREE.MeshStandardMaterial({ map: textura(texSobr), color: 0x6a5648, roughness: 0.8, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })
+  if (PABLO && !cuidador) sobr.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=vec3(.030,.014,.008);diffuseColor.a=min(1.,diffuseColor.a*1.35);') }
   const dentes = new THREE.MeshPhysicalMaterial({ map: textura(texDentes), color: 0xe8e2da, roughness: 0.25, clearcoat: 0.6, envMapIntensity: 0.35 }), lingua = new THREE.MeshPhysicalMaterial({ color: 0xb4534f, roughness: 0.4, clearcoat: 0.3, envMapIntensity: 0.3 })
   return { pele, camisa, short, tenis, cabelo, olhos, sobr, dentes, lingua }
 }

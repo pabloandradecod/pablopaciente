@@ -33,7 +33,8 @@ async function checarVersao() {
     if (sessionStorage.getItem(marca)) return
     sessionStorage.setItem(marca, '1')
     const regs = (await navigator.serviceWorker?.getRegistrations()) || []
-    await Promise.all(regs.map((reg) => reg.unregister()))
+    // Quem ligou o lembrete não pode perder a inscrição de avisos: nesse aparelho o app só se atualiza.
+    await Promise.all(regs.map(async (reg) => ((await reg.pushManager?.getSubscription().catch(() => null)) ? reg.update().catch(() => {}) : reg.unregister())))
     if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)))
     window.location.reload()
   } catch {

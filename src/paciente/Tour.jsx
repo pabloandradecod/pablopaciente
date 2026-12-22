@@ -24,6 +24,7 @@ const PASSOS = [
   { aba: 'hoje', alvo: 'voz', titulo: 'Mensagem minha', texto: 'Às vezes eu gravo um áudio ou escrevo só para você. Ele aparece aqui em cima.' },
   { aba: 'hoje', alvo: 'diario', titulo: 'Como você está hoje?', texto: 'Três toques e pronto. Assim eu acompanho você mesmo longe do consultório.' },
   { aba: 'hoje', alvo: 'rotina', titulo: 'Sua rotina de hoje', texto: 'Aqui ficam os seus exercícios de casa. Toque em Começar e eu te guio um por um, com as séries, o tempo e o descanso.' },
+  { aba: 'hoje', alvo: 'lembrete', titulo: 'Quer um lembrete?', texto: 'Escolha a hora e eu te chamo para fazer os exercícios. Dá para mudar ou desligar quando quiser.' },
   { aba: 'hoje', alvo: 'carta-aviso', titulo: 'Uma carta minha', texto: 'Quando eu escrever sobre o seu caso, o aviso aparece aqui. Toque para ler.' },
   { aba: 'hoje', alvo: 'checkup', titulo: 'Check-up do Movimento', texto: 'Você marca no corpo onde dói e o que está difícil no dia a dia. Depois de um mês, a gente refaz e compara.' },
   { aba: 'hoje', alvo: 'recado', titulo: 'Recado da semana', texto: 'Toda semana eu deixo uma mensagem nova para você aqui.' },
