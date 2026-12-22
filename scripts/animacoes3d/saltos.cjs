@@ -1,6 +1,6 @@
 // node saltos.cjs <parte> <de quantas> : procura pulos entre quadros (pé, mão ou corpo que vira de repente)
 const { chromium } = require('playwright'); const path = require('path')
-const [p, n] = process.argv.slice(2).map(Number); const poses = require('./poses.json').filter((_, i) => i % n === p)
+const [p, n] = process.argv.slice(2).map(Number); const poses = require('./poses.json').filter((_, i) => i % n === p && !_.ciclo && !_.cuid)
 ;(async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const pg = await b.newPage()
   await pg.goto('file://' + path.join(__dirname, 'pagina.html')); await pg.evaluate(() => { window.R = window.motor.criar(document.createElement('canvas'), 64, 48) })

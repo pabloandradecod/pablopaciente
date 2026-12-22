@@ -36,9 +36,18 @@ function ik2(raiz, alvo, l1, l2, sinal) {
 const dobra = (r, m, f) => (m[0] - r[0]) * (f[1] - r[1]) - (m[1] - r[1]) * (f[0] - r[0])
 const lado = (r, m, f) => Math.sign((m[0] - r[0]) * (f[1] - r[1]) - (m[1] - r[1]) * (f[0] - r[0])) || 1
 
+// extras da pose (respiração, mandíbula, mãos presas ao corpo): mesmos campos no início e no fim
+const mistura = (a, b, t) => {
+  if (a == null && b == null) return undefined
+  if (typeof (a ?? b) === 'number') return lerp(a ?? 0, b ?? 0, t)
+  if (Array.isArray(a) && b) return a.map((v, i) => mistura(v, b[i], t))
+  if (typeof (a ?? b) === 'object') return Object.fromEntries([...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].map((k) => [k, mistura(a?.[k], b?.[k], t)]))
+  return a ?? b
+}
 export function interpolar(A, B, t) {
   if (t <= 0) return A
   if (t >= 1) return B
+  if (A.meio) { const { meio, ...a } = A, x = interpolar(a, meio, t), y = interpolar(meio, B, t); return { ...interpolar(x, y, t), _t: t } } // passa perto de uma pose intermediária
   const j = { pelvis: [lerp(A.j.pelvis[0], B.j.pelvis[0], t), lerp(A.j.pelvis[1], B.j.pelvis[1], t)] }
   for (const k of ORDEM) {
     const [a1, l1] = polar(A.j[PAI[k]], A.j[k]), [a2, l2] = polar(B.j[PAI[k]], B.j[k])
@@ -65,10 +74,25 @@ export function interpolar(A, B, t) {
     }
   }
   return {
-    _t: t, j, vista: A.vista, T: lerpAng(A.T, B.T, t), H: lerpAng(A.H, B.H, t),
+    _t: t, j, x: mistura(A.x, B.x, t), vista: A.vista, T: lerpAng(A.T, B.T, t), H: lerpAng(A.H, B.H, t),
     rosto: A.rosto == null || B.rosto == null ? (t < 0.5 ? A.rosto : B.rosto) : lerpAng(A.rosto, B.rosto, t),
     giro: lerp(A.giro || 0, B.giro || 0, t)
   }
+}
+
+// caminhada: pose em cada fase do passo (0 a 1), no lugar, com o chão andando para trás
+const PASSO = 50
+export function caminhada(fase) {
+  const S = [2 * 0 + 0, 134], pel = [0, 82.5 + 0.9 * Math.cos(fase * 4 * Math.PI)]; S[1] = pel[1] + 50; S[0] = 1.5
+  const j = { pelvis: pel, ombro: S, cabeca: [S[0] + 0.8, S[1] + 15.5], ombroN: S, ombroF: S, quadrilN: pel, quadrilF: pel }
+  for (const [s, d] of [['N', 0], ['F', 0.5]]) {
+    const f = (fase + d) % 1; let x, y = 2, pe
+    const sv = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+    if (f < 0.6) { x = PASSO / 2 - PASSO * f / 0.6; pe = 14 * (1 - sv(0, 0.1, f)) - 30 * sv(0.42, 0.6, f); y += 6 * sv(0.42, 0.6, f) } else { const t = (f - 0.6) / 0.4; x = -PASSO / 2 + PASSO * (t - Math.sin(2 * Math.PI * t) / (2 * Math.PI)); y += 6 * (1 - t) ** 2 + 5.5 * Math.sin(Math.PI * t); pe = -30 + 44 * sv(0, 0.75, t) }
+    const m = ik2(pel, [x, y], 42, 40, 1); j['joelho' + s] = m; j['torn' + s] = [x, y]; j['pe' + s] = desde([x, y], pe, 11)
+    const b = 270 - 20 * Math.cos(2 * Math.PI * f), c = desde(S, b, 27); j['cotovelo' + s] = c; j['mao' + s] = desde(c, b + 14, 25)
+  }
+  return { j, x: {}, vista: 'lado', rosto: 0, giro: 0, T: 88, H: 87, fase }
 }
 
 function material(cor, rough = 0.6, extra = {}) {
@@ -102,6 +126,24 @@ function montarProps(grupo, props, pers, pose) {
       const w = pr[2] - pr[1], prof = frontal ? 90 : 74, cx = pr[1] + w / 2
       const m = caixa(w, 1.4, prof, 0x1b7f80, 0.65, 0.92, { sheen: 0.5, sheenColor: new THREE.Color(0x8fe0d8), sheenRoughness: 0.6 }); m.position.set(cx, piso + 0.7, 0); add(m)
       for (const sz of [-1, 1]) { const l = caixa(w - 8, 0.08, 0.7, 0x66b7b2, 0.03, 0.9); l.castShadow = false; l.position.set(cx, piso + 1.43, sz * (prof / 2 - 4)); add(l) }
+    } else if (k === 'parede_fundo') {
+      const m = caixa(190, 230, 8, 0xeef4f4, 1, 0.95, { emissive: 0xb9d2d2, emissiveIntensity: 0.32 }); m.position.set(0, piso + 115, pr[1] - 4); add(m)
+      const rod = caixa(190.5, 7, 9.4, 0xf6f9f9, 0.6, 0.6); rod.position.set(0, piso + 3.5, pr[1] - 4); add(rod)
+    } else if (k === 'cadeira_pernas') { // cadeira no chão, só para apoiar as pernas
+      const x = pr[1], alt = pr[2], z = 0
+      const s1 = caixa(44, 3.2, 48, COR.madeira, 1.5, 0.5); s1.position.set(x, alt - 4, z); add(s1)
+      const s2 = caixa(42, 3.2, 46, COR.petroleo, 1.5, 0.75); s2.position.set(x, alt - 1.6, z); add(s2)
+      pernas(add, [x - 19, x + 19], [z - 20, z + 20], piso, alt - 5)
+      const e = caixa(3.4, 26, 46, COR.madeira, 1.6, 0.5); e.position.set(x - 21, alt + 35, z); add(e); pernas(add, [x - 21], [z - 20, z + 20], alt - 4, alt + 34, 1.2)
+    } else if (k === 'travesseiro_cabeca' || k === 'travesseiro_joelhos') {
+      const cb = k === 'travesseiro_cabeca', h = cb ? pr[1] + 4 : 0
+      const m = cb ? caixa(34, h, 50, 0xf7fafa, 5, 0.95) : caixa(40, pr[1], 26, 0xf7fafa, 5, 0.95)
+      if (cb) m.position.set(pers.cabeca.position.x + 3, pers.ctx.apoio + h / 2 - 0.6, pers.cabeca.position.z - 1)
+      else { const a = pers.pontoJunta('joelhoN').add(pers.pontoJunta('joelhoF')).multiplyScalar(0.5), b = pers.pontoJunta('tornN').add(pers.pontoJunta('tornF')).multiplyScalar(0.5); m.position.copy(a).lerp(b, 0.32); m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x) }
+      add(m)
+    } else if (k === 'chao_anda') {
+      const per = PASSO / 0.6 / 1, d = ((pose.fase || 0) * per) % per
+      for (let i = -4; i <= 4; i++) { const x = i * per - d, m = caixa(26, 0.5, 5, 0x4fa3a0, 0.14, 0.9); m.material.transparent = true; m.material.opacity = 0.75 * Math.max(0, 1 - (Math.abs(x) / 100) ** 2); m.castShadow = false; m.position.set(x, piso + 0.6, 30); if (m.material.opacity > 0.01) add(m) }
     } else if (k === 'parede') {
       const ladoP = pr.length > 2 ? pr[2] : 1
       const m = caixa(8, 230, frontal ? 110 : 190, 0xeef4f4, 1, 0.95, { emissive: 0xb9d2d2, emissiveIntensity: 0.32 }); m.position.set(pr[1] + 4 * ladoP, piso + 115, frontal ? -26 : -46); add(m)
@@ -203,7 +245,15 @@ export function criar(canvas, W, H, opcoes = {}) {
   const compor = opcoes.ao ? comporAO(renderer, cena, camera, W, H) : null
   const gProps = new THREE.Group(); cena.add(gProps)
   const gAneis = new THREE.Group(); cena.add(gAneis)
-  let enq = null
+  let enq = null, cuid = null; const gPropsC = new THREE.Group(); cena.add(gPropsC)
+  // segunda pessoa em cena (cuidador), com o uniforme claro
+  function prepararCuidador(ex) {
+    if (!ex.cuid) { if (cuid) cuid.g.visible = false; return }
+    cuid ||= new Personagem(cena, true); cuid.g.visible = true; cuid.outro = pers; cuid.g.position.set(0, 0, 0)
+    const c = { slug: 'cuidador', props: ex.cuid.props, props_fim: [], ini: ex.cuid.ini, fim: ex.cuid.fim }
+    cuid.calibrar(c); cuid.g.position.y = pers.ctx.piso - cuid.ctx.piso; cuid.tabelar(c, interpolar)
+  }
+  const poseCuid = (ex, t) => interpolar(ex.cuid.ini, ex.cuid.fim, t)
   function luzes(alvo, az) {
     const g = Math.sign(az) || 1
     sol.target.position.copy(alvo); sol.position.copy(alvo).add(V(-95 * g, 300, 170))
@@ -216,7 +266,7 @@ export function criar(canvas, W, H, opcoes = {}) {
   let rastro = []
 
   function enquadrar(ex) {
-    pers.calibrar(ex); pers.tabelar(ex, interpolar); piso.position.y = pers.ctx.piso
+    pers.calibrar(ex); if (!ex.ciclo) pers.tabelar(ex, interpolar); prepararCuidador(ex); piso.position.y = pers.ctx.piso
     // caixa das duas poses e dos objetos
     const pts = []
     for (const pose of [ex.ini, ex.fim]) {
@@ -224,6 +274,7 @@ export function criar(canvas, W, H, opcoes = {}) {
       for (const v of Object.values(pers.J3)) pts.push(v)
       pts.push(pers.cabeca.position.clone().addScaledVector(pers.cimaCab, 12))
       pts.push(pers.tronco.position.clone())
+      if (ex.cuid) { cuid.aplicar(poseCuid(ex, pose === ex.fim ? 1 : 0), false); for (const v of [...Object.values(cuid.J3), cuid.cabeca.position.clone().addScaledVector(cuid.cimaCab, 12)]) pts.push(v.clone().add(cuid.g.position)) }
     }
     for (const pr of [...ex.props, ...ex.props_fim]) {
       if (pr[0] === 'tapete') { pts.push(V(pr[1] + 10, 0, 0), V(pr[2] - 10, 0, 0)) }
@@ -242,6 +293,7 @@ export function criar(canvas, W, H, opcoes = {}) {
     let melhor = null, dm = 9
     for (const k of CAND) { const d = pi[k].distanceTo(pf[k]) * peso(k); if (d > dm) { dm = d; melhor = k } }
     const nR = Math.max(6, Math.min(14, Math.round(dm / 5)))
+    if (ex.ciclo || ex.foco) melhor = null
     if (melhor) for (let i = 0; i <= nR; i++) {
       const t = i / nR; pers.aplicar(interpolar(ex.ini, ex.fim, t)); rastro.push({ t, p: pers.pontoJunta(melhor) })
     }
@@ -262,21 +314,24 @@ export function criar(canvas, W, H, opcoes = {}) {
     }
     if (camera.fov !== 26) { camera.fov = 26; camera.updateProjectionMatrix() }
     const fov = camera.fov * Math.PI / 180
-    const altura = Math.max(s.y * 1.13 + 22, (s.x * 1.1 + 46) / camera.aspect, 112)
+    if (ex.foco) { const h = pers.cabeca.position; c.set(h.x + ex.foco[0], h.y + ex.foco[1], 0) }
+    const altura = ex.foco ? ex.foco[2] : Math.max(s.y * 1.13 + 22, (s.x * 1.1 + 46) / camera.aspect, 112)
     const d = altura / 2 / Math.tan(fov / 2)
     const alvo = V(c.x, c.y + 1, 0)
     let az = ex.ini.vista === 'frente' || ex.ini.rosto == null ? 0.36 : 0.26
     // parede à direita do corpo: olha pelo outro lado para não esconder o paciente
     if ([...ex.props, ...ex.props_fim].some((p) => p[0] === 'parede' && p[1] > c.x)) az = -az
-    camera.position.set(c.x + d * Math.sin(az), alvo.y + d * 0.19, d * Math.cos(az))
+    if (ex.az != null) az = ex.az
+    camera.position.set(c.x + d * Math.sin(az), alvo.y + d * (ex.elev ?? (ex.foco ? 0.05 : 0.19)), d * Math.cos(az))
     camera.lookAt(alvo)
     luzes(alvo, az)
     enq = { alvo }
   }
 
   function desenhar(ex, pose, faseAnel = 0, propsFim = false) {
-    pers.aplicar(pose)
+    pers.aplicar(pose); if (ex.cuid) cuid.aplicar(poseCuid(ex, pose === ex.ini ? 0 : pose === ex.fim ? 1 : pose._t ?? 0))
     montarProps(gProps, [...ex.props, ...(propsFim ? ex.props_fim.filter((p) => p[0] !== 'aperto') : [])], pers, pose)
+    if (ex.cuid) gPropsC.position.copy(cuid.g.position); montarProps(gPropsC, ex.cuid?.props || [], ex.cuid ? cuid : pers, pose)
     aneis(gAneis, propsFim ? ex.props_fim : [], pers, faseAnel)
     while (gRastro.children.length) gRastro.remove(gRastro.children[0])
     const tAtual = rastro.length ? Math.max(0, Math.min(1, pose === ex.ini ? 0 : pose === ex.fim ? 1 : (pose._t ?? 0))) : 0
@@ -308,5 +363,5 @@ export function criar(canvas, W, H, opcoes = {}) {
       joelho: proj(J.joelhoN), tornozelo: proj(J.tornN)
     }
   }
-  return { enquadrar, desenhar, interpolar, marcos, pers, canvas }
+  return { enquadrar, desenhar, interpolar, caminhada, marcos, pers, canvas }
 }

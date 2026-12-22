@@ -238,3 +238,5 @@ NOVOS = [
    series=2, reps='10', instr='Sentado na ponta da cadeira, mãos nos joelhos. Arredonde as costas olhando para o umbigo e depois estufe o peito olhando para a frente. Movimento lento, acompanhando a respiração. Cuidado: sem dor; amplitude confortável.'),
 ]
 TODOS = EXISTENTES + NOVOS
+from complemento import COMPLEMENTO
+TODOS += COMPLEMENTO

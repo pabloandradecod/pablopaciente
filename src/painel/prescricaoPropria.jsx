@@ -13,7 +13,7 @@ const LIMITE_MB = 50
 // Garante que a sugestão exista na biblioteca PRÓPRIA (nunca liga a um item da galeria) e devolve o id.
 export async function garantirNaBiblioteca(s, extra = {}) {
   if (s.exercicioId) return s.exercicioId
-  const biblioteca = (await listarExercicios({ incluirInativos: true })).filter((e) => !ehGaleria(e))
+  const biblioteca = (await listarExercicios({ incluirInativos: true, originais: true })).filter((e) => !ehGaleria(e))
   const igual = biblioteca.find((e) => normalizarNome(e.nome) === normalizarNome(s.nome))
   if (igual) {
     if (!igual.ativo) await salvarExercicio({ id: igual.id, ativo: true })
@@ -53,7 +53,7 @@ export async function salvarPrescricaoPropria({ pacienteId, sugestoes, substitui
     })
   }
   // Instruções escritas para este paciente viram as instruções do exercício, se ele ainda não tiver.
-  const biblioteca = await listarExercicios({ incluirInativos: true })
+  const biblioteca = await listarExercicios({ incluirInativos: true, originais: true })
   for (let k = 0; k < escolhidas.length; k++) {
     const e = biblioteca.find((x) => x.id === ids[k])
     if (e && !e.instrucoes?.trim() && escolhidas[k].instrucoes?.trim()) await salvarExercicio({ id: e.id, instrucoes: escolhidas[k].instrucoes.trim() })

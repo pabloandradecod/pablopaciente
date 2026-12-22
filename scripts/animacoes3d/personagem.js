@@ -7,6 +7,7 @@ import texPele from './modelo/pele.jpg'
 import texCabelo from './modelo/cabelo.png'
 import texOlhos from './modelo/olhos.png'
 import texSobr from './modelo/sobrancelha.png'
+import texDentes from './modelo/dentes.png'
 import texLogo from './modelo/logo.png'
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
@@ -75,10 +76,19 @@ class Pele {
     const d = x * nx + y * ny + z * nz; x -= d * nx; y -= d * ny; z -= d * nz; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l
     f[0] = x; f[1] = y; f[2] = z; f[3] = nx; f[4] = ny; f[5] = nz; f[6] = ny * z - nz * y; f[7] = nz * x - nx * z; f[8] = nx * y - ny * x
   }
-  posar(M) {
-    const { P, I, W } = this.d, p = this.p
+  // ar: 0 = soltou o ar, 1 = barriga cheia (negativo = barriga encolhida)
+  posar(M, ar = 0) {
+    const { P, I, W, X } = this.d, p = this.p, Q = ar && this.respira !== false ? this.R0 ||= new Float32Array(P.length) : P
+    if (Q !== P) {
+      Q.set(P)
+      for (let i = 0; i < this.n; i++) {
+        const y = P[3 * i + 1], z = P[3 * i + 2]; if (y < 2 || y > 58 || X[4 * i + 1] > 0.5 || X[4 * i + 2] > 0.3) continue
+        const x = P[3 * i], fr = sm(-1, 11, z), b = Math.exp(-(((y - 25) / 9.5) ** 2)) * Math.exp(-((x / 13) ** 2)), t = Math.exp(-(((y - 40) / 9) ** 2))
+        Q[3 * i + 2] += ar * fr * (4.6 * b + 0.7 * t); Q[3 * i] += ar * Math.sign(x) * sm(5, 14, Math.abs(x)) * (0.7 * b + 0.8 * t)
+      }
+    }
     for (let i = 0; i < this.n; i++) {
-      const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; let a = 0, b = 0, c = 0
+      const x = Q[3 * i], y = Q[3 * i + 1], z = Q[3 * i + 2]; let a = 0, b = 0, c = 0
       for (let k = 0; k < 4; k++) { const w = W[4 * i + k]; if (!w) continue; const o = 16 * I[4 * i + k]; a += w * (M[o] * x + M[o + 4] * y + M[o + 8] * z + M[o + 12]); b += w * (M[o + 1] * x + M[o + 5] * y + M[o + 9] * z + M[o + 13]); c += w * (M[o + 2] * x + M[o + 6] * y + M[o + 10] * z + M[o + 14]) }
       p[3 * i] = a; p[3 * i + 1] = b; p[3 * i + 2] = c
     }
@@ -119,12 +129,13 @@ function comRoupa(mat, { cor = '', relevo = '', uniforms = {} }) {
 // limites da roupa no corpo de repouso
 const MANGA = '0.56', GOLA = '0.0', BARRA = '10.0', PERNA = '0.66'
 
-function materiais() {
+function materiais(cuidador) {
   const pele = comRoupa(new THREE.MeshPhysicalMaterial({ map: textura(texPele), roughness: 0.52, envMapIntensity: 0.75, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xffb59a) }), {
     cor: `bool sobCamisa=(arm<.5||u<${MANGA}-.09)&&vRep.y>${BARRA}+2.&&gola<${GOLA}-1.6;
       bool sobShort=arm<.5&&perna<${PERNA}-.05&&vRep.y<18.;
       bool sobMeia=vRep.y<-72.5&&arm<.5;
       if(sobCamisa||sobShort||sobMeia)discard;
+      if(gola>9.4){float fundo=smoothstep(9.5,11.2,gola);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.012,.012),fundo);}
       float cinza=dot(diffuseColor.rgb,vec3(.3,.59,.11));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(cinza),.10)*vec3(1.05,.97,.92);
       if(vRep.y>76.&&vRep.z>9.)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.02,.94,.93),.5);`,
@@ -134,13 +145,13 @@ function materiais() {
   const camisa = comRoupa(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.78, sheen: 0.18, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x3fa8a0), side: THREE.DoubleSide, envMapIntensity: 0.7 }), {
     uniforms: { tLogo: { value: textura(texLogo) } },
     cor: `if((arm>=.5&&u>${MANGA})||gola>${GOLA}||(arm<.5&&vRep.y<${BARRA}))discard;
-      vec3 base=vec3(.006,.150,.148),escuro=vec3(.004,.055,.058),am=vec3(.905,.560,.055);
+      ${cuidador ? 'vec3 base=vec3(.60,.64,.64),escuro=vec3(.30,.36,.37),am=vec3(.006,.150,.148);' : 'vec3 base=vec3(.006,.150,.148),escuro=vec3(.004,.055,.058),am=vec3(.905,.560,.055);'}
       vec3 c=base;
       float fm=smoothstep(.485,.49,u)*step(.5,arm);c=mix(c,escuro,fm);
       c=mix(c,am,smoothstep(.462,.466,u)*(1.-smoothstep(.484,.488,u))*step(.5,arm));
       c=mix(c,escuro,smoothstep(${GOLA}-1.7,${GOLA}-1.6,gola));
       if(vRep.z>0.&&arm<.5){vec2 q=(vRep.xy-vec2(9.2,46.5))/vec2(11.5,11.5*.31)+.5;
-        if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float a=texture2D(tLogo,q).a;c=mix(c,vec3(.93),a);}}
+        if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float a=texture2D(tLogo,q).a;c=mix(c,${cuidador ? 'c' : 'vec3(.93)'},a);}}
       diffuseColor.rgb=c*(gl_FrontFacing?1.:.45);`,
     relevo: `float dob=fbm(vec3(vRep.x*.10,vRep.y*.26,vRep.z*.10)+2.)*1.0+fbm(vRep*vec3(.32,.5,.32))*.35;normal=relevo(normal,(dob*.55+${malha})*(gl_FrontFacing?1.:-1.));`
   })
@@ -168,7 +179,8 @@ function materiais() {
   const cabelo = new THREE.MeshPhysicalMaterial({ map: textura(texCabelo), color: 0x8a7466, roughness: 0.82, specularIntensity: 0.35, side: THREE.DoubleSide, alphaTest: 0.35, envMapIntensity: 0.4 })
   const olhos = new THREE.MeshPhysicalMaterial({ map: textura(texOlhos), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, alphaTest: 0.05 })
   const sobr = new THREE.MeshStandardMaterial({ map: textura(texSobr), color: 0x6a5648, roughness: 0.8, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })
-  return { pele, camisa, short, tenis, cabelo, olhos, sobr }
+  const dentes = new THREE.MeshPhysicalMaterial({ map: textura(texDentes), color: 0xe8e2da, roughness: 0.25, clearcoat: 0.6, envMapIntensity: 0.35 }), lingua = new THREE.MeshPhysicalMaterial({ color: 0xb4534f, roughness: 0.4, clearcoat: 0.3, envMapIntensity: 0.3 })
+  return { pele, camisa, short, tenis, cabelo, olhos, sobr, dentes, lingua }
 }
 
 // ------------------------------------------------------------------ esqueleto
@@ -191,11 +203,11 @@ function ik3(r, alvo, l1, l2, polo) {
 }
 
 export class Personagem {
-  constructor(cena) {
-    this.g = new THREE.Group(); cena.add(this.g); const M = this.M = materiais()
+  constructor(cena, cuidador = false) {
+    this.g = new THREE.Group(); cena.add(this.g); const M = this.M = materiais(cuidador)
     this.partes = {
       corpo: new Pele('corpo', M.pele, { it: 6 }), camisa: new Pele('camisa', M.camisa, { it: 14 }), short: new Pele('short', M.short, { it: 5 }),
-      tenis: new Pele('tenis', M.tenis), cabelo: new Pele('cabelo', M.cabelo), olhos: new Pele('olhos', M.olhos), sobr: new Pele('sobrancelha', M.sobr)
+      tenis: new Pele('tenis', M.tenis), cabelo: new Pele('cabelo', M.cabelo), olhos: new Pele('olhos', M.olhos), sobr: new Pele('sobrancelha', M.sobr), dentes: new Pele('dentes', M.dentes), lingua: new Pele('lingua', M.lingua)
     }
     for (const p of Object.values(this.partes)) this.g.add(p.malha)
     for (const [k, m] of [['corpo', M.pele], ['camisa', M.camisa], ['short', M.short]]) { // sombra respeita o corte da roupa
@@ -208,6 +220,7 @@ export class Personagem {
       }
       dm.customProgramCacheKey = () => 'sombra' + k; this.partes[k].malha.customDepthMaterial = dm
     }
+    this.partes.dentes.malha.castShadow = this.partes.lingua.malha.castShadow = false
     this.sobr = this.partes.sobr.malha; this.sobr.castShadow = false; this.partes.olhos.malha.castShadow = false
     this.partes.cabelo.malha.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: M.cabelo.map, alphaTest: 0.35, side: THREE.DoubleSide })
     this.MM = new Float32Array(16 * cab.ossos.length)
@@ -258,6 +271,7 @@ export class Personagem {
     } else {
       const T = Math.atan2(eixo.y, eixo.x) / GR; bLat = clamp(T - 90, -40, 40) * 0.9 // inclinação do tronco com a pelve nivelada
     }
+    const Xt = pose.x || {}; bSag += Xt.bacia || 0; this.X = Xt
     const Qb = quat(new THREE.Matrix4().makeBasis(base, eixo, frente))
     const curva = (f) => { const v = base.clone().multiplyScalar(bSag * f * GR).add(frente.clone().multiplyScalar(bLat * f * GR)); const a = v.length(); return a < 1e-5 ? new THREE.Quaternion() : eixoAng(v, a) }
     const fr = [-0.55, -0.3, 0.02, 0.32, 0.45], R = {}, X = {}
@@ -269,13 +283,15 @@ export class Personagem {
     const noOsso = (n, v) => v.clone().sub(RJ(PIVO[n])).applyQuaternion(R[n]).add(X[n])
     const h0 = noOsso('pelvis', quadMeio), s0 = noOsso('spine01', ombMeio), corr = new THREE.Quaternion().setFromUnitVectors(s0.clone().sub(h0).normalize(), eixo)
     for (const n of COLUNA) { R[n].premultiply(corr); X[n].sub(h0).applyQuaternion(corr) }
+    // giro do tronco (ombros viram, quadril parado) e quadril que acompanha as pernas caindo para o lado
+    if (Xt.giroT || Xt.cai) COLUNA.forEach((n, i) => R[n].premultiply(eixoAng(eixo, ((Xt.giroT || 0) * [0, 0.2, 0.45, 0.75, 1][i] + (Xt.cai || 0) * [0.45, 0.3, 0.15, 0.05, 0][i]) * GR)))
     const comp = omb.distanceTo(pel), cresce = frontal ? 1 : comp / 50, enc = frontal ? Math.max(0, comp - 50) : 0
     const k = 1.03 * cresce
     for (const n of COLUNA) { X[n].multiplyScalar(k).add(pel); this.poe(n, R[n], RJ(PIVO[n]), X[n], V(0, 1, 0), k) }
 
     // ---- pescoço e cabeça
     let face; const cima = dirCab.clone()
-    if (frontal || deLado || C.bloco) { face = frente.clone(); if (frontal && pose.giro) face.applyAxisAngle(cima, -pose.giro * 1.05) }
+    if (frontal || deLado || C.bloco) { face = frente.clone(); if (frontal && pose.giro) face.applyAxisAngle(cima, -pose.giro * 1.05); if (Xt.giroT) face.applyAxisAngle(cima, Xt.giroT * 1.15 * GR) }
     else { // face a partir da direção do rosto do catálogo, perpendicular ao pescoço
       const r = pose.rosto * GR; face = V(Math.cos(r), Math.sin(r), 0)
       const pf = V(-cima.y, cima.x, 0); if (pf.dot(frente) < 0) pf.negate()
@@ -289,10 +305,12 @@ export class Personagem {
     X.neck01 = noOsso('spine01', RJ('neck01')).sub(X.spine01).multiplyScalar(k).add(X.spine01)
     for (let i = 1; i < 4; i++) X[PESCOCO[i]] = X[PESCOCO[i - 1]].clone().add(RJ(PIVO[PESCOCO[i]]).sub(RJ(PIVO[PESCOCO[i - 1]])).applyQuaternion(R[PESCOCO[i - 1]]))
     if (C.chao) { // nuca não atravessa o tapete
-      const c = noOsso('head', V(0, 86, 2)), raio = 9.6; const falta = C.apoio + raio - c.y
+      const c = noOsso('head', V(0, 86, 2)), raio = 9.6 + (C.travesseiro || 0); const falta = C.apoio + raio - c.y
       if (falta > 0) PESCOCO.forEach((n, i) => { X[n].y += falta * [0.1, 0.4, 0.75, 1][i] })
     }
     PESCOCO.forEach((n) => this.poe(n, R[n], RJ(PIVO[n]), X[n]))
+    { const j = RJ('jaw'), lx = V(1, 0, 0).applyQuaternion(R.head), a = Xt.boca || 0 // mandíbula: gira e desliza um pouco para a frente
+      this.poe('jaw', eixoAng(lx, a * GR).multiply(R.head), j, noOsso('head', j.clone().add(V(0, -a * 0.012, a * 0.02)))) }
     this.face = V(0, 0, 1).applyQuaternion(R.head); this.cimaCab = V(0, 1, 0).applyQuaternion(R.head)
     const cabC = noOsso('head', V(0, 84.5, 4.5)); this.cabeca = { position: cabC }; this.tronco = { position: pel.clone().addScaledVector(eixo, -8) }
 
@@ -320,6 +338,20 @@ export class Personagem {
         }
         J3[m + s] = pos[m]; J3[f + s] = pos[f]
       }
+      const pp = Xt['perna' + s]; if (pp) { J3['joelho' + s] = V(...pp.joelho); J3['torn' + s] = V(...pp.torn) }
+      const mm = Xt['mao' + s]
+      if (mm) { // mão presa a um ponto do corpo (coordenadas do corpo em repouso), a uma junta de outra pessoa ou ao espaço
+        const sx = S === 'L' ? 1 : -1, no = (v) => V(v[0] * sg * (lat.x || lat.z ? 1 : 1), v[1], v[2]), it = { curva: mm.curva ?? 18 }
+        if (mm.osso) {
+          const n = mm.osso, dir = (v) => V(v[0] * sx, v[1], v[2]).applyQuaternion(R[n]).normalize(), pt = V(mm.p[0] * sx, mm.p[1], mm.p[2]); pt.z += (Xt.ar || 0) * 4.4 * Math.exp(-(((mm.p[1] - 25) / 9.5) ** 2))
+          it.alvo = noOsso(n, pt); it.palma = dir(mm.palma); it.dedos = dir(mm.dedos); it.polo = dir(mm.polo || [1, -0.4, -0.3])
+        } else {
+          const ab = (v) => V(...v), base0 = mm.de ? this.outro.noInstante(pose._t ?? (pose === C.fim ? 1 : 0), mm.de).sub(this.g.position) : mm.p ? V() : J3['mao' + s].clone()
+          it.alvo = base0.add(ab(mm.p || [0, 0, 0])); it.palma = ab(mm.palma).normalize(); it.dedos = ab(mm.dedos).normalize(); it.polo = mm.polo ? ab(mm.polo).normalize() : null; void no
+        }
+        J3['mao' + s] = it.alvo; this['fixa' + s] = it
+        if (it.polo) J3['cotovelo' + s] = J3['ombro' + s].clone().lerp(it.alvo, 0.5).addScaledVector(it.polo, 20)
+      } else this['fixa' + s] = null
       // ombro (clavícula) acompanha o braço levantado e o encolher de ombros
       const dBr = J3['cotovelo' + s].clone().sub(o).normalize(), sobe = sm(-0.1, 0.95, dBr.dot(eixo))
       const cl = RJ('clavicle.L'), pc = noTronco('spine01', espelho(cl, S)), ex = frente.clone().multiplyScalar(S === 'L' ? 1 : -1)
@@ -333,7 +365,8 @@ export class Personagem {
     delete J3.lift; this.J3 = J3
     if (this.grava) return
     if (this.tab) this.suavizar(pose._t ?? (pose === C.fim ? 1 : 0))
-    for (const p of Object.values(this.partes)) if (enviar || p === this.partes.corpo || p === this.partes.short || p === this.partes.camisa) p.posar(this.MM)
+    for (const p of Object.values(this.partes)) if (enviar || p === this.partes.corpo || p === this.partes.short || p === this.partes.camisa) p.posar(this.MM, pose.x?.ar || 0)
+    this.partes.dentes.malha.visible = this.partes.lingua.malha.visible = (this.X.boca || 0) > 0.5
     if (enviar) for (const p of Object.values(this.partes)) p.enviar()
   }
 
@@ -341,7 +374,7 @@ export class Personagem {
     const C = this.ctx, { frente, eixo } = this, r = J3['ombro' + s], alvo = J3['mao' + s].clone(), meio = J3['cotovelo' + s].clone()
     const ante = alvo.clone().sub(meio).normalize()
     // mão perto da cabeça acompanha a cabeça humana (mais alta que a do boneco antigo)
-    const dc = alvo.distanceTo(o.cabJ.clone().setZ(alvo.z)); const wc = C.especial ? 0 : 1 - sm(12, 20, dc)
+    const dc = alvo.distanceTo(o.cabJ.clone().setZ(alvo.z)); const wc = C.especial || this['fixa' + s] ? 0 : 1 - sm(12, 20, dc)
     if (wc > 0) { const desl = o.cabC.clone().sub(o.cabJ).multiplyScalar(wc); alvo.add(desl); meio.addScaledVector(desl, 0.5) }
     if (wc > 0 && !o.frontal && !o.deLado) alvo.addScaledVector(o.lado, -6 * wc)
     if (C.borboleta) { alvo.set(o.lado.x * 9, C.apoio + 14, 25); meio.copy(r).lerp(alvo, 0.5).add(V(o.lado.x * 14, -2, -4)) }
@@ -364,7 +397,9 @@ export class Personagem {
     } else if (C.encosto) { // segura o encosto da cadeira
       const alv = V(C.encosto.x - 7, C.encosto.y + 4.6, alvo.z * 0.8); alvo.copy(alv); wp = 1; curvaDedos = 40; dedos = V(1, -0.12, 0).normalize(); palma = V(-0.12, -1, 0).normalize()
     }
-    if (C.chao && !C.borboleta) {
+    const FX = this['fixa' + s]
+    if (FX) { alvo.copy(FX.alvo); meio.copy(J3['cotovelo' + s]); wp = 1; palma = FX.palma; dedos = FX.dedos; curvaDedos = FX.curva }
+    else if (C.chao && !C.borboleta) {
       const h = alvo.y - C.apoioMao
       if (h < C.maoAte && ante.y < 0.45) {
         const plano = 1 - sm(C.maoAte * 0.6, C.maoAte, h), deitado = 1 - sm(0.3, 0.62, Math.abs(ante.y))
@@ -373,14 +408,14 @@ export class Personagem {
       }
       alvo.y = Math.max(alvo.y, C.apoioMao + 2.6)
     }
-    if (C.paredeX != null && !o.frontal) {
+    if (C.paredeX != null && !o.frontal && !FX) {
       const dir = Math.sign(C.paredeX - r.x) || 1, dist = (C.paredeX - alvo.x) * dir
       if (dist < 22 && ante.x * dir > 0.3) { const w = 1 - sm(16, 22, dist); wp = w; palma = V(dir, 0, 0); dedos = V(0, 1, 0); alvo.x += (C.paredeX - dir * 2.9 - alvo.x) * w }
     }
     const polo = meio.clone().sub(r), ch = alvo.clone().sub(r).normalize(); polo.addScaledVector(ch, -polo.dot(ch))
-    polo.addScaledVector(frente, -1.6).addScaledVector(o.lado, 0.8)
+    if (!FX) polo.addScaledVector(frente, -1.6).addScaledVector(o.lado, 0.8)
     const [c, m] = ik3(r, alvo, L.br, L.an, polo)
-    if (C.chao) c.y = Math.max(c.y, C.apoioMao + 4.4)
+    if (C.chao) c.y = Math.max(c.y, C.apoioMao + 4.4 + (this['fixa' + s] ? 0.4 : 0))
     J3['cotovelo' + s] = c; J3['mao' + s] = m
     const esp = (v) => V(S === 'L' ? v.x : -v.x, v.y, v.z), a0 = esp(OMB), c0 = esp(RJ('lowerarm01.L')), m0 = esp(RJ('wrist.L'))
     const d1r = c0.clone().sub(a0).normalize(), d2r = m0.clone().sub(c0).normalize(), hr = d1r.clone().cross(d2r).normalize()
@@ -423,7 +458,7 @@ export class Personagem {
     alvo.y += C.dy; meio.y += C.dy * 0.5
     // se a perna do desenho está quase reta, mantém reta
     const jr = P['quadril' + s] || P.pelvis, reta = Math.hypot(P['torn' + s][0] - jr[0], P['torn' + s][1] - jr[1])
-    if (!o.frontal && !o.deLado && !C.emPe && reta > 81.2) alvo.copy(r).addScaledVector(J3['torn' + s].clone().sub(r).normalize(), (L.cx + L.pr) * 0.998)
+    if (!o.frontal && !o.deLado && (!C.emPe || C.reto) && reta > 81.2) alvo.copy(r).addScaledVector(J3['torn' + s].clone().sub(r).normalize(), (L.cx + L.pr) * 0.998)
     if (C.bola) for (const v of [alvo, meio]) v.addScaledVector(lat, sg * C.bola)
     // direção do pé
     let dp
@@ -469,6 +504,8 @@ export class Personagem {
       const fc = V(0, 0, 1).applyQuaternion(R.pelvis).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0).applyQuaternion(R.pelvis), ch))
       if (polo.dot(fc) < 0) polo.addScaledVector(fc, -polo.dot(fc)); polo.addScaledVector(fc, 4)
     }
+    const cai = this.X.cai || 0
+    if (cai) { const e = this.eixo; polo.copy(meio).sub(r).applyAxisAngle(e, cai * GR); polo.addScaledVector(ch, -polo.dot(ch)); cima.applyAxisAngle(dp, (Math.sign(dp.dot(e)) || 1) * cai * 0.75 * GR); alvo.y += Math.abs(Math.sin(cai * GR)) * 2; if (sg * cai < 0) alvo.y += Math.abs(Math.sin(cai * GR)) * 6 }
     if (C.chao && o.deLado) alvo.y = Math.max(alvo.y, C.apoio + 5.5)
     const [j, t] = ik3(r, alvo, L.cx, L.pr, polo)
     if (C.chao) j.y = Math.max(j.y, C.apoio + 5.6)
@@ -498,6 +535,10 @@ export class Personagem {
     for (let i = 0; i <= N; i++) { this.grava = {}; this.aplicar(interpolar(ex.ini, ex.fim, i / N), false); tab.push({ o: this.grava, J3: this.J3, cab: this.cabeca.position.clone() }) }
     this.grava = null; this.tab = tab
   }
+  noInstante(t, junta) {
+    const T = this.tab, x = clamp(t, 0, 1) * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x))
+    return T[i].J3[junta].clone().lerp(T[i + 1].J3[junta], x - i).add(this.g.position)
+  }
   suavizar(t) {
     if (t <= 0 || t >= 1) return
     const T = this.tab, N = T.length - 1, sg = clamp(Math.min(t, 1 - t) * 0.6, 0.014, 0.07), pes = []
@@ -521,7 +562,7 @@ export class Personagem {
 
   // prepara o apoio do exercício: piso, altura do assento, corpo encostado no tapete
   calibrar(ex) {
-    this.tab = null
+    this.tab = null; this.X = {}; this.ctx.reto = ex.slug === 'panturrilha-passiva'
     const C = this.ctx, props = [...ex.props, ...ex.props_fim], tem = (k) => props.find((p) => p[0] === k)
     const a = ex.ini.j, b = ex.fim.j, assento = tem('cadeira') || tem('banco') || tem('cama')
     C.especial = ['trapezio-superior', 'levantador-escapula', 'isometria-cervical', 'extensao-toracica-cadeira', 'bom-dia', 'triceps-dorsal', 'prancha-lateral-joelhos', 'agachamento-parede'].includes(ex.slug) ? ex.slug : null
@@ -529,7 +570,7 @@ export class Personagem {
     C.bloco = ex.slug === 'levantar-bloco'
     const maoBaixa = Math.min(a.maoN[1], a.maoF[1], b.maoN[1], b.maoF[1]) < 7
     const sentado = assento && a.pelvis[1] < 75
-    Object.assign(C, { lift0: 0, lift1: 0, fim: ex.fim, bola: 0, sinalFrente: 0, rosto0: null })
+    Object.assign(C, { travesseiro: tem('travesseiro_cabeca') ? tem('travesseiro_cabeca')[1] : 0, lift0: 0, lift1: 0, fim: ex.fim, bola: 0, sinalFrente: 0, rosto0: null })
     C.chao = !assento && (Boolean(tem('tapete')) || a.pelvis[1] < 40 || (maoBaixa && a.pelvis[1] < 60)); C.emPe = !C.chao
     C.dy = C.chao ? 0 : -5.5; C.piso = C.chao ? 0 : 2 + C.dy - SOLA; if (tem('cama') && !C.chao) C.piso = -4
     C.borboleta = C.chao && ex.ini.vista === 'frente' && a.pelvis[1] < 14 && a.ombro[1] > 40

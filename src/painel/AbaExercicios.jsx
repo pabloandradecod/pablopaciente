@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { urlFoto, adicionarPrescricao, atualizarPrescricao, listarExercicios, listarPrescricao, removerPrescricao } from '../lib/api.js'
+import { animacao3d } from '../components/MidiaExercicio.jsx'
 import Botao from '../components/ui/Botao.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import Modal from '../components/ui/Modal.jsx'
@@ -154,7 +155,7 @@ export default function AbaExercicios({ pacienteId }) {
                     <span className="text-xs text-cinza-600">
                       {e.series_padrao} {Number(e.series_padrao) === 1 ? "série" : "séries"} × {e.reps_padrao}
                       {!e.video_path && !e.fotos?.length && <span className="ml-1.5 font-semibold text-alerta">· sem foto</span>}
-                      {!e.video_path && e.fotos?.length > 0 && <span className="ml-1.5 font-semibold text-ok">· com fotos</span>}
+                      {!e.video_path && e.fotos?.length > 0 && <span className="ml-1.5 font-semibold text-ok">· {animacao3d(e.fotos) ? 'animação 3D' : 'com fotos'}</span>}
                     </span>
                   </span>
                   <Icone nome="mais" className="text-petroleo" />

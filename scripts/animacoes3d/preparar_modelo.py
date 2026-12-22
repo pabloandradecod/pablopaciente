@@ -44,6 +44,10 @@ def grupo_osso(n):
     if b.startswith('metacarpal'): return 'wrist' + s
     if b.startswith('finger'): return b + s
     if b.startswith('toe'): return 'dedos' + s
+    p = n
+    while p:                                     # tudo o que pende da mandíbula abre junto
+        if p == 'jaw': return 'jaw'
+        p = rig['bones'][p]['parent']
     return 'head'
 nomes = []; idx = {}
 W = {}
@@ -129,8 +133,8 @@ def params(P, W_):
     e = ossos['head']['a'] - pesc; e = e / np.linalg.norm(e); r = P - pesc
     d = np.linalg.norm(r - np.clip(r @ e, -3, 30)[:, None] * e, axis=1)     # distância ao eixo do pescoço
     col = np.where(P[:, 1] > pesc[1] - 17, 7.9 - d + 3 * np.clip(P[:, 1] - pesc[1] - 3, 0, 20), -9)  # gola redonda: > 0 é pescoço
-    cabw = somaW(W_, 'neck', 'head')
-    col = np.where(somaW(W_, 'head') > .25, 9, col)
+    cabw = somaW(W_, 'neck', 'head', 'jaw')
+    col = np.where(somaW(W_, 'head', 'jaw') > .25, 9, np.minimum(col, 9))
     return u, arm, leg, col, cabw
 u, arm, leg, col, cabw = params(P, Wb)
 
@@ -161,6 +165,9 @@ def add(nome, P, W_, tri_v, tri_t, UV, extra, A):
     rv, inv = chaves[0], chaves[1].reshape(-1)
     partes[nome] = dict(P=P.astype('f4'), I=o.astype('u1'), W=w.astype('f4'), X=extra.astype('f4'), RV=rv[:, 0].astype('u4'), UV=UV[rv[:, 1]].astype('f4'), T=inv.astype('u4'), A=A.astype('u4'))
 def tris(Q): Q = np.asarray(Q); return np.vstack([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
+# dentro da boca: a "gola" (9 na cabeça) guarda também a profundidade atrás dos lábios, para escurecer
+for i in np.where((np.abs(P[:, 0]) < 4.4) & (P[:, 1] > np.where(np.abs(P[:, 0]) > 2.6, 73.8, 72)) & (P[:, 1] < 77.5) & (P[:, 2] > 7.5) & (N[:, 1] > -.75))[0]:
+    d = (np.abs(P[:, 0] - P[i, 0]) < .35) & (np.abs(P[:, 1] - P[i, 1]) < .35); col[i] = 9 + max(0, P[d, 2].max() - P[i, 2], 1.6 if N[i, 0] * np.sign(P[i, 0]) < -.4 and P[i, 2] < 14 else 0)
 X = np.c_[u, arm, leg, col]
 Ps, Ws, Fs, _, _ = subdividir(Ps, Wb[us_], Qs.tolist(), np.zeros((len(Ps), 2)), Qs.tolist()); Qs = np.array(Fs); As = arestas(Qs); Xs = np.stack(params(Ps, Ws)[:4], 1)
 add('corpo', P, Wb, tris(Q), tris(FT2), UV, X, A)
@@ -168,9 +175,10 @@ add('camisa', Pc, Wb[uc], tris(Qc), tris(Qc), np.zeros((len(Pc), 2)), X[uc], Ac)
 add('short', Ps, Ws, tris(Qs), tris(Qs), np.zeros((len(Ps), 2)), Xs, As)
 
 # ---------------------------------------------------------------- acessórios presos à malha base (mhclo)
-def proxy(nome, cam, tex=None, sub=False, inf=0.0):
+def proxy(nome, cam, tex=None, sub=False, inf=0.0, preso=None):
     j = json.load(open(f'{PX}/proxies/{cam}')); R_, w, off = np.array(j['ref_vIdxs']), np.array(j['weights']), np.array(j['offsets']) * 10
     p = (V[R_] * w[..., None]).sum(1) + off; ww = np.clip((Wm[R_] * w[..., None]).sum(1), 0, None); ww /= np.maximum(ww.sum(1, keepdims=True), 1e-9)
+    if preso: ww[:] = 0; ww[:, idx[preso]] = 1
     uv = np.array(j['uvs'][0]).reshape(-1, 2); f = j['faces']; i = 0; qv, qt = [], []
     while i < len(f):
         t = f[i]; i += 1; n = 4 if t & 1 else 3; v = f[i:i + n]; i += n
@@ -184,6 +192,17 @@ def proxy(nome, cam, tex=None, sub=False, inf=0.0):
         if t & 128: i += n
         if n == 3: v, k = v + v[2:], k + k[2:]
         qv.append(v); qt.append(k)
+    if nome == 'dentes':                          # cada arcada presa inteira ao seu osso
+        g = np.arange(len(p))
+        lig = [(v[k], v[(k + 1) % len(v)]) for v in qv for k in range(len(v))]; A_ = np.array(lig)
+        while True:                               # componentes ligados: cada dente ou gengiva por inteiro
+            n = g.copy(); np.minimum.at(n, A_[:, 0], g[A_[:, 1]]); np.minimum.at(n, A_[:, 1], g[A_[:, 0]])
+            if (n == g).all(): break
+            g = n
+        q = p[:, 1] + .18 * (p[:, 2] - 10.2); cima = q > 76.05   # plano de mordida, um pouco inclinado (vale para a gengiva)
+        for k in np.unique(g):
+            if (g == k).sum() < 500: cima[g == k] = q[g == k].min() > 75.45
+        ww[:] = 0; ww[cima, idx['head']] = 1; ww[~cima, idx['jaw']] = 1
     if sub:
         p, ww, qv, uv, qt = subdividir(p, ww, [list(dict.fromkeys(v)) for v in qv], uv, [t[:len(set(v))] for v, t in zip(qv, qt)])
     qv, qt = np.array(qv), np.array(qt)
@@ -196,10 +215,12 @@ proxy('tenis', 'clothes/shoes05/shoes05.json', sub=True)
 proxy('cabelo', 'hair/short02/short02.json', 'proxies/hair/short02/textures/short02_diffuse.png')
 proxy('olhos', 'eyes/HighPolyEyes/HighPolyEyes.json', 'proxies/eyes/HighPolyEyes/textures/brown_eye.png')
 proxy('sobrancelha', 'eyebrows/eyebrow001/eyebrow001.json', 'proxies/eyebrows/eyebrow001/textures/eyebrow001.png')
+proxy('dentes', 'teeth/Teeth_Base/Teeth_Base.json', 'proxies/teeth/Teeth_Base/textures/teeth.png')
+proxy('lingua', 'tongue/tongue01/tongue01.json', preso='head')      # língua no céu da boca: fica com a parte de cima
 Image.open(f'{PX}/skins/young_caucasian_male/textures/young_lightskinned_male_diffuse.png').convert('RGB').save(f'{SAI}/pele.jpg', quality=93)
 
 # ---------------------------------------------------------------- grava
-buf = b''; cab = dict(ossos=nomes, partes={}, juntas={k: [round(float(x), 3) for x in o['a']] + [round(float(x), 3) for x in o['b']] for k, o in ossos.items() if grupo_osso(k) != 'head' or k in ('head', 'jaw')})
+buf = b''; cab = dict(ossos=nomes, partes={}, juntas={k: [round(float(x), 3) for x in o['a']] + [round(float(x), 3) for x in o['b']] for k, o in ossos.items() if grupo_osso(k) not in ('head', 'jaw') or k in ('head', 'jaw')})
 for n, d in partes.items():
     c = {}
     for k, a in d.items():

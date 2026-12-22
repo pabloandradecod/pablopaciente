@@ -1,3 +1,4 @@
+import { comAnimacao } from './animacoes.js'
 import { supabase } from './supabase.js'
 
 // Lança o erro do Supabase com mensagem em português quando possível.
@@ -48,7 +49,8 @@ export async function excluirPaciente(id) {
 export async function listarCampos({ incluirInativos = false } = {}) {
   let q = supabase.from('avaliacao_campos').select('*').order('ordem')
   if (!incluirInativos) q = q.eq('ativo', true)
-  return checar(await q)
+  const lista = checar(await q)
+  return originais ? lista : lista.map(comAnimacao)
 }
 export async function salvarCampo(campo) {
   const q = campo.id
@@ -95,10 +97,12 @@ export async function excluirSessao(id) {
 }
 
 // ---------------- Exercícios ----------------
-export async function listarExercicios({ incluirInativos = false } = {}) {
+// "originais": cadastro como está no banco, para editar e salvar. Sem ele, as fotos já vêm com a animação 3D (lib/animacoes.js).
+export async function listarExercicios({ incluirInativos = false, originais = false } = {}) {
   let q = supabase.from('exercicios').select('*').order('nome')
   if (!incluirInativos) q = q.eq('ativo', true)
-  return checar(await q)
+  const lista = checar(await q)
+  return originais ? lista : lista.map(comAnimacao)
 }
 export async function criarExercicios(lista) {
   return checar(await supabase.from('exercicios').insert(lista).select())
@@ -146,13 +150,14 @@ export async function removerFotoExercicio(caminho) {
 }
 
 export async function listarPrescricao(pacienteId) {
-  return checar(
+  const lista = checar(
     await supabase
       .from('paciente_exercicios')
       .select('*, exercicios(id, nome, video_path, fotos, instrucoes)')
       .eq('paciente_id', pacienteId)
       .order('ordem')
   )
+  return lista.map((i) => ({ ...i, exercicios: comAnimacao(i.exercicios) }))
 }
 export async function adicionarPrescricao(item) {
   return checar(await supabase.from('paciente_exercicios').insert(item).select().single())
@@ -209,7 +214,9 @@ export async function pacienteConfirmar(token, nascimento) {
   return checar(await supabase.rpc('paciente_confirmar', { p_token: token, p_nascimento: nascimento }))
 }
 export async function pacienteDados(token, chave) {
-  return checar(await supabase.rpc('paciente_dados', { p_token: token, p_chave: chave }))
+  const d = checar(await supabase.rpc('paciente_dados', { p_token: token, p_chave: chave }))
+  if (!d) return d
+  return { ...d, exercicios: d.exercicios?.map(comAnimacao), crise: d.crise?.map(comAnimacao) }
 }
 export async function pacienteCheckin(token, chave, dor, exercicios) {
   return checar(await supabase.rpc('paciente_checkin', { p_token: token, p_chave: chave, p_dor: dor, p_exercicios: exercicios }))

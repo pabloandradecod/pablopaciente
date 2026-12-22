@@ -37,3 +37,11 @@ Cada exercício gera `saida/3d-<slug>.mp4` (laço de ~3,8 s, 1280×960) e `3d-<s
 
 `python3 fotos_posturais.py && node foto.cjs teste` gera duas fotos do personagem em pé (frente e perfil) e
 `teste/marcos.json` com os pontos anatômicos exatos, para testar a análise postural sem foto de paciente.
+
+## Complemento: os 23 exercícios que faltavam (dez/2026)
+
+As poses ficam em `scripts/desenhos/complemento.py`. O campo `x` da pose traz os extras: `ar` (respiração), `boca`, `bacia`, `giroT`,
+`cai` (joelhos para o lado), `maoN`/`maoF` (mão presa ao corpo ou a outra pessoa) e `pernaN`/`pernaF`. No exercício: `tempo` (ritmo),
+`foco` (câmera de perto), `ciclo` (caminhada) e `cuid` (cuidador em cena, de uniforme claro).
+Quem liga a animação ao exercício é `src/lib/animacoes.js`; as fotos originais seguem intactas no cadastro.
+Conferência: `node scripts/auditar-animacoes.mjs exercicios.json` (falha se algum exercício ficar sem movimento ou sem arquivo).
