@@ -41,12 +41,12 @@ export function TocarAudio({ id, duracao, abrir, escuro = true, aoTocar }) {
   return (
     <div>
       <div className="flex items-center gap-3">
-        <button type="button" onClick={alternar} aria-label={tocando ? 'Pausar' : 'Ouvir a mensagem'} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-destaque text-petroleo-escuro shadow-[0_8px_20px_-8px_rgba(255,205,83,0.9)] transition active:scale-95">
+        <button type="button" onClick={alternar} aria-label={tocando ? 'Pausar' : 'Ouvir a mensagem'} className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-destaque text-petroleo-escuro transition active:scale-95 ${escuro ? 'shadow-[0_8px_18px_-10px_rgba(3,20,21,0.9)]' : 'shadow-[0_8px_20px_-8px_rgba(255,205,83,0.9)]'} ${escuro && !tocando ? '[&_path]:fill-current' : ''}`}>
           {estado === 'abrindo' ? <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-petroleo-escuro/25 border-t-petroleo-escuro" /> : <Icone nome={tocando ? 'parar' : 'play'} tamanho={24} espessura={2.2} />}
         </button>
-        <div className="flex h-10 min-w-0 flex-1 items-center gap-[2.5px]" aria-hidden="true">
+        <div className={`flex h-10 min-w-0 flex-1 items-center gap-[2.5px] ${escuro ? 'justify-between' : ''}`} aria-hidden="true">
           {barras(id).map((h, i) => (
-            <span key={i} className={`flex-1 rounded-full transition-colors ${tocando ? 'onda' : ''} ${i / 34 < pct ? 'bg-destaque' : escuro ? 'bg-white/30' : 'bg-petroleo/20'}`} style={{ height: `${h}%`, animationDelay: `${(i % 7) * 0.09}s` }} />
+            <span key={i} className={`flex-1 rounded-full transition-colors ${escuro ? 'max-w-[4px] max-[350px]:even:hidden' : ''} ${tocando ? 'onda' : ''} ${i / 34 < pct ? 'bg-destaque' : escuro ? 'bg-white/30' : 'bg-petroleo/20'}`} style={{ height: `${h}%`, animationDelay: `${(i % 7) * 0.09}s` }} />
           ))}
         </div>
         <span className={`w-10 shrink-0 text-right text-[13px] font-bold tabular-nums ${escuro ? 'text-white/80' : 'text-cinza-600'}`}>{mmss(tocando || t ? t : total)}</span>
@@ -70,13 +70,12 @@ export default function VozDoPablo({ mensagem: m, acesso, nome, aoMudar }) {
   const quando = new Date(m.data).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
 
   return (
-    <section data-tour="voz" className="relative overflow-hidden rounded-[20px] bg-petroleo-escuro p-5 text-white shadow-[0_18px_40px_-24px_rgba(10,56,58,0.9)]">
-      <div className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-[#7FE7DC]/10 blur-2xl" />
+    <section data-tour="voz" className="relative overflow-hidden rounded-[20px] bg-petroleo-escuro p-5 text-white shadow-palco inset-ring inset-ring-white/10">
       <div className="relative flex items-center gap-3">
-        <RostoPablo tamanho={54} className="ring-2 ring-white/25" />
+        <RostoPablo tamanho={56} />
         <div className="min-w-0 flex-1">
-          <Sobre className="text-destaque">{m.vista ? 'Mensagem do Dr. Pablo' : 'Mensagem nova para você'}</Sobre>
-          <p className="text-[13px] font-semibold text-white/70">Dr. Pablo, {quando}</p>
+          <Sobre className="text-destaque max-[350px]:text-[14px]">{m.vista ? 'Mensagem do Dr. Pablo' : 'Mensagem nova para você'}</Sobre>
+          <p className="text-[13px] font-semibold text-white/70 max-[350px]:tracking-tight">Dr. Pablo, {quando}</p>
         </div>
       </div>
       {m.texto && <p className="relative mt-4 serifa whitespace-pre-line text-[20px] leading-[1.45]">{m.texto}</p>}

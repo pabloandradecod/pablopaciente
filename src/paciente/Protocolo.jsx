@@ -46,30 +46,28 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
 
   const n = st.semanas.length
   return (
-    <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#062A2C] via-[#0A383A] to-[#006B68] p-5 text-white shadow-[0_18px_40px_-20px_rgba(10, 56, 58,0.9)]">
-      <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#7FE7DC] opacity-[0.08] blur-2xl" />
+    <div className="relative overflow-hidden rounded-[20px] bg-petroleo-escuro p-6 text-white max-[350px]:p-5">
       <div className="relative">
-        <div className="flex items-center justify-between gap-2">
-          <span className="apoio text-[15px] leading-snug text-[#7FE7DC]">Seu protocolo</span>
-          <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/80">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="apoio text-[16px] leading-snug text-destaque">Seu protocolo</span>
+          <span className="text-[13px] font-semibold text-white/80">
             {st.terminou ? 'concluído' : st.comecou ? `semana ${st.semanaAtual} de ${n}` : `começa em ${formatarDia(st.inicio)}`}
           </span>
         </div>
-        <h3 className="titulo mt-2 text-[27px]">
+        <h3 className="titulo mt-2 text-[29px]">
           {n} {n === 1 ? 'semana' : 'semanas'} de exercícios
         </h3>
 
         {/* Tempo */}
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="mt-5 grid grid-cols-3 divide-x divide-white/15 border-y border-white/15 py-4">
           {[
-            ['relogio', `${minutos} min`, 'por dia, em média'],
-            ['calendario', `${st.porSemana}x`, 'por semana'],
-            ['check', `${st.total}`, 'dias no total']
-          ].map(([ic, v, r]) => (
-            <div key={r} className="rounded-2xl border border-white/10 bg-white/[0.06] px-2.5 py-2.5">
-              <Icone nome={ic} tamanho={16} className="text-[#FFCD53]" />
-              <div className="titulo mt-1 text-[23px]">{v}</div>
-              <div className="mt-1 text-[10.5px] font-semibold leading-tight text-white/60">{r}</div>
+            [`${minutos} min`, 'por dia, em média'],
+            [`${st.porSemana}x`, 'por semana'],
+            [`${st.total}`, 'dias no total']
+          ].map(([v, r]) => (
+            <div key={r} className="px-3 first:pl-0 last:pr-0">
+              <div className="titulo whitespace-nowrap text-[26px] max-[350px]:text-[22px]">{v}</div>
+              <div className="mt-1 text-[13px] font-medium leading-tight text-white/75">{r}</div>
             </div>
           ))}
         </div>
@@ -77,8 +75,8 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
         {/* Escadinha */}
         <div className="mt-5">
           <div className="flex items-baseline justify-between">
-            <span className="apoio text-[15px] leading-snug text-white/55">Sua escadinha</span>
-            <span className="text-sm font-extrabold tabular-nums text-[#FFCD53]">{st.feitos}/{st.total} dias</span>
+            <span className="apoio text-[16px] leading-snug text-white/85">Sua escadinha</span>
+            <span className="apoio text-[16px] text-white/85"><span className="titulo mr-1.5 text-[30px] not-italic text-destaque">{st.feitos}</span>de {st.total} dias</span>
           </div>
           <div className="mt-3 flex items-end gap-1.5" role="img" aria-label={`${st.feitos} de ${st.total} dias feitos`}>
             {st.semanas.map((w, i) => {
@@ -88,26 +86,26 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
               return (
                 <div key={w.numero} className="relative flex min-w-0 flex-1 flex-col items-center">
                   {atual && (
-                    <span className="mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#FFCD53] text-[#0A383A] shadow-[0_0_14px_rgba(255, 205, 83,0.8)]">
+                    <span className="mb-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-destaque text-petroleo-escuro">
                       <Icone nome="usuario" tamanho={14} espessura={2.4} />
                     </span>
                   )}
                   <div
-                    className={`relative w-full overflow-hidden rounded-t-xl rounded-b-md border ${atual ? 'border-[#FFCD53]/70' : 'border-white/10'} bg-white/[0.07]`}
+                    className={`relative w-full overflow-hidden rounded-t-[10px] rounded-b-[3px] ${atual ? 'border border-destaque' : ''} bg-white/10`}
                     style={{ height: altura }}
                   >
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#FFCD53] to-[#FFE08A] transition-all duration-700" style={{ height: `${pct}%` }} />
-                    {pct >= 100 && <Icone nome="check" tamanho={14} espessura={3} className="absolute left-1/2 top-1.5 -translate-x-1/2 text-[#0A383A]" />}
+                    <div className="absolute inset-x-0 bottom-0 bg-destaque transition-all duration-700 motion-reduce:transition-none" style={{ height: `${pct}%` }} />
+                    {pct >= 100 && <Icone nome="check" tamanho={14} espessura={3} className="absolute left-1/2 top-1.5 -translate-x-1/2 text-petroleo-escuro" />}
                   </div>
-                  <span className={`mt-1 text-[10px] font-bold ${atual ? 'text-[#FFCD53]' : 'text-white/50'}`}>S{w.numero}</span>
+                  <span className={`mt-1.5 text-[13px] font-semibold leading-4 ${atual ? 'text-destaque' : 'text-white/75'}`}>{n > 8 ? '' : 'S'}{w.numero}</span>
                 </div>
               )
             })}
             <div className="flex shrink-0 flex-col items-center pl-0.5">
-              <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${st.terminou ? 'bg-[#FFCD53] text-[#0A383A]' : 'bg-white/10 text-white/70'}`}>
+              <span className={`flex h-9 w-9 items-center justify-center rounded-[10px] ${st.terminou ? 'bg-destaque text-petroleo-escuro' : 'bg-white/10 text-white/80'}`}>
                 <Icone nome={reavaliar ? 'estrela' : 'telefone'} tamanho={18} />
               </span>
-              <span className="mt-1 text-[9.5px] font-bold leading-tight text-white/60">{reavaliar ? 'Reavaliar' : 'Contato'}</span>
+              <span className="mt-1.5 text-[13px] font-semibold leading-4 text-white/75">{reavaliar ? 'Reavaliar' : 'Contato'}</span>
             </div>
           </div>
         </div>
@@ -131,12 +129,13 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
                 type="button"
                 disabled={enviando}
                 onClick={() => marcar(true)}
-                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#FFCD53] text-[15px] font-extrabold text-[#0A383A] shadow-[0_8px_22px_-8px_rgba(255, 205, 83,0.9)] transition active:scale-[0.98] disabled:opacity-60"
+                className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-destaque px-3 py-2.5 text-[15px] font-bold leading-snug text-petroleo-escuro transition active:scale-[0.98] motion-reduce:transition-none disabled:opacity-60"
               >
-                <Icone nome="check" tamanho={20} espessura={2.6} /> Fiz os exercícios de hoje (dia {diaAtual})
+                <Icone nome="check" tamanho={20} espessura={2.6} className="shrink-0" />
+                <span className="text-left">Fiz os exercícios de hoje <span className="whitespace-nowrap">(dia {diaAtual})</span></span>
               </button>
             )}
-            <p className="mt-2 text-center text-[11.5px] text-white/55">
+            <p className="mt-3 text-center text-[13.5px] leading-relaxed text-white/75 text-balance">
               {st.diasRestantes === 1 ? 'Falta' : 'Faltam'} {st.diasRestantes} {st.diasRestantes === 1 ? 'dia' : 'dias'} até {formatarDia(st.fim)}. No fim, {reavaliar ? 'você pede a sua reavaliação por aqui' : 'o Dr. Pablo entra em contato com você'}.
             </p>
           </div>

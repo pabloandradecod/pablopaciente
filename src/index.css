@@ -27,6 +27,10 @@
   --color-ok: #127A4B;
   --color-papel: #F6F7F3;
   --color-laranja: #E58A3A;
+  /* Sombras do portal: cartão branco, cartão escuro e botão amarelo. Não criar outras. */
+  --shadow-cartao: 0 1px 0 rgba(10,56,58,.04), 0 10px 30px -24px rgba(10,56,58,.35);
+  --shadow-palco: 0 10px 26px -20px rgba(10,56,58,.9);
+  --shadow-acao: 0 10px 24px -12px rgba(255,205,83,.95);
 }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -132,8 +136,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .pa-varrer { animation: none; display: none; } }
 
 /* Telas de entrada e abertura do link do paciente */
-.tela-entra { opacity: 0; transform: translateY(14px); animation: tela-entra .6s cubic-bezier(.2,.8,.2,1) forwards; }
-@keyframes tela-entra { to { opacity: 1; transform: none; } }
+/* "backwards" de propósito: com "forwards" o main prenderia as telas cheias (position: fixed) abertas dentro dele. */
+.tela-entra { animation: tela-entra .6s cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes tela-entra { from { opacity: 0; transform: translateY(14px); } }
 .abertura-anel { animation: abertura-anel 1.6s ease-out infinite; }
 @keyframes abertura-anel { from { transform: scale(.75); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
 .abertura-barra { animation: abertura-barra 1.2s ease-in-out infinite; }
@@ -190,12 +195,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Direção de arte do portal: a mesma do vídeo ---------- */
 @layer components {
-  .titulo { font-family: var(--font-titulo); font-weight: 400; text-transform: uppercase; letter-spacing: .008em; line-height: 1.16; text-wrap: balance; }
-  .apoio { font-family: var(--font-serifa); font-style: italic; font-weight: 500; letter-spacing: 0; }
-  .serifa { font-family: var(--font-serifa); }
+  .titulo { font-family: var(--font-titulo); font-weight: 400; text-transform: uppercase; letter-spacing: .008em; line-height: 1.22; text-wrap: balance; }
+  .apoio { font-family: var(--font-serifa); font-style: italic; font-weight: 500; letter-spacing: 0; text-wrap: balance; }
+  .serifa { font-family: var(--font-serifa); text-wrap: pretty; }
 }
-/* Letra por letra, subindo por trás da máscara */
-.letra { display: inline-block; overflow: hidden; vertical-align: top; padding: .2em 0 .12em; margin: -.2em 0 -.12em; }
+/* Letra por letra, subindo por trás da máscara. A folga de baixo cabe a cedilha inteira do Anton. */
+.letra { display: inline-block; overflow: hidden; vertical-align: top; padding: .2em 0 .18em; margin: -.2em 0 -.18em; }
 .letra > span { display: inline-block; transform: translateY(135%); animation: letra .7s cubic-bezier(.2,.8,.2,1) forwards; }
 @keyframes letra { to { transform: none; } }
 .fio { height: 1px; background: var(--color-fio); transform-origin: var(--lado, 0 50%); animation: fio .9s .35s cubic-bezier(.2,.8,.2,1) both; }
@@ -206,13 +211,146 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .luz-janela::after { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 90% at 50% 45%, transparent 45%, rgba(3,20,21,.55) 100%); }
 @keyframes luz-janela { from { translate: -2% 0; opacity: .8; } to { translate: 5% 0; opacity: 1; } }
 /* Cartão de capítulo que abre cada exercício */
-.capitulo { animation: capitulo 1.9s ease-in both; }
-@keyframes capitulo { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.capitulo { animation: capitulo 1.9s linear both; }
+.capitulo::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--color-destaque); }
+@keyframes capitulo {
+  0% { transform: none; }
+  72% { transform: none; animation-timing-function: cubic-bezier(.7,0,.2,1); }
+  99% { transform: translateY(-101%); visibility: visible; }
+  100% { transform: translateY(-101%); visibility: hidden; }
+}
 @media (prefers-reduced-motion: reduce) {
   .letra > span { animation: none; transform: none; }
   .fio, .luz-janela::before { animation: none; }
   .capitulo { display: none; }
 }
+/* ---------- Movimento do portal: curto, uma curva só, e tudo visível sem ele ---------- */
+.luz-janela::before { -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%); mask-image: linear-gradient(90deg, transparent, #000 34%); }
+/* Tela larga: a sobra acompanha a largura, senão a ponta inclinada das faixas aparece dentro da capa */
+@media (min-width: 640px) { .luz-janela::before { top: min(-30%, -24vw); bottom: min(-20%, -24vw); } }
+[role="tab"] .fio { --lado: 50% 50%; animation-duration: .35s; animation-delay: 0s; }
+.barra-enche { transform-origin: 0 50%; }
+.caminho { position: relative; }
+.caminho::after { content: ""; position: absolute; inset: 0; background: var(--color-fio); transform-origin: 50% 0; }
+@keyframes aba-entra { from { opacity: 0; transform: translateY(16px); } }
+@keyframes barra-enche { from { transform: scaleX(.3); } }
+@keyframes caminho { from { transform: scaleY(0); } }
+@keyframes check-risca { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Troca de aba: a capa fica firme e os blocos sobem em sequência */
+  .aba-entra > :not(header, footer) { animation: aba-entra .5s cubic-bezier(.2,.8,.2,1) backwards; }
+  .aba-entra > :nth-child(3) { animation-delay: .06s; }
+  .aba-entra > :nth-child(n+4) { animation-delay: .12s; }
+  /* O que se abre com um toque */
+  .aba-entra details[open] > :not(summary), .aba-entra li > button[aria-expanded="true"] + div { animation: abre-suave .35s cubic-bezier(.2,.8,.2,1) backwards; }
+  /* Risco do check ao concluir um exercício */
+  .check-risca path { stroke-dasharray: 20; animation: check-risca .4s .18s cubic-bezier(.65,0,.25,1) both; }
+  /* Desenho ligado à rolagem, sem JavaScript */
+  @supports (animation-timeline: view()) {
+    .barra-enche, .caminho::after, main :is(section, figure) .fio { animation-duration: 1ms; animation-delay: 0s; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% cover 16%; }
+    .barra-enche { animation-name: barra-enche; }
+    .caminho::after { animation-name: caminho; animation-range: cover 8% cover 38%; }
+    main :is(section, figure) .fio { animation-name: fio; }
+  }
+}
 /* O relatório de postura é o mesmo componente do painel: aqui, só no link do paciente, ele recebe a letra do portal. */
 .arte-postura :is([class*="tracking-[0.2em]"], [class*="tracking-[0.18em]"], [class*="tracking-[0.16em]"], [class*="tracking-[0.14em]"]) { font-family: var(--font-serifa); font-style: italic; font-weight: 500; font-size: 15px; line-height: 1.35; letter-spacing: 0; text-transform: none; }
 .arte-postura [class*="text-[22px]"] { font-family: var(--font-titulo); font-weight: 400; font-size: 27px; line-height: 1.16; letter-spacing: .008em; text-transform: uppercase; text-wrap: balance; }
+/* Achado: silhueta ao lado do texto; exercícios e detalhes na largura toda */
+.arte-postura li > .flex:has(> .w-12) { display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 14px; row-gap: 0; }
+.arte-postura li > .flex > .w-12 { grid-column: 1; grid-row: 1 / span 4; }
+.arte-postura li > .flex:has(> .w-12) > .flex-1 { display: contents; }
+.arte-postura li > .flex > .w-12 + .flex-1 > * { grid-column: 2; }
+.arte-postura li > .flex > .w-12 + .flex-1 > :is(.mt-3, details) { grid-column: 1 / -1; }
+.arte-postura li > .flex > .w-12 + .flex-1 > .mt-3 { margin-top: 18px; }
+.arte-postura button:has(> .h-14) { border-color: transparent; border-radius: 16px; padding: 10px; }
+.arte-postura button:has(> .h-14) > .flex-1 > :first-child { font-size: 15px; line-height: 1.3; text-wrap: balance; }
+.arte-postura button:has(> .h-14) > .rounded-full { min-height: 32px; padding: 0 12px; }
+@media (max-width: 639px) {
+  .arte-postura button:has(> .h-14) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; }
+  .arte-postura button > .h-14 { grid-row: 1 / span 2; align-self: start; }
+  .arte-postura button:has(> .h-14) > .rounded-full { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 359px) {
+  .arte-postura button > .h-14 { width: 44px; height: 44px; }
+  .arte-postura button:has(> .h-14) > .flex-1 > :first-child { font-size: 14px; }
+}
+/* Hierarquia: parte em Anton, achado e etapa em Lora */
+.arte-postura section > button [class*="text-[17px]"] { margin: 2px 0 4px; font-family: var(--font-titulo); font-weight: 400; font-size: 21px; line-height: 1.2; letter-spacing: .008em; text-transform: uppercase; text-wrap: balance; }
+.arte-postura section > button [class*="text-petroleo/70"] { color: var(--color-petroleo); }
+.arte-postura section > button [class*="text-[13px]"] { font-size: 14px; line-height: 1.4; text-wrap: pretty; }
+.arte-postura li p[class*="text-[17px]"] { margin-top: 2px; font-family: var(--font-serifa); font-weight: 600; font-size: 19px; line-height: 1.3; color: var(--color-petroleo-escuro); text-wrap: balance; }
+.arte-postura ol p[class*="font-extrabold"] { font-family: var(--font-serifa); font-weight: 600; font-size: 17px; line-height: 1.3; }
+/* Leitura confortável: nada abaixo de 13px e cinzas legíveis */
+.arte-postura :is([class*="text-[10px]"], [class*="text-[10.5px]"], [class*="text-[11px]"], [class*="text-[11.5px]"], [class*="text-[12px]"], [class*="text-[12.5px]"], .text-xs):not([class*="tracking-"]) { font-size: 13px; line-height: 1.45; }
+.arte-postura [class*="text-cinza-400"] { color: var(--color-cinza-600); }
+.arte-postura :is([class*="text-white/4"], [class*="text-white/5"], [class*="text-white/6"]) { color: rgba(255, 255, 255, .74); }
+.arte-postura svg[role="img"] text { font-size: 14px; }
+@media (min-width: 640px) { .arte-postura svg[viewBox="0 0 200 300"] text { font-size: 10px; } }
+.arte-postura div:has(> h3 + span) { flex-wrap: wrap; }
+.arte-postura h3 + span { white-space: nowrap; }
+.arte-postura li:has(> [class*="w-[84px]"]) { flex-wrap: wrap; }
+.arte-postura li:has(> [class*="w-[84px]"]) > :first-child { flex-basis: 100%; }
+.arte-postura [class*="w-[84px]"] { width: auto; margin-left: auto; padding-inline: 10px; }
+/* Painéis escuros: petróleo e dourado do portal, sem brilho */
+.arte-postura section { border-radius: 20px; }
+.arte-postura section div:is(.rounded-3xl, [class*="rounded-[28px]"]) { border-radius: 16px; }
+.arte-postura section div:is([class*="bg-[#04191b]"], [class*="bg-gradient-to-br"]) { background: var(--color-petroleo-escuro); box-shadow: none; }
+.arte-postura .grid > [class*="bg-[#06272a]"] { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .12); border-radius: 12px; }
+.arte-postura :is(.blur-3xl, svg[class*="opacity-[0.18]"]) { display: none; }
+.arte-postura [class*="text-[#7FE7DC]"][class*="tracking-"] { color: var(--color-destaque); }
+.arte-postura g[filter], .arte-postura line[filter] { filter: none; }
+.arte-postura .seg-tratado { animation: acender .5s ease-out both; }
+.arte-postura [style*="box-shadow"] { box-shadow: none !important; }
+@media (prefers-reduced-motion: reduce) { .arte-postura .seg-tratado { animation: none; } }
+/* Achados como entradas de revista: linha fina no lugar de moldura */
+.arte-postura li.quebra-evitar { margin: 0; border: 0; border-radius: 0; background: none; }
+.arte-postura li.quebra-evitar + li.quebra-evitar { border-top: 1px solid rgba(10, 56, 58, .14); }
+.arte-postura li.quebra-evitar > .absolute { display: none; }
+.arte-postura li.quebra-evitar > .flex { padding: 20px 6px 14px; }
+.arte-postura section div.rounded-3xl.border.bg-white { border: 0; padding: 4px 6px; }
+/* Rótulos que ainda estavam em caixa alta espaçada */
+.arte-postura [class*="tracking-wider"]:not([class*="rounded"]) { font-family: var(--font-serifa); font-style: italic; font-weight: 500; font-size: 15px; line-height: 1.35; letter-spacing: 0; text-transform: none; color: var(--color-petroleo); }
+.arte-postura [class*="tracking-wider"][class*="rounded"] { font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.arte-postura .grid-cols-4 { gap: 0; }
+.arte-postura .grid-cols-4 > div { padding: 2px 0; border: 0; border-left: 1px solid rgba(255, 255, 255, .18); border-radius: 0; background: none; }
+.arte-postura .grid-cols-4 > div:first-child { border-left: 0; }
+.arte-postura .grid-cols-4 [class*="tracking-wide"] { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+@media (max-width: 359px) {
+  .arte-postura .grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+  .arte-postura .grid-cols-4 > div:nth-child(odd) { border-left: 0; }
+}
+/* Textos de leitura em Lora; abertura e notas sem moldura */
+.arte-postura div[class*="text-[13.5px]"][class*="leading-relaxed"] { padding: 2px 4px 12px; border: 0; border-radius: 0; background: none; font-family: var(--font-serifa); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+.arte-postura div[class*="text-[13.5px]"][class*="leading-relaxed"] > strong { display: block; margin-bottom: 4px; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.arte-postura section p[class*="text-[15px]"][class*="font-semibold"] { font-family: var(--font-serifa); font-size: 17px; font-weight: 400; line-height: 1.55; text-wrap: pretty; }
+.arte-postura li p[class*="text-[14px]"] { margin-top: 6px; font-family: var(--font-serifa); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.arte-postura > .space-y-3 > p { padding: 0 4px; border-radius: 0; background: none; text-wrap: pretty; }
+.arte-postura > .space-y-3 > div + p { margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(10, 56, 58, .14); }
+/* Etiqueta e legenda que quebram em duas linhas: canto suave e linhas equilibradas */
+.arte-postura li p > .rounded-full.bg-cinza-100 { border-radius: 12px; padding-block: 3px; text-wrap: balance; }
+.arte-postura [class*="text-[10.5px]"] > span:first-child { text-wrap: balance; }
+/* Toques confortáveis */
+.arte-postura summary[class] { min-height: 44px; font-size: 14px; color: var(--color-petroleo); }
+.arte-postura details[class] { margin-top: 6px; }
+.arte-postura button.rounded-full { min-height: 44px; padding-inline: 16px; }
+.arte-postura button.rounded-lg { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+/* A parte que abre ganha o fio dourado da capa */
+.arte-postura section > button { position: relative; }
+.arte-postura section > button[aria-expanded="true"]::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: var(--color-fio); transform-origin: 0 50%; animation: fio .8s .08s cubic-bezier(.2,.8,.2,1) both; }
+.arte-postura section > button + div { padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .arte-postura section > button[aria-expanded="true"]::after { animation: none; } }
+/* Leitura confortável no portal: nada miúdo e contraste AA. O painel não usa a classe .portal. */
+@media screen {
+  .portal { --color-cinza-400: #667073; }
+  .portal main :is([class*="text-white/40"], [class*="text-white/45"], [class*="text-white/50"], [class*="text-white/55"], [class*="text-white/60"]) { color: rgb(255 255 255 / .78); }
+  :where(.portal main) :where(.text-xs, [class*="text-[10"], [class*="text-[11"], [class*="text-[12px]"]):where(:not(.uppercase, .whitespace-nowrap)) { font-size: 12px; }
+}
+@media screen and (min-width: 360px) {
+  :where(.portal main) :where(.text-xs, [class*="text-[10"], [class*="text-[11"], [class*="text-[12px]"]):where(:not(.uppercase, .whitespace-nowrap)) { font-size: 13px; }
+}
+/* Área de toque de 44px em todos os botões da rotina guiada */
+[role="dialog"][aria-label="Rotina de hoje"] :is(button, a) { min-height: 44px; }
+/* Lâmpadas do cordão de Natal continuam redondas quando o céu ocupa a tela larga */
+@media (min-width: 640px) { .portal .natal-luz { transform-box: fill-box; transform-origin: center; transform: scaleX(.6); } }
+@media (min-width: 1024px) { .portal .natal-luz { transform: scaleX(.36); } }

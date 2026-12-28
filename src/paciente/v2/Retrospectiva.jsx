@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Pablo, RostoPablo } from './Pablo.jsx'
 import Icone from '../../components/ui/Icone.jsx'
+import { Letras } from './arte.jsx'
 import { BotaoGrande, comemorar, semMovimento, Sobre, useTelaCheia } from './comum.jsx'
 
 const DIA = 86400000
@@ -33,11 +34,13 @@ export function resumoRetrospectiva({ sessoes, exercicios, protocolo, extras }, 
 
 export function BannerRetrospectiva({ r, aoAbrir }) {
   return (
-    <button type="button" data-tour="retrospectiva" onClick={aoAbrir} className="relative mt-4 flex w-full items-center gap-4 overflow-hidden rounded-[20px] bg-[linear-gradient(115deg,#FFCD53_0%,#FFDD8C_100%)] p-5 text-left text-petroleo-escuro transition active:scale-[0.99]">
-      <span className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full border-[3px] border-petroleo-escuro p-1"><span className="flex h-full w-full items-center justify-center rounded-full bg-petroleo-escuro text-destaque"><Icone nome="play" tamanho={24} /></span></span>
+    <button type="button" data-tour="retrospectiva" onClick={aoAbrir} className="relative mt-4 flex w-full items-center gap-5 overflow-hidden rounded-[18px] bg-destaque p-5 text-left text-petroleo-escuro transition active:scale-[0.99] max-[350px]:gap-4">
+      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-petroleo-escuro text-destaque"><Icone nome="play" tamanho={26} className="translate-x-0.5 fill-current" /></span>
       <span className="min-w-0 flex-1">
-        <span className="titulo block text-[25px]">{r.ano ? `Sua retrospectiva ${r.ano}` : 'Sua história até aqui'}</span>
-        <span className="mt-1 block text-[14px] font-semibold text-petroleo-escuro/75">{r.ano ? `Preparei para você antes de ${r.ano + 1} começar de vez.` : 'Um minuto para ver o que você já fez.'}</span>
+        {r.ano
+          ? <span className="titulo block text-[20px]">Sua retrospectiva <span className="block text-[52px] leading-[1.12]">{r.ano}</span></span>
+          : <span className="titulo block text-[27px]">Sua história até aqui</span>}
+        <span className="apoio mt-1 block text-balance text-[16px] leading-snug text-petroleo-escuro/85">{r.ano ? `Preparei para você antes de ${r.ano + 1} começar de vez.` : 'Um minuto para ver o que você já fez.'}</span>
       </span>
     </button>
   )
@@ -79,44 +82,51 @@ export default function Retrospectiva({ r, nome, aoFechar }) {
   const cor = t.escuro ? 'text-petroleo-escuro' : 'text-white'
   return createPortal(
     <div className={`fixed inset-0 z-50 transition-colors ${cor}`} style={{ background: t.fundo }} role="dialog" aria-modal="true" aria-label="Retrospectiva">
+      {t.pose && <div className="luz-janela" aria-hidden="true" />}
       <img src="/marca/simbolo.webp" alt="" className={`pointer-events-none absolute -bottom-[8vh] -right-[22vw] h-[62vh] w-auto max-w-none opacity-[0.07] brightness-0 ${t.escuro ? '' : 'invert'}`} />
       <div className="relative mx-auto flex h-full max-w-lg flex-col">
-        <div className="relative z-20 px-4 pt-[max(12px,env(safe-area-inset-top))]">
+        <div className="relative z-20 px-6 pt-[max(16px,env(safe-area-inset-top))]">
           <div className="flex gap-1.5" aria-hidden="true">
             {lista.map((_, k) => (
               <span key={k} className="h-1 flex-1 overflow-hidden rounded-full bg-current/25"><span key={`${k}-${i}`} className={`block h-full rounded-full bg-current ${k < i ? 'w-full' : k > i ? 'w-0' : pausa || t.fim ? 'w-full' : 'story-barra'}`} /></span>
             ))}
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-extrabold"><RostoPablo tamanho={40} /> Dr. Pablo</span>
-            <span className="flex">
-              {!t.fim && <button type="button" onClick={() => setPausa(!pausa)} aria-label={pausa ? 'Continuar' : 'Pausar'} className="flex h-11 w-11 items-center justify-center"><Icone nome={pausa ? 'play' : 'parar'} tamanho={20} /></button>}
+            <span className="flex items-center gap-2.5 text-[15px] font-bold"><RostoPablo tamanho={40} /> Dr. Pablo</span>
+            <span className="-mr-2.5 flex">
+              {!t.fim && <button type="button" onClick={() => setPausa(!pausa)} aria-label={pausa ? 'Continuar' : 'Pausar'} className="flex h-11 w-11 items-center justify-center"><Icone nome={pausa ? 'play' : 'pausa'} tamanho={22} /></button>}
               <button type="button" autoFocus onClick={aoFechar} aria-label="Fechar" className="flex h-11 w-11 items-center justify-center"><Icone nome="x" tamanho={22} /></button>
             </span>
           </div>
         </div>
-        <div key={i} className="relative flex flex-1 flex-col justify-center px-7" aria-live="polite">
+        <div key={i} className="relative flex flex-1 flex-col justify-center px-6" aria-live="polite">
           {t.pose && (
-            <div className={`relative mb-6 h-[clamp(150px,30vh,280px)] w-fit overflow-hidden rounded-b-[36px] pr-6 ${t.fim ? '[@media(max-height:739px)]:hidden' : ''}`}>
-              <span className="ceu-astro absolute bottom-[8%] left-1/2 aspect-square h-[72%] -translate-x-1/2 rounded-full bg-destaque" />
-              <Pablo pose={t.pose} className="relative -mb-[10%] h-[112%] w-auto max-w-none" />
+            <div className={`mb-5 ${t.fim ? '[@media(max-height:799px)]:hidden' : ''}`}>
+              <div className={`relative w-fit overflow-hidden pr-6 ${t.fim ? 'h-[clamp(150px,24vh,240px)]' : 'h-[clamp(150px,30vh,280px)]'}`}>
+                <span className="ceu-astro absolute bottom-[8%] left-1/2 aspect-square h-[72%] -translate-x-1/2 rounded-full bg-destaque" />
+                <Pablo pose={t.pose} className="relative -mb-[10%] h-[112%] w-auto max-w-none" />
+              </div>
+              <span aria-hidden="true" className="fio block" />
             </div>
           )}
-          <Sobre className="tela-entra opacity-80">{t.sobre}</Sobre>
+          <div className="tela-entra flex items-center gap-3">
+            <Sobre className="!text-[17px]">{t.sobre}</Sobre>
+            {!t.pose && <span aria-hidden="true" className="fio w-12" style={t.escuro ? { background: 'currentColor' } : undefined} />}
+          </div>
           {t.numero != null && (
-            <p className="tela-entra mt-2 flex items-baseline gap-4 titulo text-[clamp(130px,44vw,210px)] !leading-none" style={{ animationDelay: '.12s' }}>
-              {t.de != null && <span className="text-[0.42em] line-through decoration-[6px] opacity-45">{t.de}</span>}{t.numero}
+            <p className={`tela-entra titulo mt-2 flex items-baseline gap-3 text-[clamp(130px,44vw,210px)] !leading-none ${t.de == null ? '-ml-[0.025em]' : ''} ${t.escuro ? '' : 'text-destaque'}`} style={{ animationDelay: '.12s' }}>
+              {t.de != null && <><span className="text-[0.42em] opacity-60">{t.de}</span><svg width="40" height="24" viewBox="0 0 40 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 self-center opacity-60"><path d="M3 12h33M27 3l9 9-9 9" /></svg></>}{t.numero}
             </p>
           )}
-          <h2 className={`tela-entra titulo mt-3 ${t.numero != null ? 'text-[38px]' : 'text-[52px]'}`} style={{ animationDelay: '.24s' }}>{t.grande}</h2>
-          <p className="tela-entra mt-4 apoio max-w-sm text-[21px] leading-snug opacity-90" style={{ animationDelay: '.5s' }}>{t.texto}</p>
+          <h2 className={`titulo ${t.pose ? 'mt-2' : 'tela-entra mt-3'} ${t.numero != null ? 'text-[38px]' : t.fim ? 'text-[clamp(38px,11.8vw,48px)]' : 'text-[clamp(42px,13.3vw,56px)]'}`} style={t.pose ? undefined : { animationDelay: '.24s' }}>{t.pose ? <Letras texto={t.grande} atraso={0.24} passo={0.02} /> : t.grande}</h2>
+          <p className={`tela-entra apoio mt-3 max-w-sm text-balance leading-snug ${t.fim ? 'text-[19px]' : 'text-[21px]'}`} style={{ animationDelay: '.5s' }}>{t.texto}</p>
         </div>
         {!t.fim ? (
           <div className="absolute inset-0 z-10 grid grid-cols-[1fr_2fr]" aria-hidden="true" onPointerDown={() => { toqueEm.current = Date.now() }}>
             <span onClick={() => Date.now() - toqueEm.current < 500 && ir(-1)} /><span onClick={() => Date.now() - toqueEm.current < 500 && ir(1)} />
           </div>
         ) : (
-          <div className="relative z-20 space-y-2.5 px-6 pb-[max(24px,env(safe-area-inset-bottom))]">
+          <div className="relative z-20 space-y-3 px-6 pb-[max(24px,env(safe-area-inset-bottom))] pt-6">
             <Compartilhar ano={r.ano} />
             <BotaoGrande tom="vidro" onClick={aoFechar}>Voltar ao início</BotaoGrande>
           </div>
@@ -149,7 +159,7 @@ function Compartilhar({ ano }) {
   return (
     <>
       <BotaoGrande icone="compartilhar" onClick={compartilhar}>Postar no story</BotaoGrande>
-      <p className="text-center text-[13px] font-semibold text-white/75" role="status">{estado || 'A imagem não mostra seu nome nem nada do seu tratamento.'}</p>
+      <p className="text-balance text-center text-[13px] font-semibold text-white/75" role="status">{estado || 'A imagem não mostra seu nome nem nada do seu tratamento.'}</p>
     </>
   )
 }

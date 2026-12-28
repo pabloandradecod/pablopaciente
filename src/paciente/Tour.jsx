@@ -164,8 +164,8 @@ export default function Tour({ nome, irPara, aoFechar }) {
       <div className="absolute inset-0" />
       {caixa ? (
         <div
-          className="pointer-events-none absolute rounded-[16px] ring-[3px] ring-destaque transition-all duration-300"
-          style={{ ...caixa, boxShadow: '0 0 0 9999px rgba(10,56,58,0.72)' }}
+          className="pointer-events-none absolute rounded-[26px] transition-all duration-300 motion-reduce:transition-none"
+          style={{ ...caixa, boxShadow: '0 0 0 3px #FFCD53, 0 0 0 9999px rgba(10,56,58,0.76)' }}
         />
       ) : (
         <div className="absolute inset-0 bg-petroleo-escuro/70" />
@@ -176,19 +176,20 @@ export default function Tour({ nome, irPara, aoFechar }) {
           cartaoEmCima ? 'top-[calc(12px+env(safe-area-inset-top))]' : 'bottom-[calc(12px+env(safe-area-inset-bottom))]'
         } ${ret ? 'opacity-100' : 'opacity-0'}`}
       >
-        <div className="rounded-[18px] bg-white p-5 shadow-2xl">
+        <div className="rounded-[20px] bg-white p-5 pt-3.5 shadow-2xl">
           <div className="flex items-center justify-between gap-3">
-            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-cinza-100">
-              <span className="block h-full rounded-full bg-destaque transition-all duration-300" style={{ width: `${progresso}%` }} />
+            <img src="/pablo/rosto.webp" alt="" width={44} height={44} draggable="false" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+            <span className="h-1 flex-1 overflow-hidden rounded-full bg-cinza-100">
+              <span className="block h-full rounded-full bg-fio transition-all duration-300 motion-reduce:transition-none" style={{ width: `${progresso}%` }} />
             </span>
-            <button type="button" onClick={fechar} className="text-sm font-bold text-cinza-600">
+            <button type="button" onClick={fechar} className="-mr-2 h-11 shrink-0 px-2 text-[15px] font-bold text-cinza-600">
               Pular tour
             </button>
           </div>
-          <h2 id="tour-titulo" className="titulo mt-1.5 text-[24px] text-petroleo-escuro">
+          <h2 id="tour-titulo" className="titulo mt-2.5 text-[26px] text-petroleo-escuro">
             {passo.titulo}
           </h2>
-          <p className="mt-1.5 text-[16px] leading-relaxed text-cinza-600">{passo.texto}</p>
+          <p className="mt-1.5 text-pretty text-[16px] leading-relaxed text-cinza-600">{passo.texto}</p>
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={() => ir(-1)} className="flex h-12 w-14 shrink-0 items-center justify-center rounded-2xl border border-cinza-200 text-petroleo" aria-label="Voltar">
               <Icone nome="voltar" tamanho={20} />

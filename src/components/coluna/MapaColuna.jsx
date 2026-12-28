@@ -144,22 +144,37 @@ export default function MapaColuna({
 
       {/* Rótulos */}
       {rotulos && (
-        <g fontFamily="Montserrat, sans-serif" fill={COR.rotulo} style={{ pointerEvents: 'none' }}>
-          {vertebras.map((v) => (
-            <text
-              key={v.codigo}
-              x={CX - 52}
-              y={v.meio}
-              dominantBaseline="central"
-              textAnchor="end"
-              fontSize={v.tipo === 'C' ? 7.5 : 8.5}
-              fontWeight={marcados.has(v.codigo) ? 700 : 500}
-              fill={marcados.has(v.codigo) ? COR.rotuloOn : COR.rotulo}
-            >
-              {v.codigo}
-            </text>
-          ))}
-          <text x={CX} y={sacro.y + sacro.h + 34} textAnchor="middle" fontSize={9} fontWeight={marcados.has('SACRO') ? 700 : 500}>
+        <g
+          fontFamily="Montserrat, sans-serif"
+          fill={escuro ? 'rgba(255,255,255,0.72)' : COR.rotulo}
+          {...(escuro ? { stroke: '#04191b', strokeWidth: 3, strokeLinejoin: 'round', paintOrder: 'stroke' } : {})}
+          style={{ pointerEvents: 'none' }}
+        >
+          {vertebras.map((v) => {
+            const on = marcados.has(v.codigo)
+            return (
+              <text
+                key={v.codigo}
+                x={CX - 52}
+                y={v.meio}
+                dominantBaseline="central"
+                textAnchor="end"
+                fontSize={escuro ? (on ? 14 : 12.5) : v.tipo === 'C' ? 7.5 : 8.5}
+                fontWeight={on ? 700 : 500}
+                fill={on ? COR.rotuloOn : escuro ? 'rgba(255,255,255,0.72)' : COR.rotulo}
+              >
+                {v.codigo}
+              </text>
+            )
+          })}
+          <text
+            x={CX}
+            y={sacro.y + sacro.h + (escuro ? 36 : 34)}
+            textAnchor="middle"
+            fontSize={escuro ? 13.5 : 9}
+            fontWeight={marcados.has('SACRO') ? 700 : 500}
+            {...(escuro && marcados.has('SACRO') ? { fill: COR.rotuloOn } : {})}
+          >
             Sacro
           </text>
           {iliacos.map((il) => (
@@ -168,31 +183,52 @@ export default function MapaColuna({
               x={il.x}
               y={sacro.y + 104}
               textAnchor="middle"
-              fontSize={9}
+              fontSize={escuro ? 13.5 : 9}
               fontWeight={marcados.has(il.codigo) ? 700 : 500}
-              fill={marcados.has(il.codigo) ? COR.rotuloOn : COR.rotulo}
+              fill={marcados.has(il.codigo) ? COR.rotuloOn : escuro ? 'rgba(255,255,255,0.72)' : COR.rotulo}
             >
               {il.lado < 0 ? 'Ilíaco esq.' : 'Ilíaco dir.'}
             </text>
           ))}
           {/* Regiões, à direita (sem colchete para não cruzar o ilíaco) */}
           {[
-            ['CERVICAL', 'C4'],
-            ['TORÁCICA', 'T6'],
-            ['LOMBAR', 'L2']
-          ].map(([nome, ref]) => {
+            ['CERVICAL', 'C4', 'Cervical'],
+            ['TORÁCICA', 'T6', 'Torácica'],
+            ['LOMBAR', 'L2', 'Lombar']
+          ].map(([nome, ref, suave]) => {
             const v = vertebras.find((x) => x.codigo === ref)
             return (
               <g key={nome}>
-                <path d={`M ${CX + 52} ${v.meio} h 8`} stroke={COR.baseTraco} strokeWidth={0.9} />
-                <text x={CX + 64} y={v.meio} dominantBaseline="central" fontSize={7.5} fontWeight={600} letterSpacing={0.6} fill={COR.detalhe}>
-                  {nome}
+                <path d={`M ${CX + 52} ${v.meio} h 8`} stroke={escuro ? '#D9A93B' : COR.baseTraco} strokeWidth={0.9} />
+                <text
+                  x={CX + 64}
+                  y={v.meio}
+                  dominantBaseline="central"
+                  {...(escuro
+                    ? { fontFamily: 'Lora, Georgia, serif', fontStyle: 'italic', fontSize: 15, fontWeight: 500, fill: 'rgba(255,255,255,0.8)' }
+                    : { fontSize: 7.5, fontWeight: 600, letterSpacing: 0.6, fill: COR.detalhe })}
+                >
+                  {escuro ? suave : nome}
                 </text>
               </g>
             )
           })}
-          <text x={8} y={12} fontSize={7.5} fontWeight={600} fill={COR.detalhe}>ESQUERDA</text>
-          <text x={LARGURA - 8} y={12} fontSize={7.5} fontWeight={600} fill={COR.detalhe} textAnchor="end">DIREITA</text>
+          {[
+            ['ESQUERDA', 'Esquerda', 8, 'start'],
+            ['DIREITA', 'Direita', LARGURA - 8, 'end']
+          ].map(([nome, suave, x, ancora]) => (
+            <text
+              key={nome}
+              x={x}
+              y={escuro ? 16 : 12}
+              textAnchor={ancora}
+              {...(escuro
+                ? { fontFamily: 'Lora, Georgia, serif', fontStyle: 'italic', fontSize: 14, fontWeight: 500, fill: 'rgba(255,255,255,0.72)' }
+                : { fontSize: 7.5, fontWeight: 600, fill: COR.detalhe })}
+            >
+              {escuro ? suave : nome}
+            </text>
+          ))}
         </g>
       )}
     </svg>

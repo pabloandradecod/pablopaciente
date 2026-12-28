@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { pacienteHistoricoAcademia, pacienteRegistrarAcademia, urlVideo } from '../lib/api.js'
 import { musculosDoExercicio } from '../lib/musculos.js'
 import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
-import { partesNome } from './v2/arte.jsx'
+import { Capitulo, Letras, partesNome } from './v2/arte.jsx'
+import { Pablo } from './v2/Pablo.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import VideoLoop from '../components/VideoLoop.jsx'
 import { falar, Series } from './RotinaGuiada.jsx'
@@ -52,7 +53,7 @@ export default function TreinoAcademia({ treinos, orientacoes, token, chave, nom
   return (
     <div>
       {treinos.length > 1 && (
-        <div className="mb-3 flex gap-1 rounded-[16px] bg-white p-1.5 shadow-[0_1px_0_rgba(0,0,0,0.04)]" role="tablist" aria-label="Treinos">
+        <div className="mb-3 flex gap-1 rounded-[18px] bg-white p-1.5 shadow-cartao" role="tablist" aria-label="Treinos">
           {treinos.map((t) => {
             const sel = ativo === t.letra
             return (
@@ -61,30 +62,32 @@ export default function TreinoAcademia({ treinos, orientacoes, token, chave, nom
                 role="tab"
                 aria-selected={sel}
                 onClick={() => setAtivo(t.letra)}
-                className={`flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-2xl px-2.5 py-2 text-left transition sm:flex-row sm:items-center sm:gap-2 ${sel ? 'bg-petroleo-escuro text-white shadow-md' : 'text-tinta hover:bg-papel'}`}
+                className={`flex min-h-14 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-left transition max-[359px]:flex-col max-[359px]:items-start max-[359px]:gap-0.5 ${treinos.length > 2 ? 'max-sm:flex-col max-sm:items-start max-sm:gap-0.5 max-sm:px-2' : ''} ${sel ? 'bg-petroleo-escuro text-white' : 'text-tinta hover:bg-papel'}`}
               >
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base font-extrabold ${sel ? 'bg-destaque text-petroleo-escuro' : 'bg-petroleo-claro text-petroleo'}`}>{t.letra}</span>
-                <span className={`min-w-0 line-clamp-2 text-[11px] font-bold leading-tight [overflow-wrap:normal] ${sel ? 'text-white/85' : 'text-cinza-600'}`}>{t.foco || `Treino ${t.letra}`}</span>
+                <span className={`titulo shrink-0 text-[26px] ${sel ? 'text-destaque' : 'text-petroleo'}`}>{t.letra}</span>
+                <span lang="pt-BR" className={`w-full min-w-0 text-[13px] font-semibold leading-tight [hyphens:auto] ${sel ? 'text-white' : 'text-cinza-600'}`}>{t.foco || `Treino ${t.letra}`}</span>
               </button>
             )
           })}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-[20px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-        <div className="relative overflow-hidden bg-petroleo-escuro px-5 py-5 text-white">
-          <span className="titulo pointer-events-none absolute -right-3 -top-8 select-none text-[137px] text-white/[0.07]">{atual.letra}</span>
+      <div className="overflow-hidden rounded-[20px] bg-white shadow-cartao">
+        <div className="relative overflow-hidden bg-petroleo-escuro p-5 text-white">
+          <div className="luz-janela" aria-hidden="true" />
+          <span aria-hidden="true" className="titulo pointer-events-none absolute right-5 top-5 select-none text-[84px] leading-none text-destaque">{atual.letra}</span>
           <div className="relative">
-            <div className="apoio text-[15px] leading-snug text-destaque">Treino {atual.letra}</div>
-            <h3 className="titulo mt-1 text-[27px]">{atual.foco || `Treino ${atual.letra}`}</h3>
-            <div className="mt-2 flex flex-wrap gap-1.5 text-[12px] font-bold text-white/80">
-              <span>{atual.itens.length} exercícios</span>
-              {totalSeries > 0 && <span>· {totalSeries} séries</span>}
+            <div className="pr-20">
+              <div className="apoio text-[16px] leading-snug text-white/90">Treino {atual.letra}</div>
+              <h3 className="titulo mt-1 text-[28px]">{atual.foco || `Treino ${atual.letra}`}</h3>
+              <p className="mt-1.5 text-[14px] font-semibold text-white/85">
+                {atual.itens.length} {atual.itens.length === 1 ? 'exercício' : 'exercícios'}{totalSeries > 0 && ` · ${totalSeries} séries`}
+              </p>
             </div>
             <button
               type="button"
               onClick={() => setGuiado(true)}
-              className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-[16px] font-extrabold text-petroleo-escuro shadow-[0_10px_24px_-12px_rgba(255,205,83,0.9)]"
+              className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-[16px] font-extrabold text-petroleo-escuro shadow-acao"
             >
               Começar treino {atual.letra} <Icone nome="seta" tamanho={18} />
             </button>
@@ -98,46 +101,40 @@ export default function TreinoAcademia({ treinos, orientacoes, token, chave, nom
             const ultimo = hist.find((r) => r.carga_kg != null)
             const k = `${atual.letra}-${i}`
             return (
-              <li key={k} className="p-3">
-                <div className="flex gap-3">
+              <li key={k} className="px-5 py-4">
+                <div className="flex items-center gap-4">
                   <button
                     type="button"
                     onClick={() => setAmpliado(it)}
                     aria-label={`Ampliar animação: ${it.nome}`}
-                    className="relative w-[40%] max-w-[160px] shrink-0 overflow-hidden rounded-2xl border border-cinza-100 bg-white"
+                    className="relative w-[38%] max-w-[160px] shrink-0 overflow-hidden rounded-2xl border border-cinza-100 bg-white"
                   >
                     <VideoLoop src={urlVideo(it.video)} proporcao="aspect-square" />
-                    <span className="absolute left-1.5 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-lg bg-petroleo-escuro px-1.5 text-[11px] font-extrabold text-white shadow">
+                    <span className="titulo absolute left-1.5 top-1.5 flex h-7 min-w-7 items-center justify-center rounded-lg bg-petroleo-escuro px-1.5 text-[14px] leading-none text-destaque">
                       {String(i + 1).padStart(2, '0')}
                     </span>
-                    <span className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 text-petroleo-escuro shadow">
+                    <span className="flex h-7 w-full items-center justify-center border-t border-cinza-100 bg-papel text-petroleo-escuro">
                       <Icone nome="ampliar" tamanho={15} />
                     </span>
                   </button>
-                  <div className="flex min-w-0 flex-1 flex-col justify-center py-1">
+                  <div className="min-w-0 flex-1">
                     <div className="titulo text-[20px] text-petroleo-escuro">{partesNome(it.nome)[0]}</div>
                     {partesNome(it.nome)[1] && <div className="apoio text-[15px] leading-snug text-cinza-600">{partesNome(it.nome)[1]}</div>}
-                    <div className="mt-1 text-[14px] font-semibold text-petroleo">
+                    <div className="mt-1 text-[14px] font-semibold text-petroleo [text-wrap:balance]">
                       {it.series && `${it.series} séries`}
                       {it.series && it.reps && ' × '}
                       {it.reps && `${it.reps}${ehTempo(it.reps) ? '' : ' repetições'}`}
                     </div>
-                    {m && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {m.principais.map((x) => (
-                          <span key={x} className="rounded-full bg-petroleo-claro px-2 py-0.5 text-[11.5px] font-bold text-petroleo-escuro">{x}</span>
-                        ))}
-                      </div>
-                    )}
-                    {ultimo && (
-                      <button type="button" onClick={() => setAberto(aberto === k ? null : k)} className="mt-2 flex items-center gap-1 text-left text-[13px] font-bold text-cinza-600">
-                        <span>Última carga: <span className="text-petroleo-escuro">{kg(ultimo.carga_kg)}</span> · {dataCurta(ultimo.criado_em)}</span>
-                        <Icone nome={aberto === k ? 'cima' : 'baixo'} tamanho={14} />
-                      </button>
-                    )}
+                    {m && <div className="mt-1.5 text-[14px] leading-snug text-cinza-600 [text-wrap:pretty]">{m.principais.join(' · ')}</div>}
                   </div>
                 </div>
-                {it.observacao && <p className="mt-2 text-[14px] leading-snug text-cinza-600">{it.observacao}</p>}
+                {it.observacao && <p className="serifa mt-3 text-[16px] leading-relaxed text-tinta">{it.observacao}</p>}
+                {ultimo && (
+                  <button type="button" aria-expanded={aberto === k} onClick={() => setAberto(aberto === k ? null : k)} className="-mb-2 mt-3 flex min-h-11 w-full items-center justify-between gap-3 border-t border-cinza-100 pt-1 text-left text-[14px] font-semibold text-cinza-600">
+                    <span>Última carga: <span className="whitespace-nowrap font-bold text-petroleo-escuro">{kg(ultimo.carga_kg)}</span> <span className="whitespace-nowrap">· {dataCurta(ultimo.criado_em)}</span></span>
+                    <Icone nome={aberto === k ? 'cima' : 'baixo'} tamanho={18} className="shrink-0 text-petroleo" />
+                  </button>
+                )}
                 {aberto === k && <HistoricoCargas registros={hist} />}
               </li>
             )
@@ -152,7 +149,7 @@ export default function TreinoAcademia({ treinos, orientacoes, token, chave, nom
         )}
       </div>
 
-      <div className="mt-4 flex gap-3 rounded-[24px] border border-destaque/50 bg-destaque-claro p-4 text-petroleo-escuro">
+      <div className="mt-4 flex gap-3 rounded-[18px] bg-destaque-claro p-5 text-petroleo-escuro">
         <Icone nome="alerta" tamanho={22} className="mt-0.5 shrink-0" />
         <div>
           <div className="text-[16px] font-extrabold">Sugestão do fisioterapeuta</div>
@@ -336,19 +333,21 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-papel" role="dialog" aria-modal="true" aria-label={`Treino ${treino.letra}`}>
-      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-[max(12px,env(safe-area-inset-top))]">
-        <button type="button" onClick={aoFechar} aria-label="Fechar treino" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-petroleo-escuro shadow-[0_1px_0_rgba(0,0,0,0.05)]">
-          <Icone nome="voltar" tamanho={20} />
-        </button>
-        <span className="text-[15px] font-extrabold text-petroleo-escuro">Treino {treino.letra} · academia</span>
-        <button
-          type="button"
-          onClick={alternarVoz}
-          aria-pressed={voz}
-          className={`flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-extrabold shadow-[0_1px_0_rgba(0,0,0,0.05)] ${voz ? 'bg-petroleo text-white' : 'bg-white text-petroleo'}`}
-        >
-          <Icone nome="voz" tamanho={18} /> {voz ? 'Voz ligada' : 'Voz'}
-        </button>
+      <div className="border-b border-cinza-200 pb-2.5 pt-[max(12px,env(safe-area-inset-top))]">
+        <div className="mx-auto grid max-w-lg grid-cols-[1fr_auto_1fr] items-center gap-2 px-5">
+          <button type="button" onClick={aoFechar} aria-label="Fechar treino" className="flex h-11 w-11 items-center justify-center justify-self-start rounded-full border border-cinza-200 bg-white text-petroleo-escuro">
+            <Icone nome="voltar" tamanho={20} />
+          </button>
+          <span className="titulo whitespace-nowrap text-[19px] text-petroleo-escuro max-[379px]:text-[17px]">Treino {treino.letra} · academia</span>
+          <button
+            type="button"
+            onClick={alternarVoz}
+            aria-pressed={voz}
+            className={`flex h-11 items-center gap-1.5 justify-self-end whitespace-nowrap rounded-full border px-3 text-[13px] font-bold ${voz ? 'border-petroleo bg-petroleo text-white' : 'border-cinza-200 bg-white text-petroleo'}`}
+          >
+            <Icone nome="voz" tamanho={18} /> <span>Voz{voz && <span className="max-[379px]:sr-only"> ligada</span>}</span>
+          </button>
+        </div>
       </div>
 
       <div id="treino-topo" className="flex-1 overflow-y-auto">
@@ -357,16 +356,18 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
             <Resumo itens={itens} registros={registros} nome={nome} letra={treino.letra} aoFechar={aoFechar} />
           ) : (
             <>
-              <div className="apoio text-[15px] leading-snug mt-2 text-petroleo">
-                Exercício {String(i + 1).padStart(2, '0')} de {String(itens.length).padStart(2, '0')}
-              </div>
+              <div className="apoio mt-2 text-[17px] text-petroleo">Exercício {i + 1} de {itens.length}</div>
               <div className="mt-3 flex gap-1.5" aria-hidden="true">
                 {itens.map((_, k) => (
-                  <span key={k} className={`h-1.5 flex-1 rounded-full ${k === i ? 'bg-petroleo' : registros[k] ? 'bg-petroleo/45' : 'bg-cinza-200'}`} />
+                  <span key={k} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${k === i ? 'bg-fio' : registros[k] ? 'bg-petroleo' : 'bg-cinza-200'}`} />
                 ))}
               </div>
 
-              <h2 className="titulo mt-5 text-[32px] text-petroleo-escuro">{it.nome}</h2>
+              <h2 key={`t-${i}`} className="mt-5 text-petroleo-escuro">
+                <span className="titulo block text-[40px] max-[379px]:text-[34px]">{partesNome(it.nome)[0]}</span>
+                {partesNome(it.nome)[1] && <span className="apoio block text-[19px] text-cinza-600">{partesNome(it.nome)[1]}</span>}
+              </h2>
+              <Capitulo key={`cap-${i}`} n={i + 1} nome={it.nome} linha={`${it.series || 1} ${String(it.series || 1) === '1' ? 'série' : 'séries'} de ${it.reps || '-'}`} />
 
               <button
                 type="button"
@@ -375,15 +376,17 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
                 className="relative mt-4 block w-full overflow-hidden rounded-[18px] bg-white"
               >
                 <VideoLoop key={`v-${i}`} src={urlVideo(it.video)} proporcao="aspect-[4/3]" />
-                <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white">Animação ilustrativa</span>
-                <span className="absolute bottom-2.5 right-2.5 flex h-9 items-center gap-1 rounded-full bg-white/95 px-3 text-[12px] font-extrabold text-petroleo-escuro shadow">
-                  <Icone nome="ampliar" tamanho={15} /> Ampliar
+                <span className="flex h-12 items-center justify-between gap-3 border-t border-cinza-100 px-4">
+                  <span className="apoio text-[15px] text-cinza-600">Animação ilustrativa</span>
+                  <span className="flex items-center gap-1.5 text-[14px] font-bold text-petroleo">
+                    <Icone nome="ampliar" tamanho={17} /> Ampliar
+                  </span>
                 </span>
               </button>
 
               {m && <Musculos m={m} className="mt-4" />}
 
-              <div className="mt-4 grid grid-cols-2 divide-x divide-cinza-200 rounded-[16px] bg-white py-4 text-center">
+              <div className="mt-4 grid grid-cols-2 divide-x divide-cinza-200 rounded-[18px] bg-white py-4 text-center">
                 <div>
                   <div className="titulo text-[34px] text-petroleo-escuro">{it.series || '1'}</div>
                   <div className="mt-0.5 text-xs font-semibold text-cinza-600">Séries</div>
@@ -395,10 +398,10 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
               </div>
 
               {/* Carga */}
-              <div className="mt-3 rounded-[16px] bg-white p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <label htmlFor="carga" className="text-[15px] font-extrabold text-petroleo-escuro">Carga de hoje</label>
-                  {ultimo && <span className="text-[13px] font-semibold text-cinza-600">Última vez: {kg(ultimo.carga_kg)} ({dataCurta(ultimo.criado_em)})</span>}
+              <div className="mt-3 rounded-[18px] bg-white p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <label htmlFor="carga" className="whitespace-nowrap text-[15px] font-extrabold text-petroleo-escuro">Carga de hoje</label>
+                  {ultimo && <span className="whitespace-nowrap text-[13px] font-semibold text-cinza-600">Última vez: {kg(ultimo.carga_kg)} ({dataCurta(ultimo.criado_em)})</span>}
                 </div>
                 <div className="mt-3 flex items-center gap-2">
                   <button type="button" onClick={() => ajustar(-2.5)} aria-label="Diminuir 2,5 kg" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-papel text-2xl font-extrabold text-petroleo-escuro">−</button>
@@ -419,16 +422,16 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
               </div>
 
               {/* Descanso entre séries */}
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-[16px] bg-white px-4 py-3">
-                <span className="text-[14px] font-extrabold text-petroleo-escuro">Descanso entre séries</span>
-                <div className="flex gap-1">
+              <div className="mt-3 rounded-[18px] bg-white p-4">
+                <span className="block text-[15px] font-extrabold text-petroleo-escuro">Descanso entre séries</span>
+                <div className="mt-3 grid grid-cols-3 gap-2">
                   {DESCANSOS.map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => mudarDescanso(s)}
                       aria-pressed={descanso === s}
-                      className={`h-9 whitespace-nowrap rounded-full px-3 text-[13px] font-extrabold ${descanso === s ? 'bg-petroleo text-white' : 'bg-papel text-petroleo'}`}
+                      className={`h-12 whitespace-nowrap rounded-2xl text-[16px] font-bold tabular-nums transition active:scale-[0.98] ${descanso === s ? 'bg-petroleo text-white' : 'bg-papel text-petroleo-escuro'}`}
                     >
                       {s}s
                     </button>
@@ -443,18 +446,18 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
               )}
 
               {it.observacao && (
-                <div className="mt-3 rounded-[16px] bg-white p-4">
+                <div className="mt-3 rounded-[18px] bg-white p-4">
                   <div className="text-[15px] font-extrabold text-petroleo-escuro">Orientação</div>
                   <p className="mt-1 text-[16px] leading-relaxed text-tinta/80">{it.observacao}</p>
                 </div>
               )}
 
               <div className="mt-4 flex items-center justify-between gap-2">
-                <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="h-11 rounded-full px-4 text-[14px] font-bold text-petroleo disabled:opacity-30">
+                <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="h-12 whitespace-nowrap px-1 text-[14px] font-bold text-petroleo disabled:opacity-40">
                   Anterior
                 </button>
                 {etapa === 'series' && (
-                  <button type="button" onClick={() => setEtapa('como-foi')} className="h-11 rounded-full px-4 text-[14px] font-bold text-cinza-600">
+                  <button type="button" onClick={() => setEtapa('como-foi')} className="h-12 whitespace-nowrap px-1 text-[14px] font-bold text-petroleo">
                     Terminei este exercício
                   </button>
                 )}
@@ -477,7 +480,7 @@ function ComoFoi({ nomeExercicio, nomePaciente, aoSalvar }) {
     `Oi, Dr. Pablo! Aqui é ${nomePaciente}. Senti um desconforto forte${local ? ` (${local.toLowerCase()})` : ''} no exercício "${nomeExercicio}" da academia.`
   )
   return (
-    <div className="confirma-feito mt-4 rounded-[16px] bg-white p-5">
+    <div className="confirma-feito mt-4 rounded-[18px] bg-white p-5">
       <div className="flex items-center gap-2 text-[17px] font-extrabold text-petroleo-escuro">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-destaque">
           <Icone nome="check" tamanho={15} espessura={3} />
@@ -542,13 +545,14 @@ function ComoFoi({ nomeExercicio, nomePaciente, aoSalvar }) {
 function Resumo({ itens, registros, nome, letra, aoFechar }) {
   const comDesconforto = itens.filter((_, k) => registros[k]?.desconforto > 0)
   return (
-    <div className="pt-6 text-center">
-      <div className="confirma-feito mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-destaque">
-        <Icone nome="check" tamanho={38} espessura={3} className="text-petroleo-escuro" />
+    <div className="pt-4 text-center">
+      <div className="relative mx-auto h-[210px] w-[250px] overflow-hidden rounded-b-[40px]">
+        <span className="confirma-feito absolute left-1/2 top-6 -ml-[88px] h-44 w-44 rounded-full bg-destaque" />
+        <Pablo pose="comemora" className="absolute -bottom-14 left-1/2 -ml-[98px] h-[262px] w-auto max-w-none" />
       </div>
-      <h2 className="titulo mt-5 text-[32px] text-petroleo-escuro">Treino {letra} concluído, {nome}!</h2>
-      <p className="mt-2 text-[16px] text-cinza-600">Suas cargas ficaram salvas. Na próxima vez elas aparecem como referência.</p>
-      <ul className="mt-6 divide-y divide-cinza-100 rounded-[16px] bg-white text-left">
+      <h2 className="titulo mt-5 text-[40px] text-petroleo-escuro max-[379px]:text-[34px]"><Letras texto={`Treino ${letra} concluído, ${nome}!`} /></h2>
+      <p className="mx-auto mt-2 max-w-sm text-[16px] leading-relaxed text-cinza-600 [text-wrap:balance]">Suas cargas ficaram salvas. Na próxima vez elas aparecem como referência.</p>
+      <ul className="mt-6 divide-y divide-cinza-100 rounded-[18px] bg-white text-left">
         {itens.map((it, k) => {
           const r = registros[k]
           return (

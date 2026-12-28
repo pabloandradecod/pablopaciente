@@ -34,8 +34,8 @@ export default function VideoGuiado({ caminho, nome = '', className = '', compac
             <svg viewBox="0 0 24 24" className={compacto ? 'ml-0.5 h-5 w-5' : 'ml-1 h-8 w-8'} fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
           </span>
           {!compacto && (
-            <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">
-              <Icone nome="video" tamanho={14} /> Vídeo com a explicação do Dr. Pablo
+            <span className="absolute bottom-3 left-3 flex items-center gap-1.5 whitespace-nowrap rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">
+              <Icone nome="video" tamanho={14} className="max-[350px]:hidden" /> Vídeo com a explicação do Dr. Pablo
             </span>
           )}
         </button>

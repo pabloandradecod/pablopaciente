@@ -42,6 +42,7 @@ const caminhos = {
   cima: <path d="m6 15 6-6 6 6" />,
   baixo: <path d="m6 9 6 6 6-6" />,
   play: <path d="M7 4.5v15l12.5-7.5z" />,
+  pausa: <path d="M8.5 5.5v13M15.5 5.5v13" />,
   voz: <><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>,
   casa: <><path d="M3.5 11 12 4l8.5 7" /><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" /></>,
   prancheta: <><rect x="5" y="4.5" width="14" height="16.5" rx="2" /><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3" /></>,

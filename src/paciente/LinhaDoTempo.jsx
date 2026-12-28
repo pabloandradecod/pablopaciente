@@ -6,7 +6,7 @@ import Icone from '../components/ui/Icone.jsx'
 // Linha do tempo do tratamento: tudo o que já aconteceu, mês a mês, e o próximo passo.
 // Monta só com o que o link do paciente já recebe (sessões, postura, plano de casa, check-ins, parecer).
 
-const cartao = 'rounded-[18px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]'
+const cartao = 'rounded-[18px] bg-white shadow-cartao'
 const dia10 = (d) => String(d || '').slice(0, 10)
 const comoData = (iso) => new Date(`${iso}T12:00:00`)
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -112,13 +112,14 @@ export default function LinhaDoTempo({ sessoes, protocolo, postura, posturaAnter
         <Numero valor={dorIni != null && dorAgora != null && comDor.length > 1 ? `${dorIni} → ${dorAgora}` : dorIni != null ? `${dorIni}/10` : '-'} rotulo={comDor.length > 1 ? 'dor (0 a 10)' : 'dor no início'} />
       </div>
 
-      <ol className="relative mt-6">
-        {meses.map((m) => {
+      <ol className="relative mb-7 mt-4">
+        {meses.map((m, mi) => {
           const [ano, mes] = m.chave.split('-')
           return (
-            <li key={m.chave} className="mb-2">
-              <div className="sticky top-0 z-10 -mx-1 mb-3 bg-papel/95 px-1 py-1.5 backdrop-blur">
-                <span className="apoio text-[15px] leading-snug text-petroleo">
+            <li key={m.chave}>
+              <div className="sticky top-0 z-10 -mx-1 flex min-h-12 items-center bg-papel pl-[58px] pr-1">
+                {mi > 0 && <span aria-hidden="true" className="absolute inset-y-0 left-[23px] w-0.5 bg-fio/60" />}
+                <span className="apoio text-[18px] leading-snug text-petroleo">
                   {MESES[Number(mes) - 1]} {ano !== String(new Date().getFullYear()) ? ano : ''}
                 </span>
               </div>
@@ -132,10 +133,10 @@ export default function LinhaDoTempo({ sessoes, protocolo, postura, posturaAnter
         })}
         <li className="flex gap-3.5">
           <div className="flex w-10 shrink-0 flex-col items-center">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-destaque text-[11px] font-extrabold text-petroleo-escuro ring-4 ring-papel">Hoje</span>
-            {futuro && <span className="w-0.5 flex-1 border-l-2 border-dashed border-cinza-200" />}
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destaque text-[13px] font-bold tracking-tight text-petroleo-escuro">Hoje</span>
+            {futuro && <span className="w-0 flex-1 border-l-2 border-dashed border-cinza-200" />}
           </div>
-          <div className="pb-5 pt-2 text-[15px] font-semibold text-cinza-600">{new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}</div>
+          <div className="pb-7 pt-2 text-[15px] font-semibold leading-6 text-cinza-600">{new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}</div>
         </li>
         {futuro && (
           <li className="flex gap-3.5">
@@ -145,9 +146,9 @@ export default function LinhaDoTempo({ sessoes, protocolo, postura, posturaAnter
               </span>
             </div>
             <div className="min-w-0 flex-1 pt-1">
-              <div className="apoio text-[15px] leading-snug text-cinza-400">Próximo passo</div>
-              <div className="font-extrabold text-petroleo-escuro">{futuro.titulo}</div>
-              <div className="text-[15px] text-cinza-600">{futuro.texto}</div>
+              <div className="apoio text-[16px] leading-snug text-petroleo">Próximo passo</div>
+              <div className="mt-0.5 text-[17px] font-bold leading-snug text-petroleo-escuro">{futuro.titulo}</div>
+              <div className="mt-0.5 text-pretty text-[15px] leading-snug text-cinza-600">{futuro.texto}</div>
             </div>
           </li>
         )}
@@ -158,9 +159,16 @@ export default function LinhaDoTempo({ sessoes, protocolo, postura, posturaAnter
 
 function Numero({ valor, rotulo }) {
   return (
-    <div className="px-2 text-center">
-      <div className="titulo whitespace-nowrap text-[25px] max-[350px]:text-[20px] text-petroleo-escuro">{valor}</div>
-      <div className="mt-0.5 text-[12px] font-semibold leading-tight text-cinza-600">{rotulo}</div>
+    <div className="px-0.5 text-center">
+      <div className="titulo whitespace-nowrap text-[25px] max-[350px]:text-[21px] text-petroleo-escuro">
+        {String(valor).split(' → ').map((v, i) => (
+          <span key={i}>
+            {i > 0 && <span className="mx-1.5 inline-block -translate-y-[0.12em] font-sans text-[0.72em] font-semibold text-fio">→</span>}
+            {v}
+          </span>
+        ))}
+      </div>
+      <div className="mt-1 whitespace-nowrap text-[13px] font-medium leading-tight tracking-tight text-cinza-600">{rotulo}</div>
     </div>
   )
 }
@@ -171,29 +179,29 @@ function Evento({ e, aoAbrir }) {
   return (
     <li className="flex gap-3.5">
       <div className="flex w-10 shrink-0 flex-col items-center">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-4 ring-papel ${TONS[e.tipo]}`}>
-          <Icone nome={e.icone} tamanho={18} />
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${TONS[e.tipo]}`}>
+          <Icone nome={e.icone} tamanho={20} />
         </span>
-        <span className="w-0.5 flex-1 bg-cinza-200" />
+        <span className="w-0.5 flex-1 bg-fio/60" />
       </div>
       <Corpo
         {...(clicavel ? { type: 'button', onClick: () => aoAbrir(e.alvo) } : {})}
-        className={`mb-3 min-w-0 flex-1 p-4 text-left ${cartao} ${e.tipo === 'parecer' ? 'ring-2 ring-destaque' : ''}`}
+        className={`mb-3 min-w-0 flex-1 p-4 text-left ${cartao} ${e.tipo === 'parecer' ? 'ring-1 ring-fio' : ''}`}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[12px] font-bold text-cinza-400">{formatarDia(comoData(e.data))}</div>
-            <div className="font-extrabold leading-snug text-petroleo-escuro">{e.titulo}</div>
+            <div className="text-[13px] font-semibold tabular-nums text-cinza-600">{formatarDia(comoData(e.data))}</div>
+            <div className="mt-0.5 text-balance text-[17px] font-bold leading-snug text-petroleo-escuro">{e.titulo}</div>
           </div>
           {e.dor && (
-            <span className="shrink-0 rounded-full bg-papel px-2.5 py-1 text-[13px] font-extrabold text-petroleo-escuro">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-papel px-2.5 py-1 text-[14px] font-bold text-petroleo-escuro">
               {e.dor[0]}
               {e.dor[1] != null && <span className="text-petroleo"> → {e.dor[1]}</span>}
-              <span className="font-semibold text-cinza-400">/10</span>
+              <span className="font-semibold text-cinza-600">/10</span>
             </span>
           )}
         </div>
-        {e.texto && <p className="mt-1 text-[15px] leading-snug text-cinza-600">{e.texto}</p>}
+        {e.texto && <p className="mt-1 text-pretty text-[15px] leading-snug text-cinza-600">{e.texto}</p>}
         {e.progresso != null && (
           <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-cinza-100">
             <div className="h-full rounded-full bg-petroleo" style={{ width: `${Math.min(100, e.progresso)}%` }} />

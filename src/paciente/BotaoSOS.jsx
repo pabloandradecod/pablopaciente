@@ -4,10 +4,11 @@ import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import { preencher, TEXTOS } from '../lib/textos.js'
 import Botao from '../components/ui/Botao.jsx'
 import Icone from '../components/ui/Icone.jsx'
-import Modal from '../components/ui/Modal.jsx'
+import ModalBase from '../components/ui/Modal.jsx'
 import { RotinaCrise } from './Retorno.jsx'
 
 const T = TEXTOS.sos
+const Modal = (p) => <ModalBase portal largura="max-w-md" {...p} />
 
 // Cartão no topo da página (sem barra fixa) + triagem de sinais de alerta (cauda equina).
 export default function BotaoSOS({ token, chave, nome, crise = [], className = '' }) {
@@ -22,7 +23,7 @@ export default function BotaoSOS({ token, chave, nome, crise = [], className = '
           Travou de novo?
           <span className="block text-[11.5px] font-medium text-cinza-600">A dor voltou? Peça por aqui.</span>
         </p>
-        <Botao variante="destaque" tamanho="sm" onClick={() => setAberto(true)} className="shrink-0 shadow-[0_6px_16px_-6px_rgba(255, 205, 83,0.9)]">
+        <Botao variante="destaque" tamanho="sm" onClick={() => setAberto(true)} className="shrink-0 shadow-acao">
           Pedir retorno
         </Botao>
       </div>
@@ -111,12 +112,13 @@ export function Triagem({ token, chave, nome, crise, aoFechar }) {
 
   return (
     <Modal aberto aoFechar={aoFechar} titulo={T.titulo}>
-      <p className="-mt-2 mb-4 text-sm text-cinza-600">{T.subtitulo}</p>
-      <div className="space-y-4">
+      <p className="-mt-2 mb-5 text-pretty text-[15px] leading-snug text-cinza-600">{T.subtitulo}</p>
+      <div className="space-y-5">
         {T.perguntas.map((p, i) => (
           <div key={p.chave}>
-            <p className="mb-2 text-[15px] font-semibold">
-              {i + 1}. {p.texto}
+            <p className="mb-2.5 flex gap-2 text-[16px] font-semibold leading-snug text-petroleo-escuro">
+              <span className="titulo w-5 shrink-0 text-[20px] leading-[1.1] text-petroleo">{i + 1}.</span>
+              <span className="text-pretty">{p.texto}</span>
             </p>
             <div className="grid grid-cols-2 gap-2">
               {[
@@ -128,12 +130,12 @@ export function Triagem({ token, chave, nome, crise, aoFechar }) {
                   type="button"
                   onClick={() => setRespostas((r) => ({ ...r, [p.chave]: v }))}
                   aria-pressed={respostas[p.chave] === v}
-                  className={`h-12 rounded-xl border text-[15px] font-semibold transition ${
+                  className={`h-12 rounded-2xl border text-base font-bold transition active:scale-[0.98] ${
                     respostas[p.chave] === v
                       ? v
                         ? 'border-alerta bg-alerta text-white'
                         : 'border-petroleo bg-petroleo text-white'
-                      : 'border-cinza-200 bg-white text-tinta'
+                      : 'border-petroleo/30 bg-white text-petroleo-escuro'
                   }`}
                 >
                   {t}
@@ -143,7 +145,7 @@ export function Triagem({ token, chave, nome, crise, aoFechar }) {
           </div>
         ))}
       </div>
-      <Botao tamanho="lg" bloco className="mt-6" disabled={!completas} carregando={enviando} onClick={continuar}>
+      <Botao tamanho="lg" bloco className="mt-6 !rounded-2xl !font-extrabold disabled:bg-cinza-100 disabled:text-cinza-600 disabled:!opacity-100" disabled={!completas} carregando={enviando} onClick={continuar}>
         Continuar
       </Botao>
     </Modal>

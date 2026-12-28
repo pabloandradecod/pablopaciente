@@ -72,15 +72,15 @@ export function CartaoLembrete({ l }) {
       <div className="flex items-center gap-3.5">
         <RostoPablo tamanho={52} />
         <div className="min-w-0">
-          <h2 id="lembrete-t" className="text-[19px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">Quer que eu te lembre?</h2>
+          <h2 id="lembrete-t" className="titulo text-[24px] text-petroleo-escuro max-[379px]:text-[22px]">Quer que eu te lembre?</h2>
           <p className="mt-1 text-[15px] leading-snug text-cinza-600">{l.modo === 'push' ? 'Escolha a hora e eu te aviso no celular. Já fez no dia? Aí eu fico quieto.' : 'Escolha a hora e eu ponho no calendário do seu celular.'}</p>
         </div>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-2">
         {HORARIOS.map(([nome, hora]) => (
-          <Acao key={hora} l={l} hora={hora} dias={TODOS} className={`flex h-[68px] flex-col items-center justify-center rounded-2xl bg-petroleo-claro text-petroleo-escuro transition active:scale-95 ${l.ocupado && l.ocupado !== hora ? 'opacity-40' : ''}`}>
-            <span className="text-[14px] font-bold">{l.ocupado === hora ? 'Um instante' : nome}</span>
-            <span className="text-[19px] font-extrabold leading-tight">{horaBonita(hora)}</span>
+          <Acao key={hora} l={l} hora={hora} dias={TODOS} className={`flex h-[76px] flex-col items-center justify-center rounded-2xl bg-petroleo-claro text-petroleo-escuro transition active:scale-95 ${l.ocupado && l.ocupado !== hora ? 'opacity-40' : ''}`}>
+            <span className="text-[14px] font-semibold">{l.ocupado === hora ? 'Um instante' : nome}</span>
+            <span className="titulo mt-0.5 text-[26px] normal-case">{horaBonita(hora)}</span>
           </Acao>
         ))}
       </div>

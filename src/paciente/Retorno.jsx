@@ -1,11 +1,9 @@
-import { useState } from 'react'
 import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import { formatarDataCurta } from '../lib/datas.js'
 import { corDor } from '../components/GraficoEvolucao.jsx'
 import { FotosExercicio } from '../components/MidiaExercicio.jsx'
 import VideoGuiado, { ehVideoGuiado } from '../components/VideoGuiado.jsx'
 import Botao from '../components/ui/Botao.jsx'
-import Icone from '../components/ui/Icone.jsx'
 
 const EXERCICIOS = [
   ['todos', 'Todos os dias'],
@@ -17,7 +15,7 @@ const EXERCICIOS = [
 export function CheckinsAnteriores({ checkins }) {
   if (!checkins?.length) return null
   return (
-    <div className="mt-6 border-t border-cinza-100 pt-5">
+    <div className="pt-[18px]">
       <div className="apoio text-[15px] leading-snug mb-2 text-cinza-600">Entre as sessões (suas respostas)</div>
       <div className="flex flex-wrap gap-2">
         {checkins.map((c, i) => (
@@ -40,7 +38,7 @@ export function PlanoCard({ plano, feitas, nome }) {
   const concluido = feitas >= total
   const mensagem = `Sou ${nome}, paciente do Dr. Pablo. Concluí meu plano de tratamento e quero marcar uma reavaliação.`
   return (
-    <div className="rounded-[20px] border border-petroleo/10 bg-white p-5 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+    <div className="rounded-[20px] border border-petroleo/10 bg-white p-5 shadow-cartao">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="apoio text-[15px] leading-snug text-petroleo/70">Seu plano de tratamento</p>
@@ -87,25 +85,27 @@ export function PlanoCard({ plano, feitas, nome }) {
 export function RotinaCrise({ crise, compacta = false }) {
   if (!crise?.length) return null
   return (
-    <ol className="space-y-3">
+    <ol className="divide-y divide-cinza-100 border-t border-cinza-100">
       {crise.map((e, i) => (
-        <li key={i} className="flex gap-3 rounded-2xl border border-cinza-100 bg-white p-2.5">
-          <div className="w-28 shrink-0 overflow-hidden rounded-xl">
-            {ehVideoGuiado(e.video_path) ? (
-              <VideoGuiado caminho={e.video_path} nome={e.nome} compacto />
-            ) : e.fotos?.length ? (
-              <FotosExercicio fotos={e.fotos} nome={e.nome} proporcaoFixa="aspect-[4/3]" />
-            ) : (
-              <div className="flex aspect-[4/3] items-center justify-center bg-petroleo-claro text-lg font-extrabold text-petroleo">{i + 1}</div>
-            )}
-          </div>
-          <div className="min-w-0">
-            <div className="text-sm font-extrabold leading-tight text-petroleo-escuro">
-              {i + 1}. {e.nome.replace(/\s*\(dias de crise\)/i, '')}
+        <li key={i} className="py-5 last:pb-0">
+          <div className="flex items-center gap-4">
+            <div className="w-[116px] shrink-0 overflow-hidden rounded-[14px] [&_span.nao-imprimir]:hidden">
+              {ehVideoGuiado(e.video_path) ? (
+                <VideoGuiado caminho={e.video_path} nome={e.nome} compacto />
+              ) : e.fotos?.length ? (
+                <FotosExercicio fotos={e.fotos} nome={e.nome} proporcaoFixa="aspect-[4/3]" />
+              ) : (
+                <div className="titulo flex aspect-[4/3] items-center justify-center bg-petroleo-claro text-[27px] text-petroleo">{i + 1}</div>
+              )}
             </div>
-            <div className="mt-0.5 text-xs font-bold text-tinta">{e.series} × {e.reps}</div>
-            {!compacta && e.instrucoes && <p className="mt-1 text-xs leading-relaxed text-cinza-600">{e.instrucoes}</p>}
+            <div className="min-w-0 flex-1">
+              <div className="titulo text-[20px] text-petroleo-escuro max-[350px]:text-[18px]">
+                {i + 1}. {e.nome.replace(/\s*\(dias de crise\)/i, '')}
+              </div>
+              <div className="mt-1 text-[14px] font-semibold text-petroleo">{e.series} × {e.reps}</div>
+            </div>
           </div>
+          {!compacta && e.instrucoes && <p className="serifa mt-3 text-[15px] leading-relaxed text-tinta/80">{e.instrucoes}</p>}
         </li>
       ))}
     </ol>

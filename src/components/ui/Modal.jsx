@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import Icone from './Icone.jsx'
 
-export default function Modal({ aberto, aoFechar, titulo, children, largura = 'max-w-lg' }) {
+// portal: a mesma folha do link do paciente (título em Anton, X de 44px). O painel usa sem ela.
+export default function Modal({ aberto, aoFechar, titulo, children, largura = 'max-w-lg', portal = false }) {
   useEffect(() => {
     if (!aberto) return
     const esc = (e) => e.key === 'Escape' && aoFechar?.()
@@ -15,18 +16,18 @@ export default function Modal({ aberto, aoFechar, titulo, children, largura = 'm
 
   if (!aberto) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-petroleo-escuro/50 sm:items-center sm:p-4" onClick={aoFechar}>
+    <div className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4 ${portal ? 'bg-petroleo-escuro/60 backdrop-blur-sm' : 'bg-petroleo-escuro/50'}`} onClick={aoFechar}>
       <div
         role="dialog"
         aria-modal="true"
-        className={`max-h-[92vh] w-full ${largura} overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl`}
+        className={`max-h-[92vh] w-full ${largura} overflow-y-auto bg-white ${portal ? 'tela-entra rounded-t-[30px] p-6 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[20px]' : 'rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h3 className="text-lg font-bold text-petroleo-escuro">{titulo}</h3>
+          <h3 className={portal ? 'titulo text-[27px] text-petroleo-escuro' : 'text-lg font-bold text-petroleo-escuro'}>{titulo}</h3>
           {aoFechar && (
-            <button onClick={aoFechar} className="-m-1 rounded-lg p-1 text-cinza-600 hover:bg-cinza-100" aria-label="Fechar">
-              <Icone nome="x" />
+            <button onClick={aoFechar} className={portal ? '-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-cinza-600' : '-m-1 rounded-lg p-1 text-cinza-600 hover:bg-cinza-100'} aria-label="Fechar">
+              <Icone nome="x" tamanho={portal ? 22 : undefined} />
             </button>
           )}
         </div>

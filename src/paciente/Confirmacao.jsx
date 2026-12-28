@@ -29,8 +29,8 @@ function paraISO(v) {
 export function LinkInativo() {
   return (
     <Tela>
-      <h1 className="text-xl font-bold text-petroleo-escuro">Link não está ativo</h1>
-      <p className="mt-2 text-[15px] text-cinza-600">Este link foi substituído ou desativado. Peça um novo pelo WhatsApp do consultório.</p>
+      <h1 className="titulo text-[30px] text-petroleo-escuro">Link não está ativo</h1>
+      <p className="mt-1.5 text-[16px] leading-relaxed text-cinza-600">Este link foi substituído ou desativado. Peça um novo pelo WhatsApp do consultório.</p>
       <Botao
         href={linkWhatsapp(WHATSAPP_CONSULTORIO, 'Olá! Sou paciente do Dr. Pablo e preciso de um novo link de acompanhamento.')}
         target="_blank"
@@ -39,7 +39,7 @@ export function LinkInativo() {
         tamanho="lg"
         bloco
         icone="whatsapp"
-        className="mt-6"
+        className="mt-5 !rounded-2xl !font-extrabold"
       >
         Pedir novo link
       </Botao>
@@ -58,10 +58,10 @@ export function Tela({ children, comBoneco }) {
       <div className="relative h-[370px] overflow-hidden ">
         <Ceu qual={qual} epoca={epoca} />
         {comBoneco && <Clima epoca={epoca} />}
-        <div className="relative mx-auto max-w-md px-5 pt-11">
+        <div className="relative mx-auto max-w-md px-5 pt-9">
           <Logo claro={qual === 'noite'} altura={42} className="tela-entra" />
           {comBoneco && (
-            <div className={`tela-entra mt-7 max-w-[50%] ${CEU[qual].texto}`} style={{ animationDelay: '.06s' }}>
+            <div className={`tela-entra mt-5 max-w-[50%] ${CEU[qual].texto}`} style={{ animationDelay: '.06s' }}>
               <p className={`apoio text-[17px] ${CEU[qual].sub}`}>{CEU[qual].ola}</p>
               <p className="titulo mt-1 [text-wrap:wrap] text-[40px] max-[379px]:text-[31px]"><Letras texto="Que bom ter você aqui" atraso={0.15} /></p>
             </div>
@@ -78,8 +78,8 @@ export function Tela({ children, comBoneco }) {
         <div className="tela-entra relative rounded-[20px] bg-white p-6 text-tinta shadow-[0_24px_60px_-28px_rgba(10,56,58,0.45)]" style={{ animationDelay: '.12s' }}>
           {children}
         </div>
-        <p className="tela-entra mt-5 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-cinza-600" style={{ animationDelay: '.2s' }}>
-          <Icone nome="cadeado" tamanho={14} /> Só você e o Dr. Pablo veem o que está aqui
+        <p className="tela-entra mt-5 text-balance text-center text-[13px] font-semibold text-cinza-600" style={{ animationDelay: '.2s' }}>
+          <Icone nome="cadeado" tamanho={14} className="mr-1 inline-block align-[-2px]" /> Só você e o Dr. Pablo veem o que está aqui
         </p>
       </div>
     </div>
@@ -178,8 +178,15 @@ export default function Confirmacao({ token, aoConfirmar }) {
             placeholder={porSenha ? 'Sua senha' : 'dd/mm/aaaa'}
             value={valor}
             onChange={(e) => setValor(porSenha ? e.target.value : mascarar(e.target.value))}
-            className="h-14 w-full rounded-xl border border-cinza-200 px-4 text-center text-xl font-semibold tracking-widest focus:border-petroleo focus:outline-none focus:ring-2 focus:ring-petroleo/15"
+            className={`h-16 w-full rounded-2xl border border-petroleo/25 bg-papel text-center text-petroleo-escuro placeholder:text-cinza-600/70 focus:border-petroleo focus:outline-none focus:ring-2 focus:ring-petroleo/15 ${porSenha ? 'px-12 text-xl font-semibold tracking-wide' : 'titulo px-4 text-[28px] tracking-[.05em]'}`}
           />
+          {!porSenha && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-5 bottom-2 h-[2px] origin-left bg-fio transition-transform duration-300 motion-reduce:transition-none"
+              style={{ transform: `scaleX(${valor.replace(/\D/g, '').length / 8})` }}
+            />
+          )}
           {porSenha && (
             <button
               type="button"
@@ -191,8 +198,8 @@ export default function Confirmacao({ token, aoConfirmar }) {
             </button>
           )}
         </div>
-        {erro && <p className="mt-2 text-sm font-medium text-alerta" role="alert">{erro}</p>}
-        <Botao type="submit" tamanho="lg" bloco className="mt-4" carregando={enviando}>Entrar</Botao>
+        {erro && <p className="mt-2.5 text-[15px] font-semibold leading-snug text-alerta" role="alert">{erro}</p>}
+        <Botao type="submit" variante="destaque" tamanho="lg" bloco className="mt-4 !rounded-2xl !font-extrabold" carregando={enviando}>Entrar</Botao>
       </form>
       {porSenha && (
         <a

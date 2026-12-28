@@ -74,11 +74,11 @@ export function AvaliacaoVisual({ itens, data }) {
     <div className="space-y-3">
       {/* Destaque: dor e queixa */}
       {(escala || queixa) && (
-        <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#062A2C] via-[#0A383A] to-[#006B68] p-5 text-white shadow-[0_18px_40px_-22px_rgba(10, 56, 58,0.9)]">
-          <div className="pointer-events-none absolute -left-16 -bottom-20 h-56 w-56 rounded-full bg-[#7FE7DC] opacity-[0.07] blur-2xl" />
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="apoio text-[15px] leading-snug text-[#7FE7DC]">Ficha de avaliação</span>
-            <span className="text-[11px] font-bold text-white/55">{data}</span>
+        <div className="relative overflow-hidden rounded-[20px] bg-petroleo-escuro p-5 text-white">
+          <div className="luz-janela" aria-hidden="true" />
+          <div className="relative flex items-baseline justify-between gap-2">
+            <span className="apoio text-[15px] leading-snug text-destaque">Ficha de avaliação</span>
+            <span className="text-[13px] font-semibold text-white/75">{data}</span>
           </div>
           <div className={`relative mt-3 grid items-center gap-4 ${escala && queixa ? 'grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]' : ''}`}>
             {escala && (
@@ -99,30 +99,30 @@ export function AvaliacaoVisual({ itens, data }) {
 
       {/* Informações rápidas */}
       {curtos.length > 0 && (
-        <div className="grid grid-cols-2 gap-2.5">
+        <dl className="divide-y divide-cinza-100 rounded-[18px] bg-white px-5 py-1.5 shadow-cartao">
           {curtos.map((i) => {
             const extras = i.tipo === 'sim_nao_texto' && i.valor.resposta === 'sim' ? [...paraLista(i.valor.opcoes), ...(i.valor.detalhe ? [i.valor.detalhe] : [])] : []
             return (
-              <div key={i.chave} className={`rounded-[16px] bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)] ${extras.length ? 'col-span-2' : ''}`}>
-                <div className="flex items-center gap-2">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-petroleo-claro text-petroleo">
-                    <Icone nome={iconeDe(i.chave)} tamanho={16} espessura={2} />
-                  </span>
-                  <span className="apoio text-[15px] leading-snug min-w-0 text-cinza-600">{i.rotulo}</span>
-                </div>
-                <div className="mt-2.5 text-[17px] font-bold leading-snug text-tinta">{textoSimNao(i)}</div>
-                {extras.length > 0 && <div className="mt-2"><Chips lista={extras} /></div>}
+              <div key={i.chave} className="grid grid-cols-2 items-baseline gap-x-4 py-3.5">
+                <dt className="flex min-w-0 items-baseline gap-2.5">
+                  <Icone nome={iconeDe(i.chave)} tamanho={18} className="mt-0.5 shrink-0 self-start text-petroleo max-[359px]:hidden" />
+                  <span className="apoio min-w-0 text-[15px] leading-snug text-cinza-600">{i.rotulo}</span>
+                </dt>
+                <dd className="min-w-0 text-[16px] font-semibold leading-snug text-petroleo-escuro">
+                  {textoSimNao(i)}
+                  {extras.length > 0 && <div className="mt-2"><Chips lista={extras} /></div>}
+                </dd>
               </div>
             )
           })}
-        </div>
+        </dl>
       )}
 
       {/* Piora × melhora */}
       {(piora || melhora) && (
         <div className="grid gap-2.5 sm:grid-cols-2">
           {[[piora, 'piora', '▲', 'text-[#C2571A]'], [melhora, 'melhora', '▼', 'text-[#178A55]']].filter(([i]) => i).map(([i, tom, seta, cor]) => (
-            <div key={i.chave} className="rounded-[16px] bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+            <div key={i.chave} className="rounded-[18px] bg-white p-4 shadow-cartao">
               <div className={`apoio text-[15px] leading-snug flex items-center gap-1.5 ${cor}`}>
                 <span className="text-sm">{seta}</span> {i.rotulo}
               </div>
@@ -133,7 +133,7 @@ export function AvaliacaoVisual({ itens, data }) {
       )}
 
       {longos.map((i) => (
-        <div key={i.chave} className="rounded-[16px] bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+        <div key={i.chave} className="rounded-[18px] bg-white p-4 shadow-cartao">
           <div className="apoio text-[15px] leading-snug text-cinza-600">{i.rotulo}</div>
           <div className="mt-2">{i.tipo === 'multipla' ? <Chips lista={paraLista(i.valor)} /> : <p className="text-[15px] font-semibold leading-relaxed text-tinta">{String(i.valor)}</p>}</div>
         </div>
@@ -148,7 +148,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
   const grupos = REGIOES.map((r) => ({ nome: r.nome, lista: r.codigos.filter((c) => segmentos.includes(c)) })).filter((g) => g.lista.length)
   const s = sessaoSel != null ? sessoes[sessaoSel] : null
   return (
-    <div className="relative overflow-hidden rounded-[20px] bg-[#04191b] p-4 text-white shadow-[0_18px_40px_-22px_rgba(4,25,27,0.9)]">
+    <div className="relative overflow-hidden rounded-[20px] bg-[#04191b] p-4 text-white shadow-palco">
       <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]" aria-hidden="true">
         <defs>
           <pattern id="col-grade" width="22" height="22" patternUnits="userSpaceOnUse">
@@ -161,21 +161,21 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
           <span className="apoio text-[15px] leading-snug text-[#7FE7DC]">Mapa da coluna</span>
-          <span className="text-[11px] font-bold text-white/55">{s ? `sessão de ${s.data.split('-').reverse().slice(0, 2).join('/')}` : 'todas as sessões'}</span>
+          <span className="text-[13px] font-semibold text-white/75">{s ? `sessão de ${s.data.split('-').reverse().slice(0, 2).join('/')}` : 'todas as sessões'}</span>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2.5">
-            <div className="titulo text-[27px] text-[#FFCD53]">{segmentos.length}</div>
-            <div className="mt-1 text-[10.5px] font-bold uppercase tracking-wide text-white/55">{segmentos.length === 1 ? 'segmento tratado' : 'segmentos tratados'}</div>
+        <div className="mt-3 flex items-center divide-x divide-white/15 border-y border-white/15 py-3">
+          <div className="flex min-w-0 flex-[3] items-center gap-2.5 pr-3">
+            <span className="titulo text-[36px] text-[#FFCD53]">{segmentos.length}</span>
+            <span className="apoio min-w-0 text-[15px] leading-tight text-white/85">{segmentos.length === 1 ? 'segmento tratado' : 'segmentos tratados'}</span>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2.5">
-            <div className="titulo text-[27px]">{s ? 1 : sessoes.length}</div>
-            <div className="mt-1 text-[10.5px] font-bold uppercase tracking-wide text-white/55">{(s ? 1 : sessoes.length) === 1 ? 'sessão' : 'sessões'}</div>
+          <div className="flex min-w-0 flex-[2] items-center gap-2.5 pl-4">
+            <span className="titulo text-[36px]">{s ? 1 : sessoes.length}</span>
+            <span className="apoio text-[15px] leading-tight text-white/85">{(s ? 1 : sessoes.length) === 1 ? 'sessão' : 'sessões'}</span>
           </div>
         </div>
-        <MapaColuna selecionados={segmentos} animar escuro className="mx-auto mt-3 w-full max-w-[300px] drop-shadow-[0_0_18px_rgba(127,231,220,0.15)]" />
+        <MapaColuna selecionados={segmentos} animar escuro className="mx-auto mt-4 w-full max-w-[340px]" />
         <div className="mt-2 flex items-center justify-center gap-5 text-[11px] font-semibold text-white/65">
-          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-[#FFCD53] shadow-[0_0_8px_rgba(255, 205, 83,0.8)]" /> Segmento tratado</span>
+          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-[#FFCD53]" /> Segmento tratado</span>
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border border-[#7FE7DC]/60 bg-[#7FE7DC]/10" /> Não tratado</span>
         </div>
         {grupos.length > 0 && (

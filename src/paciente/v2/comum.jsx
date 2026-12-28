@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import Icone from '../../components/ui/Icone.jsx'
 
-export const cartao = 'rounded-[18px] bg-white shadow-[0_1px_0_rgba(10,56,58,0.04),0_10px_30px_-24px_rgba(10,56,58,0.35)]'
+export const cartao = 'rounded-[18px] bg-white shadow-cartao'
 export const toque = (ms = 12) => { try { navigator.vibrate?.(ms) } catch { /* sem vibração */ } }
 export const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* sem armazenamento */ } }
 export const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) ?? padrao } catch { return padrao } }
@@ -38,7 +38,7 @@ export function useTelaCheia(aoFechar) {
 
 export function BotaoGrande({ children, icone, tom = 'amarelo', className = '', ...p }) {
   const tons = {
-    amarelo: 'bg-destaque text-petroleo-escuro shadow-[0_10px_24px_-12px_rgba(255,205,83,0.95)]',
+    amarelo: 'bg-destaque text-petroleo-escuro shadow-acao',
     escuro: 'bg-petroleo-escuro text-white',
     contorno: 'border-2 border-petroleo/20 text-petroleo',
     vidro: 'border-2 border-white/25 text-white'

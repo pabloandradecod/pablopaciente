@@ -39,7 +39,7 @@ export function Apoio({ children, className = '' }) {
 // Abertura de cada aba.
 export function Capa({ titulo, sub }) {
   return (
-    <header className="relative -mx-5 -mt-6 mb-5 overflow-hidden px-6 pb-8 pt-[calc(34px+env(safe-area-inset-top))] text-center text-white">
+    <header className="relative -mx-5 -mt-6 mb-5 overflow-hidden px-6 pb-8 pt-[calc(34px+env(safe-area-inset-top))] text-center text-white sm:mx-[calc(50%-50vw)] sm:pb-12 sm:pt-14">
       <div className="luz-janela" aria-hidden="true" />
       <div className="relative">
         <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-destaque">Dr. Pablo Andrade</p>
@@ -105,22 +105,34 @@ export function Quadro({ e, n, feito, className = '' }) {
   return (
     <span className={`relative block shrink-0 overflow-hidden rounded-[10px] ${src ? 'bg-[#e9efee]' : 'bg-petroleo-escuro'} ${className}`}>
       {src ? <img src={src} alt="" loading="lazy" draggable="false" onError={() => setFalhou(true)} className={`absolute inset-0 h-full w-full object-cover ${e.video_path ? 'scale-[1.45]' : ''}`} /> : <span className="titulo absolute inset-0 flex items-center justify-center text-[26px] text-destaque">{n}</span>}
-      {feito && <span className="absolute inset-0 flex items-center justify-center bg-petroleo-escuro/65 text-destaque"><Icone nome="check" tamanho={26} espessura={3} /></span>}
+      {feito && <span className="absolute inset-0 flex items-center justify-center bg-petroleo-escuro/35"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-destaque text-petroleo-escuro"><Icone nome="check" tamanho={18} espessura={3} /></span></span>}
     </span>
   )
 }
 
 // A rotina em cenas, como uma tira de filme. Tocar numa cena abre a rotina nela.
 export function Tira({ exercicios, feitos, aoAbrir }) {
+  const ref = useRef(null)
+  // Para com a última cena feita ao lado da próxima.
+  useEffect(() => {
+    const tira = ref.current
+    const prox = exercicios.findIndex((e) => !feitos.includes(e.nome))
+    if (!tira?.scrollTo || prox < 2) return
+    const calmo = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    tira.scrollTo({ left: tira.children[prox - 1].offsetLeft - tira.children[0].offsetLeft, behavior: calmo ? 'auto' : 'smooth' })
+  }, [exercicios, feitos])
   return (
-    <ol className="sem-barra -mx-6 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6" aria-label="Exercícios de hoje">
+    <ol ref={ref} className="sem-barra -mx-6 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6" aria-label="Exercícios de hoje">
       {exercicios.map((e, k) => {
         const feito = feitos.includes(e.nome)
         return (
           <li key={k} className="snap-start">
             <button type="button" onClick={() => aoAbrir(k)} aria-label={`${e.nome}${feito ? ', feito' : ''}`} className="block text-left transition active:scale-95">
               <Quadro e={e} n={k + 1} feito={feito} className="h-[66px] w-[88px]" />
-              <span className={`mt-1.5 block h-[2px] ${feito ? 'bg-destaque' : 'bg-white/20'}`} />
+              <span aria-hidden="true" className="mt-2 flex items-center gap-2">
+                <span className={`titulo text-[15px] leading-none ${feito ? 'text-destaque' : exercicios.findIndex((x) => !feitos.includes(x.nome)) === k ? 'text-white' : 'text-white/60'}`}>{k + 1}</span>
+                <span className={`block h-[2px] flex-1 rounded-full transition-colors ${feito ? 'bg-destaque' : exercicios.findIndex((x) => !feitos.includes(x.nome)) === k ? 'bg-white' : 'bg-white/20'}`} />
+              </span>
             </button>
           </li>
         )

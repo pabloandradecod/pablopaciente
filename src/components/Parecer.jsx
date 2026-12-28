@@ -16,10 +16,10 @@ function Assinatura({ claro = false }) {
         <Simbolo tamanho={30} className={claro ? 'invert' : ''} />
       </span>
       <div>
-        <div className={`text-[17px] font-extrabold leading-tight ${claro ? 'text-white' : 'text-petroleo-escuro'}`}>Dr. Pablo Andrade</div>
-        <div className={`text-[13px] ${claro ? 'text-white/65' : 'text-cinza-600'}`}>
+        <div className={`serifa text-[20px] font-semibold leading-tight ${claro ? 'text-white' : 'text-petroleo-escuro'}`}>Dr. Pablo Andrade</div>
+        <div className={`mt-1 text-[14px] leading-snug ${claro ? 'text-white/75' : 'text-cinza-600'}`}>
           {TEXTOS.especialidade}
-          {TEXTOS.registro ? ` · ${TEXTOS.registro}` : ''}
+          {TEXTOS.registro && <span className="block whitespace-nowrap">{TEXTOS.registro}</span>}
         </div>
       </div>
     </div>
@@ -33,22 +33,25 @@ export function CartaPaciente({ parecer, data, aoImprimirMedico, aberta: abertaI
   const paragrafos = parecer.carta_paciente || []
   const visiveis = aberta ? paragrafos : paragrafos.slice(0, 1)
   return (
-    <article className="overflow-hidden rounded-[20px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+    <article className="overflow-hidden rounded-[20px] bg-white shadow-cartao">
       <header className="relative overflow-hidden bg-petroleo-escuro px-6 pb-6 pt-5 text-white">
         <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -top-6 h-48 opacity-[0.07] invert" />
         <div className="relative">
-          <p className="apoio text-[16px] leading-snug text-destaque">Parecer do Dr. Pablo, {dataLonga(data)}</p>
-          <h2 className="serifa mt-3 text-[28px] font-semibold leading-[1.24]">{parecer.titulo_paciente}</h2>
+          <p className="apoio text-[16px] leading-snug text-destaque">
+            Parecer do Dr. Pablo<span className="sr-only">, </span>
+            <span className="block text-[15px] text-white/75">{dataLonga(data)}</span>
+          </p>
+          <h2 className="serifa mt-4 text-[28px] font-semibold leading-[1.24] text-balance">{parecer.titulo_paciente}</h2>
           {parecer.frase_destaque && (
-            <p className="apoio mt-5 border-t border-fio pt-4 text-[19px] leading-[1.45] text-white/90">{parecer.frase_destaque}</p>
+            <p className="apoio mt-6 border-t border-fio pt-5 text-[19px] leading-[1.45] text-white/90 text-pretty">{parecer.frase_destaque}</p>
           )}
         </div>
       </header>
 
-      <div className="px-6 pb-6 pt-5">
+      <div className="px-6 pb-6 pt-6">
         <div className="serifa space-y-4 text-[18px] leading-[1.7] text-tinta">
           {visiveis.map((p, i) => (
-            <p key={i}>{p}</p>
+            <p key={i} className={`text-pretty ${i === 0 ? 'first-letter:float-left first-letter:mr-2.5 first-letter:mt-[9px] first-letter:font-titulo first-letter:text-[50px] first-letter:leading-[44px] first-letter:text-petroleo' : ''}`}>{p}</p>
           ))}
         </div>
         {!aberta && paragrafos.length > 1 && (
@@ -64,15 +67,15 @@ export function CartaPaciente({ parecer, data, aoImprimirMedico, aberta: abertaI
         {aberta && (
           <>
             {parecer.proximos_passos?.length > 0 && (
-              <div className="mt-6 rounded-[22px] bg-papel p-5">
-                <div className="titulo text-[24px] text-petroleo-escuro">O que combinamos</div>
-                <ol className="mt-3 space-y-3.5">
+              <div className="mt-8 border-t border-fio pt-6">
+                <div className="titulo text-[27px] text-petroleo-escuro">O que combinamos</div>
+                <ol className="mt-2 divide-y divide-cinza-100">
                   {parecer.proximos_passos.map((x, i) => (
-                    <li key={i} className="flex gap-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-destaque text-[13px] font-extrabold text-petroleo-escuro">{i + 1}</span>
+                    <li key={i} className="flex gap-3 py-4 last:pb-0">
+                      <span className="titulo w-7 shrink-0 text-[30px] leading-none text-petroleo">{i + 1}</span>
                       <div className="min-w-0">
-                        <div className="apoio text-[16px] text-petroleo">{x.quando}</div>
-                        <div className="text-[16px] leading-snug text-tinta">{x.o_que}</div>
+                        <div className="apoio text-[17px] leading-snug text-petroleo">{x.quando}</div>
+                        <div className="mt-1 text-[16px] leading-normal text-tinta text-pretty">{x.o_que}</div>
                       </div>
                     </li>
                   ))}
@@ -86,9 +89,10 @@ export function CartaPaciente({ parecer, data, aoImprimirMedico, aberta: abertaI
               <button
                 type="button"
                 onClick={aoImprimirMedico}
-                className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-petroleo-escuro text-[15px] font-extrabold text-white"
+                className="mt-6 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-petroleo-escuro px-5 py-2.5 text-[15px] font-bold leading-snug text-white"
               >
-                <Icone nome="documento" tamanho={19} /> Carta para levar ao seu médico (PDF)
+                <Icone nome="documento" tamanho={22} className="shrink-0" />
+                <span className="text-left">Carta para levar ao seu <span className="whitespace-nowrap">médico (PDF)</span></span>
               </button>
             )}
           </>

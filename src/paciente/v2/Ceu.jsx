@@ -43,7 +43,7 @@ export default function Ceu({ qual, epoca }) {
   const fundo = noite ? CEU.noite.fundo : `${qual === 'manha' ? 'radial-gradient(75% 60% at 78% 42%,rgba(255,233,170,.85),rgba(255,240,205,0)),' : ''}linear-gradient(180deg,${e.dia})`
   const cores = noite ? NOITE : e.serras
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: fundo }} aria-hidden="true">
+    <div className="absolute -inset-px overflow-hidden" style={{ background: fundo }} aria-hidden="true">
       {noite && (
         <svg className="absolute inset-0 h-full w-full">
           {estrelas.map((s, i) => <circle key={i} className="ceu-estrela" style={{ animationDelay: `${s.d}s` }} cx={`${s.x}%`} cy={`${s.y}%`} r={s.r} fill="#fff" />)}

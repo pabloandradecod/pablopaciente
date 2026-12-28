@@ -217,11 +217,11 @@ export function Series({ e, voz, aoTerminar, descanso = DESCANSO, aoMudarFeitas 
   const pct = relogio.restante == null ? 0 : 1 - relogio.restante / total
 
   return (
-    <div className="mt-4 rounded-[16px] bg-white p-5">
+    <div className="mt-4 rounded-[18px] bg-white p-5">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[17px] font-extrabold text-petroleo-escuro">
-          {feitas >= series ? 'Séries concluídas' : `Série ${feitas + 1} de ${series}`}
-          {lados === 2 && feitas < series && <span className="text-petroleo"> · lado {lado}</span>}
+        <span className="flex flex-wrap items-baseline gap-x-2 text-petroleo-escuro">
+          <span className="titulo text-[23px]">{feitas >= series ? 'Séries concluídas' : `Série ${feitas + 1} de ${series}`}</span>
+          {lados === 2 && feitas < series && <span className="apoio text-[17px] text-petroleo"> lado {lado}</span>}
         </span>
         <div className="flex gap-1.5" aria-hidden="true">
           {Array.from({ length: series }, (_, k) => (
@@ -233,20 +233,23 @@ export function Series({ e, voz, aoTerminar, descanso = DESCANSO, aoMudarFeitas 
       </div>
 
       {fase === 'descanso' ? (
-        <div className="mt-4 flex items-center gap-4 rounded-2xl bg-petroleo-claro p-4">
-          <Anel pct={pct} texto={mmss(relogio.restante ?? 0)} />
-          <div className="min-w-0 flex-1">
-            <div className="text-[17px] font-extrabold text-petroleo-escuro">Descanso</div>
-            <div className="text-[15px] text-tinta/75">Respire. A próxima série começa em seguida.</div>
-            <button type="button" onClick={() => { relogio.parar(); setFase('pronto') }} className="mt-2 text-[15px] font-extrabold text-petroleo">Pular descanso</button>
+        <div className="relative -mx-5 -mb-5 mt-4 overflow-hidden rounded-b-[16px] text-white">
+          <div className="luz-janela" aria-hidden="true" />
+          <div className="relative flex items-center gap-4 px-5 pb-4 pt-5">
+            <Anel pct={pct} texto={mmss(relogio.restante ?? 0)} claro />
+            <div className="min-w-0 flex-1">
+              <div className="titulo text-[23px]">Descanso</div>
+              <div className="apoio mt-0.5 text-[16px] leading-snug text-white/90">Respire. A próxima série começa em seguida.</div>
+              <button type="button" onClick={() => { relogio.parar(); setFase('pronto') }} className="mt-1 flex min-h-11 items-center whitespace-nowrap text-[15px] font-bold text-destaque">Pular descanso</button>
+            </div>
           </div>
         </div>
       ) : tempo ? (
-        <div className="mt-4 flex items-center gap-4">
-          <Anel pct={pct} texto={mmss(relogio.restante ?? tempo)} grande />
-          <div className="min-w-0 flex-1">
+        <div className="mt-4 flex items-center gap-4 max-[379px]:flex-col max-[379px]:gap-3">
+          <Anel pct={pct} texto={mmss(relogio.restante ?? tempo)} />
+          <div className="min-w-0 flex-1 max-[379px]:w-full max-[379px]:flex-none">
             {fase === 'pronto' && (
-              <button type="button" onClick={comecarTempo} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-petroleo-escuro text-[15px] font-extrabold text-white">
+              <button type="button" onClick={comecarTempo} className="flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-petroleo-escuro text-[15px] font-bold text-white">
                 <Icone nome="play" tamanho={18} /> {lados === 2 && lado === 2 ? 'Começar o outro lado' : 'Iniciar cronômetro'}
               </button>
             )}
@@ -254,32 +257,35 @@ export function Series({ e, voz, aoTerminar, descanso = DESCANSO, aoMudarFeitas 
               <button
                 type="button"
                 onClick={relogio.rodando ? relogio.pausar : relogio.continuar}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-petroleo/25 text-[15px] font-extrabold text-petroleo"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-petroleo/25 text-[15px] font-bold text-petroleo"
               >
                 <Icone nome={relogio.rodando ? 'parar' : 'play'} tamanho={18} /> {relogio.rodando ? 'Pausar' : 'Continuar'}
               </button>
             )}
-            <p className="mt-2 text-[14px] text-tinta/70">{lados === 2 ? 'O cronômetro conta um lado de cada vez.' : 'Um bipe avisa quando acabar.'}</p>
+            <p className="mt-2 text-balance text-[14px] leading-snug text-cinza-600 max-[379px]:text-center">{lados === 2 ? 'O cronômetro conta um lado de cada vez.' : 'Um bipe avisa quando acabar.'}</p>
           </div>
         </div>
       ) : (
-        <button type="button" onClick={concluirSerie} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-petroleo-escuro text-[15px] font-extrabold text-white">
-          <Icone nome="check" tamanho={18} espessura={2.6} /> Terminei a série {feitas + 1} ({e.reps})
+        <button type="button" onClick={concluirSerie} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-petroleo-escuro px-3 py-2 text-[15px] font-bold text-white">
+          <Icone nome="check" tamanho={18} espessura={2.6} className="shrink-0" /> Terminei a série {feitas + 1} ({e.reps})
         </button>
       )}
     </div>
   )
 }
 
-function Anel({ pct, texto, grande }) {
-  const t = grande ? 92 : 72
+// Anel do tempo. Cada algarismo tem largura fixa para o número não dançar a cada segundo.
+function Anel({ pct, texto, claro }) {
   return (
-    <div className="relative shrink-0" style={{ width: t, height: t }}>
-      <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90">
-        <circle cx="18" cy="18" r="15.5" fill="none" stroke="#ECEEEE" strokeWidth="3.5" />
-        <circle cx="18" cy="18" r="15.5" fill="none" stroke="#006B68" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${pct * 97.4} 97.4`} style={{ transition: 'stroke-dasharray .9s linear' }} />
+    <div className="relative h-24 w-24 shrink-0">
+      <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="18" cy="18" r="15.5" fill="none" stroke={claro ? 'rgba(255,255,255,.22)' : '#ECEEEE'} strokeWidth="2.4" />
+        <circle cx="18" cy="18" r="15.5" fill="none" stroke={claro ? '#FFCD53' : '#006B68'} strokeWidth="2.4" strokeLinecap="round" strokeDasharray={`${pct * 97.4} 97.4`} style={{ opacity: pct > 0 ? 1 : 0, transition: 'stroke-dasharray .9s linear' }} />
       </svg>
-      <span className={`absolute inset-0 flex items-center justify-center font-extrabold tabular-nums text-petroleo-escuro ${grande ? 'text-xl' : 'text-base'}`}>{texto}</span>
+      <span className={`titulo absolute inset-0 flex items-center justify-center leading-none ${texto.length > 4 ? 'text-[25px]' : 'text-[30px]'} ${claro ? 'text-white' : 'text-petroleo-escuro'}`}>
+        <span className="sr-only">{texto}</span>
+        {[...texto].map((c, k) => <span key={k} aria-hidden="true" className={`inline-block text-center ${c === ':' ? 'w-[.28em]' : 'w-[.52em]'}`}>{c}</span>)}
+      </span>
     </div>
   )
 }
@@ -358,20 +364,22 @@ export default function RotinaGuiada({ inicio = null, exercicios, postura, nome,
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-papel" role="dialog" aria-modal="true" aria-label="Rotina de hoje">
       {/* Barra do topo */}
-      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-[max(12px,env(safe-area-inset-top))]">
-        <button type="button" onClick={aoFechar} aria-label="Fechar rotina" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-petroleo-escuro shadow-[0_1px_0_rgba(0,0,0,0.05)]">
-          <Icone nome="voltar" tamanho={20} />
-        </button>
-        <span className="text-[15px] font-extrabold text-petroleo-escuro">Rotina de hoje</span>
-        <button
-          type="button"
-          onClick={alternarVoz}
-          aria-pressed={voz}
-          title="Avisos falados: séries, descanso e lados"
-          className={`flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-extrabold shadow-[0_1px_0_rgba(0,0,0,0.05)] ${voz ? 'bg-petroleo text-white' : 'bg-white text-petroleo'}`}
-        >
-          <Icone nome="voz" tamanho={18} /> {voz ? 'Voz ligada' : 'Voz'}
-        </button>
+      <div className="border-b border-cinza-200 pb-2.5 pt-[max(12px,env(safe-area-inset-top))]">
+        <div className="mx-auto grid max-w-lg grid-cols-[1fr_auto_1fr] items-center gap-2 px-5">
+          <button type="button" onClick={aoFechar} aria-label="Fechar rotina" className="flex h-11 w-11 items-center justify-center justify-self-start rounded-full border border-cinza-200 bg-white text-petroleo-escuro">
+            <Icone nome="voltar" tamanho={20} />
+          </button>
+          <span className="titulo whitespace-nowrap text-[19px] text-petroleo-escuro">Rotina de hoje</span>
+          <button
+            type="button"
+            onClick={alternarVoz}
+            aria-pressed={voz}
+            title="Avisos falados: séries, descanso e lados"
+            className={`flex h-11 items-center gap-1.5 justify-self-end whitespace-nowrap rounded-full border px-3 text-[13px] font-bold ${voz ? 'border-petroleo bg-petroleo text-white' : 'border-cinza-200 bg-white text-petroleo'}`}
+          >
+            <Icone nome="voz" tamanho={18} /> <span>Voz{voz && <span className="max-[379px]:sr-only"> ligada</span>}</span>
+          </button>
+        </div>
       </div>
 
       <div id="rotina-topo" className="flex-1 overflow-y-auto">
@@ -382,15 +390,15 @@ export default function RotinaGuiada({ inicio = null, exercicios, postura, nome,
             <Lista exercicios={exercicios} feitos={feitos} atual={i} aoEscolher={(k) => { setI(k); setLista(false) }} aoFechar={() => setLista(false)} />
           ) : (
             <>
-              <div className="mt-2 flex items-center justify-between">
+              <div className="mt-1 flex items-center justify-between">
                 <span className="apoio text-[17px] text-petroleo">Exercício {i + 1} de {total}</span>
-                <button type="button" onClick={() => setLista(true)} className="flex items-center gap-1.5 text-sm font-bold text-petroleo">
+                <button type="button" onClick={() => setLista(true)} className="flex h-11 items-center gap-1.5 text-[15px] font-bold text-petroleo">
                   <Icone nome="menu" tamanho={18} /> Ver lista
                 </button>
               </div>
-              <div className="mt-3 flex gap-1.5" aria-hidden="true">
+              <div className="mt-0.5 flex gap-1.5" aria-hidden="true">
                 {exercicios.map((x, k) => (
-                  <span key={k} className={`h-[3px] flex-1 ${k === i ? 'bg-destaque' : feitos.includes(x.nome) ? 'bg-petroleo' : 'bg-cinza-200'}`} />
+                  <span key={k} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${k === i ? 'bg-fio' : feitos.includes(x.nome) ? 'bg-petroleo' : 'bg-cinza-200'}`} />
                 ))}
               </div>
 
@@ -402,59 +410,61 @@ export default function RotinaGuiada({ inicio = null, exercicios, postura, nome,
 
               <MidiaDoExercicio key={`m-${i}`} e={e} controles className="mt-4 overflow-hidden rounded-[18px] bg-white" />
 
-              <div className="mt-4 grid grid-cols-2 divide-x divide-cinza-200 rounded-[16px] bg-white py-4 text-center">
-                <div>
-                  <div className="titulo text-[34px] text-petroleo-escuro">{e.series || '1'}</div>
-                  <div className="mt-0.5 text-xs font-semibold text-cinza-600">Séries</div>
+              <div className="mt-4 grid grid-cols-2 divide-x divide-cinza-200 rounded-[18px] bg-white py-4 text-center">
+                <div className="flex flex-col px-2">
+                  <div className="titulo flex flex-1 items-center justify-center text-[34px] text-petroleo-escuro">{e.series || '1'}</div>
+                  <div className="mt-1 text-[14px] font-semibold text-cinza-600">Séries</div>
                 </div>
-                <div className="px-2">
-                  <div className={`titulo text-petroleo-escuro ${String(e.reps || '').length > 10 ? 'pt-1.5 text-[23px]' : 'text-[34px]'}`}>{e.reps || '-'}</div>
-                  <div className="mt-0.5 text-xs font-semibold text-cinza-600">{rotuloReps(e.reps)}</div>
+                <div className="flex flex-col px-2">
+                  <div className={`titulo flex flex-1 items-center justify-center text-petroleo-escuro ${String(e.reps || '').length > 10 ? 'text-[23px]' : 'text-[34px]'}`}>{e.reps || '-'}</div>
+                  <div className="mt-1 text-[14px] font-semibold text-cinza-600">{rotuloReps(e.reps)}</div>
                 </div>
               </div>
 
               <Series key={`s-${i}`} e={e} voz={voz} aoTerminar={marcarFeito} />
 
-              {servir && (
-                <div className="mt-3 rounded-[16px] bg-white p-4">
-                  <div className="flex items-center gap-2 text-[15px] font-extrabold text-petroleo-escuro">
-                    <span className="h-2.5 w-2.5 rounded-full bg-destaque" /> Para que serve?
-                  </div>
-                  <p className="mt-1 text-[16px] leading-relaxed text-tinta/80">{servir}</p>
-                </div>
-              )}
-              {e.instrucoes && (
-                <div className="mt-3 rounded-[16px] bg-white p-4">
-                  <div className="text-[15px] font-extrabold text-petroleo-escuro">Como fazer</div>
-                  <p className="mt-1 text-[16px] leading-relaxed text-tinta/80">{e.instrucoes}</p>
+              {(servir || e.instrucoes) && (
+                <div className="mt-4 divide-y divide-cinza-200 rounded-[18px] bg-white px-5">
+                  {servir && (
+                    <div className="py-5">
+                      <div className="titulo text-[20px] text-petroleo-escuro">Para que serve?</div>
+                      <p className="serifa mt-1.5 text-pretty text-[17px] leading-relaxed text-tinta/85">{servir}</p>
+                    </div>
+                  )}
+                  {e.instrucoes && (
+                    <div className="py-5">
+                      <div className="titulo text-[20px] text-petroleo-escuro">Como fazer</div>
+                      <p className="serifa mt-1.5 text-pretty text-[17px] leading-relaxed text-tinta/85">{e.instrucoes}</p>
+                    </div>
+                  )}
                 </div>
               )}
               {e.observacao && (
-                <div className="mt-3 rounded-[16px] bg-petroleo-claro p-4">
-                  <div className="flex items-center gap-2 text-[15px] font-extrabold text-petroleo">
+                <div className="mt-4 rounded-[16px] bg-petroleo-claro p-5">
+                  <div className="flex items-center gap-2 text-[15px] font-bold text-petroleo">
                     <Icone nome="conversa" tamanho={18} /> Lembrete do Dr. Pablo
                   </div>
-                  <p className="mt-1 text-[16px] leading-relaxed text-petroleo-escuro">{e.observacao}</p>
+                  <p className="apoio mt-1.5 text-pretty text-[19px] leading-snug text-petroleo-escuro">{e.observacao}</p>
                 </div>
               )}
-              <p className="mt-3 text-center text-xs text-cinza-600">Se a dor aumentar, pare e avise o Dr. Pablo.</p>
+              <p className="mt-5 text-balance text-center text-[14px] font-semibold leading-snug text-petroleo-escuro">Se a dor aumentar, pare e avise o Dr. Pablo.</p>
 
               <button
                 type="button"
                 onClick={marcarFeito}
-                className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro shadow-[0_8px_22px_-10px_rgba(255,205,83,0.95)] transition active:scale-[0.98]"
+                className="mt-4 flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-destaque text-base font-bold text-petroleo-escuro transition active:scale-[0.98] max-[350px]:text-[15px]"
               >
                 <Icone nome="check" tamanho={20} espessura={2.6} />
                 {feitos.includes(e.nome) ? 'Feito. Ir para o próximo' : 'Marcar exercício como feito'}
               </button>
-              <div className="mt-4 flex items-center justify-between gap-3 text-sm font-bold">
-                <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="flex items-center gap-1.5 text-petroleo disabled:opacity-30">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-[14px] font-bold">
+                <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="flex h-12 items-center gap-1.5 text-petroleo disabled:opacity-40">
                   <Icone nome="voltar" tamanho={16} /> Anterior
                 </button>
-                <a href={dificuldade} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-petroleo">
+                <a href={dificuldade} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-1.5 whitespace-nowrap text-petroleo max-[379px]:order-last max-[379px]:w-full">
                   <Icone nome="conversa" tamanho={16} /> Tive dificuldade
                 </a>
-                <button type="button" disabled={i === total - 1} onClick={() => setI(i + 1)} className="flex items-center gap-1.5 text-petroleo disabled:opacity-30">
+                <button type="button" disabled={i === total - 1} onClick={() => setI(i + 1)} className="flex h-12 items-center gap-1.5 text-petroleo disabled:opacity-40">
                   Pular <Icone nome="seta" tamanho={16} />
                 </button>
               </div>
@@ -463,13 +473,15 @@ export default function RotinaGuiada({ inicio = null, exercicios, postura, nome,
         </div>
       </div>
       {confirmado && (
-        <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-petroleo-escuro/70 backdrop-blur-[2px]" role="status">
-          <div className="confirma-feito mx-6 flex flex-col items-center rounded-[20px] bg-white px-8 py-7 text-center shadow-2xl">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-destaque text-petroleo-escuro">
-              <Icone nome="check" tamanho={34} espessura={3} />
+        <div className="pa-surge pointer-events-none fixed inset-0 z-[60] flex items-center justify-center overflow-hidden px-8 text-center text-white" style={{ animationDuration: '.25s' }} role="status">
+          <div className="luz-janela" aria-hidden="true" />
+          <div className="relative flex w-full max-w-md flex-col items-center">
+            <span className="confirma-feito flex h-20 w-20 items-center justify-center rounded-full bg-destaque text-petroleo-escuro">
+              <Icone nome="check" tamanho={42} espessura={2.8} />
             </span>
-            <div className="titulo mt-3 text-[23px] text-petroleo-escuro">Exercício feito!</div>
-            <div className="mt-0.5 max-w-[16rem] text-[15px] text-cinza-600">{confirmado}</div>
+            <div className="titulo mt-5 text-[36px]"><Letras texto="Exercício feito!" passo={0.01} /></div>
+            <span aria-hidden="true" className="fio mt-3 block w-28" style={{ '--lado': '50% 50%', animationDelay: '.1s', animationDuration: '.6s' }} />
+            <div className="apoio mt-3 max-w-[18rem] text-balance text-[18px] leading-snug text-white/90">{partesNome(confirmado)[0]}</div>
           </div>
         </div>
       )}
@@ -482,21 +494,21 @@ function Lista({ exercicios, feitos, atual, aoEscolher, aoFechar }) {
     <div className="mt-2">
       <div className="flex items-center justify-between">
         <h2 className="titulo text-[27px] text-petroleo-escuro">Exercícios de hoje</h2>
-        <button type="button" onClick={aoFechar} className="text-sm font-bold text-petroleo">Voltar</button>
+        <button type="button" onClick={aoFechar} className="-mr-2 flex h-11 items-center px-2 text-[15px] font-bold text-petroleo">Voltar</button>
       </div>
-      <ol className="mt-4 divide-y divide-cinza-100 overflow-hidden rounded-[16px] bg-white">
+      <ol className="mt-3 divide-y divide-cinza-200 overflow-hidden rounded-[18px] bg-white">
         {exercicios.map((x, k) => {
           const feito = feitos.includes(x.nome)
           return (
             <li key={k}>
-              <button type="button" onClick={() => aoEscolher(k)} className={`flex w-full items-center gap-3 p-4 text-left ${k === atual ? 'bg-petroleo-claro/60' : ''}`}>
+              <button type="button" aria-current={k === atual ? 'step' : undefined} onClick={() => aoEscolher(k)} className={`flex w-full items-center gap-4 p-4 text-left ${k === atual ? 'bg-petroleo-claro' : ''}`}>
                 <Quadro e={x} n={k + 1} feito={feito} className="h-[60px] w-20" />
                 <span className="min-w-0 flex-1">
                   <span className="titulo block text-[19px] text-petroleo-escuro">{partesNome(x.nome)[0]}</span>
                   {partesNome(x.nome)[1] && <span className="apoio block text-[15px] leading-snug text-cinza-600">{partesNome(x.nome)[1]}</span>}
-                  <span className="block text-xs font-semibold text-cinza-600">{x.series} × {x.reps}</span>
+                  <span className="mt-1 block text-[14px] font-semibold leading-snug text-cinza-600">{x.series} × {x.reps}</span>
                 </span>
-                <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
+                <Icone nome={k === atual ? 'play' : 'seta'} tamanho={18} className={`shrink-0 ${k === atual ? 'text-petroleo' : 'text-cinza-400'}`} />
               </button>
             </li>
           )
@@ -521,19 +533,20 @@ function Concluida({ nome, total, aoFechar, aoRever, aoSentir }) {
         <span className="confirma-feito absolute left-1/2 top-8 -ml-[88px] h-44 w-44 rounded-full bg-destaque" />
         <Pablo pose="comemora" className="absolute -bottom-10 left-1/2 -ml-[98px] h-[262px] w-auto" />
       </div>
-      <h2 className="titulo mt-5 text-[46px] text-petroleo-escuro"><Letras texto={`Rotina feita, ${nome}`} /></h2>
-      <p className="mt-2 max-w-xs text-[16px] leading-relaxed text-cinza-600">
-        {total === 1 ? 'Você fez o exercício de hoje.' : `Você fez os ${total} exercícios.`} O dia de hoje já ficou marcado.
+      <span aria-hidden="true" className="fio block w-full max-w-sm" style={{ '--lado': '50% 50%' }} />
+      <h2 className="titulo mt-6 text-[46px] text-petroleo-escuro"><Letras texto={`Rotina feita, ${nome}`} /></h2>
+      <p className="apoio mt-2 max-w-xs text-balance text-[18px] leading-snug text-cinza-600">
+        {total === 1 ? 'Você fez o exercício de hoje.' : `Você fez os ${total} exercícios.`} <span className="block">O dia de hoje já ficou marcado.</span>
       </p>
       {aoSentir && (
         <div className="mt-7 w-full max-w-sm rounded-[18px] bg-white p-5">
-          <p className="text-[17px] font-extrabold text-petroleo-escuro">Como foi hoje?</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <p className="titulo text-[23px] text-petroleo-escuro">Como foi hoje?</p>
+          <div className="mt-3 grid grid-cols-[1fr_1.35fr_1fr] gap-2">
             {SENSACOES.map(([id, t]) => (
-              <button key={id} type="button" aria-pressed={s === id} onClick={() => { toque(); setS(id); aoSentir(id) }} className={`h-12 rounded-2xl text-[15px] font-extrabold transition active:scale-95 ${s === id ? 'bg-petroleo text-white' : 'bg-papel text-petroleo-escuro'}`}>{t}</button>
+              <button key={id} type="button" aria-pressed={s === id} onClick={() => { toque(); setS(id); aoSentir(id) }} className={`h-12 whitespace-nowrap rounded-2xl border text-[15px] font-bold transition active:scale-95 max-[350px]:text-[13px] ${s === id ? 'border-petroleo bg-petroleo text-white' : 'border-petroleo/25 bg-white text-petroleo-escuro'}`}>{t}</button>
             ))}
           </div>
-          {s && <p className="abre-suave mt-3 text-[15px] font-semibold leading-snug text-petroleo-escuro" role="status">{RESPOSTA[s]}</p>}
+          {s && <p className="serifa abre-suave mt-4 text-pretty text-[17px] leading-relaxed text-petroleo-escuro" role="status">{RESPOSTA[s]}</p>}
         </div>
       )}
       <button type="button" onClick={aoFechar} className="mt-6 flex h-14 w-full max-w-sm items-center justify-center rounded-2xl bg-petroleo-escuro text-base font-extrabold text-white">

@@ -61,11 +61,13 @@ export function BoasFestas({ nome, epoca }) {
       ? [`Feliz ${ano}, ${nome}!`, 'Ano novo, mesmo combinado: você faz a sua parte em casa e eu faço a minha aqui.']
       : [`${ano} está chegando, ${nome}!`, 'Obrigado por este ano. Descanse, aproveite a família, e no ano que vem a gente continua daqui.']
   return (
-    <div className="mt-4 flex items-start gap-3.5 rounded-[28px] bg-destaque-claro p-5 text-petroleo-escuro">
-      <RostoPablo tamanho={56} foto />
-      <div className="min-w-0">
-        <p className="text-[19px] font-extrabold leading-tight tracking-tight">{titulo}</p>
-        <p className="mt-1.5 text-[16px] font-semibold leading-snug text-petroleo-escuro/80">{texto}</p>
+    <div className="relative mt-4 overflow-hidden rounded-[18px] px-6 py-9 text-center text-white">
+      <div className="luz-janela" aria-hidden="true" />
+      <div className="relative">
+        <RostoPablo tamanho={72} foto className="mx-auto ring-2 ring-fio ring-offset-4 ring-offset-petroleo-escuro" />
+        <p className="titulo mt-6 text-[34px] text-destaque max-[350px]:text-[29px]">{titulo}</p>
+        <span aria-hidden="true" className="fio mx-auto mt-4 block w-14" style={{ '--lado': '50% 50%' }} />
+        <p className="serifa mx-auto mt-4 max-w-sm text-balance text-[18px] leading-[1.5] text-white/90">{texto}</p>
       </div>
     </div>
   )
