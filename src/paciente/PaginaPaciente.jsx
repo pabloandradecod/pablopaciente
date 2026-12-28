@@ -897,7 +897,7 @@ function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVe
 
       <div className="overflow-hidden rounded-[20px] bg-gradient-to-br from-petroleo to-petroleo-escuro p-6 text-white">
         <div className="flex items-center gap-4">
-          <RostoPablo tamanho={76} foto />
+          <RostoPablo tamanho={76} />
           <div>
             <div className="titulo text-[23px]">{TEXTOS.profissional}</div>
             <div className="text-[15px] text-white/75">Fisioterapia e quiropraxia · {TEXTOS.cidade}</div>
