@@ -5,11 +5,6 @@ import { FotosExercicio } from '../components/MidiaExercicio.jsx'
 import VideoGuiado, { ehVideoGuiado } from '../components/VideoGuiado.jsx'
 import Botao from '../components/ui/Botao.jsx'
 
-const EXERCICIOS = [
-  ['todos', 'Todos os dias'],
-  ['alguns', 'Alguns dias'],
-  ['nenhum', 'Não consegui']
-]
 
 // Respostas anteriores, para a seção de evolução.
 export function CheckinsAnteriores({ checkins }) {

@@ -775,7 +775,7 @@ export default function Impressao({ dados, parte, postura }) {
         </div>
       </div>
       <p className="mt-[3mm] text-[7.5pt] leading-snug text-[#8AA0A2]">
-        {TEXTOS.rodapeLegal} Documento gerado pelo paciente a partir do seu link de acompanhamento em {new Date().toLocaleDateString('pt-BR')}.
+        {TEXTOS.profissional}, {TEXTOS.especialidade}{TEXTOS.registro ? ` · ${TEXTOS.registro}` : ''}. {TEXTOS.rodapeLegal} Documento gerado pelo paciente a partir do seu link de acompanhamento em {new Date().toLocaleDateString('pt-BR')}.
       </p>
     </div>
   )

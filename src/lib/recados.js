@@ -31,7 +31,7 @@ export const RECADOS = [
   'Um hábito pequeno repetido vira resultado com o tempo.',
   'Hoje é dia de cuidar de você. Seus exercícios levam poucos minutos.',
   'Beba água ao longo do dia. Seus discos e músculos também precisam.',
-  'Fique de olho na sua dor desta semana e me conte no próximo check-in.',
+  'Fique de olho na sua dor desta semana e me conte na próxima consulta.',
   'Ninguém melhora pelo outro. Seu esforço é seu.',
   'Ficou muito tempo sentado? Levante, ande um pouco e volte.',
   'Quem cuida da coluna hoje agradece amanhã.',
@@ -74,7 +74,7 @@ export function recadoAutomatico(d = new Date()) {
 export function recadoDaSemana(manual, d = new Date()) {
   if (manual?.texto && manual.atualizado_em) {
     const salvo = new Date(manual.atualizado_em)
-    if (semanaDoAno(salvo) === semanaDoAno(d) && salvo.getFullYear() === d.getFullYear()) return manual.texto
+    if (semanaDoAno(salvo) === semanaDoAno(d) && Math.abs(d - salvo) < 8 * 86400000) return manual.texto
   }
   return recadoAutomatico(d)
 }

@@ -17,6 +17,7 @@ export function TocarAudio({ id, duracao, abrir, escuro = true, aoTocar }) {
   useEffect(() => () => audio.current?.pause(), [])
 
   async function alternar() {
+    if (estado === 'abrindo') return
     if (audio.current) return tocando ? audio.current.pause() : audio.current.play().catch(() => setEstado('erro'))
     setEstado('abrindo')
     try {

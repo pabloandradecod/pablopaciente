@@ -57,8 +57,8 @@ export function Triagem({ token, chave, nome, crise, aoFechar }) {
 
   if (etapa === 'alerta') {
     return (
-      <Modal aberto aoFechar={aoFechar} titulo="">
-        <div className="-mt-6 text-center">
+      <Modal aberto aoFechar={aoFechar} titulo="" rotulo={T.alertaTitulo}>
+        <div className="-mt-6 text-center" role="alert">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-alerta-claro text-alerta">
             <Icone nome="alerta" tamanho={34} />
           </div>

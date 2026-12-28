@@ -167,7 +167,7 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
             )}
           </div>
         )}
-        {erro && <p className="mt-2 text-xs font-semibold text-[#FFB4A9]">{erro}</p>}
+        {erro && <p className="mt-2 text-xs font-semibold text-[#FFB4A9]" role="alert">{erro}</p>}
       </div>
     </div>
   )

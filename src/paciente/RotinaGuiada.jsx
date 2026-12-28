@@ -108,10 +108,19 @@ const porLado = (reps) => /(cada|por)\s+(lado|perna|braço|braco)/i.test(String(
 const DESCANSO = 30
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-export function bipe() {
+// Um contexto de áudio só, aberto no toque do paciente: no iPhone, o que é criado fora do toque (no fim do cronômetro) nasce mudo.
+let ctxBipe = null
+function prepararBipe() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext
-    const ctx = new Ctx()
+    if (!ctxBipe || ctxBipe.state === 'closed') ctxBipe = new Ctx()
+    if (ctxBipe.state !== 'running') ctxBipe.resume?.()?.catch?.(() => {})
+  } catch { /* sem áudio */ }
+  return ctxBipe
+}
+export function bipe() {
+  try {
+    const ctx = prepararBipe()
     const o = ctx.createOscillator()
     const g = ctx.createGain()
     o.frequency.value = 880
@@ -120,7 +129,6 @@ export function bipe() {
     o.connect(g).connect(ctx.destination)
     o.start()
     o.stop(ctx.currentTime + 0.36)
-    setTimeout(() => ctx.close(), 600)
   } catch { /* sem áudio */ }
   navigator.vibrate?.(200)
 }
@@ -140,27 +148,44 @@ function useContagem(aoAcabar) {
   const [rodando, setRodando] = useState(false)
   const acabar = useRef(aoAcabar)
   acabar.current = aoAcabar
+  // A contagem segue a hora do relógio: com a tela apagada ou o app em segundo plano o tempo continua valendo.
+  const fim = useRef(0)
+  const [partida, setPartida] = useState(0)
   useEffect(() => {
     if (!rodando) return
-    const t = setInterval(() => {
-      setRestante((r) => {
-        if (r <= 1) {
-          clearInterval(t)
-          setRodando(false)
-          setTimeout(() => acabar.current(), 0)
-          return 0
-        }
-        return r - 1
-      })
-    }, 1000)
-    return () => clearInterval(t)
-  }, [rodando])
+    let acabou = false
+    const tique = () => {
+      if (acabou) return
+      const r = Math.max(0, Math.round((fim.current - Date.now()) / 1000))
+      setRestante(r)
+      if (r > 0) return
+      acabou = true
+      clearInterval(t)
+      setRodando(false)
+      setTimeout(() => acabar.current(), 0)
+    }
+    const t = setInterval(tique, 1000)
+    document.addEventListener('visibilitychange', tique)
+    // Tela acesa enquanto o cronômetro corre (onde o aparelho permite), para o aviso do fim chegar na hora.
+    let trava = null
+    let solto = false
+    try {
+      navigator.wakeLock?.request('screen').then((w) => { if (solto) w.release().catch(() => {}); else trava = w }).catch(() => {})
+    } catch { /* aparelho sem trava de tela */ }
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', tique)
+      solto = true
+      trava?.release().catch(() => {})
+    }
+  }, [rodando, partida])
+  const partir = (s) => { prepararBipe(); fim.current = Date.now() + s * 1000; setRestante(s); setRodando(true); setPartida((n) => n + 1) }
   return {
     restante,
     rodando,
-    iniciar: (s) => { setRestante(s); setRodando(true) },
+    iniciar: partir,
     pausar: () => setRodando(false),
-    continuar: () => setRodando(true),
+    continuar: () => partir(restante ?? 0),
     parar: () => { setRodando(false); setRestante(null) }
   }
 }
@@ -194,6 +219,7 @@ export function Series({ e, voz, aoTerminar, descanso = DESCANSO, aoMudarFeitas 
   }
   function fimDoRelogio() {
     bipe()
+    relogio.parar() // zera o anel: sem isso a próxima série aparecia com 0:00 em vez do tempo cheio
     if (faseRef.current === 'descanso') {
       setFase('pronto')
       falar(`Série ${feitas + 1}. Pode começar.`, voz)
@@ -219,7 +245,7 @@ export function Series({ e, voz, aoTerminar, descanso = DESCANSO, aoMudarFeitas 
   return (
     <div className="mt-4 rounded-[18px] bg-white p-5">
       <div className="flex items-center justify-between gap-3">
-        <span className="flex flex-wrap items-baseline gap-x-2 text-petroleo-escuro">
+        <span role="status" className="flex flex-wrap items-baseline gap-x-2 text-petroleo-escuro">
           <span className="titulo text-[23px]">{feitas >= series ? 'Séries concluídas' : `Série ${feitas + 1} de ${series}`}</span>
           {lados === 2 && feitas < series && <span className="apoio text-[17px] text-petroleo"> lado {lado}</span>}
         </span>
@@ -348,6 +374,8 @@ export default function RotinaGuiada({ inicio = null, exercicios, postura, nome,
     aoMudarFeitos(novo)
     const todos = exercicios.every((x) => novo.includes(x.nome))
     if (todos) {
+      // Revendo uma rotina já feita: "ir para o próximo" segue a ordem; a tela final só volta depois do último.
+      if (feitos.includes(e.nome) && i < total - 1) return setI(i + 1)
       aoConcluir?.()
       comemorar(true)
       setFim(true)

@@ -127,6 +127,11 @@ export default function Configuracoes() {
               <input type="checkbox" checked={edicao.visivel_paciente} onChange={(e) => setEdicao({ ...edicao, visivel_paciente: e.target.checked })} className="h-5 w-5 accent-[#006B68]" />
               Aparece no link do paciente
             </label>
+            {msg && !msg.includes('salvos') && (
+              <p className="text-sm font-medium text-alerta" role="alert">
+                {/duplicate|unique/i.test(msg) ? 'Já existe um campo com esse nome. Use outro rótulo.' : msg}
+              </p>
+            )}
             <Botao type="submit" bloco>Salvar campo</Botao>
           </form>
         )}

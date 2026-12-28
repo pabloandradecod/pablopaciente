@@ -40,6 +40,8 @@ body {
 }
 button, a { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--color-destaque); outline-offset: 2px; }
+/* O amarelo some no papel claro: em botões e links, uma faixa escura por baixo do anel garante o contraste em qualquer fundo. */
+:where(a, button, summary, [role="tab"]):focus-visible { box-shadow: 0 0 0 6px var(--color-petroleo-escuro); }
 
 /* ---------- Animações do link do paciente ---------- */
 .revelar { opacity: 0; transform: translateY(24px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); }
@@ -67,6 +69,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .sem-barra { scrollbar-width: none; }
 .sem-barra::-webkit-scrollbar { display: none; }
+/* iOS 15 não conhece overflow: clip. Sem esta alternativa nada é cortado e a página do paciente ganha rolagem para o lado. */
+@supports not (overflow: clip) {
+  .overflow-clip { overflow: hidden; }
+  .overflow-x-clip { overflow-x: hidden; }
+}
 
 /* ---------- Análise postural 2.0 (traçados que se desenham sozinhos) ---------- */
 .pa-traco { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: pa-traco .9s cubic-bezier(.65,0,.25,1) forwards; animation-delay: var(--d, 0s); }
@@ -166,16 +173,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @keyframes onda { from { transform: scaleY(.55); } to { transform: scaleY(1.1); } }
 .coracao-bate { animation: coracao-bate .7s cubic-bezier(.2,.9,.3,1.4) both; }
 @keyframes coracao-bate { 0% { transform: scale(.4); } 45% { transform: scale(1.45); } 100% { transform: none; } }
-.vira-corpo { animation: vira-corpo .5s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes vira-corpo { from { transform: perspective(900px) rotateY(75deg); opacity: 0; } }
-.varre-corpo { animation: varre-corpo 3.4s ease-in-out infinite alternate; }
-@keyframes varre-corpo { from { transform: translateY(-40px); } to { transform: translateY(230px); } }
 .story-barra { animation: story-barra 5.5s linear both; }
 @keyframes story-barra { from { width: 0; } to { width: 100%; } }
-.regiao-corpo { outline: none; }
-.regiao-corpo:focus-visible { stroke: #006B68; stroke-width: 5; }
 @media (prefers-reduced-motion: reduce) {
-  .ceu-estrela, .ceu-astro, .ceu-serra, .abre-suave, .onda, .coracao-bate, .vira-corpo, .varre-corpo, .story-barra { animation: none; }
+  .ceu-estrela, .ceu-astro, .ceu-serra, .abre-suave, .onda, .coracao-bate, .story-barra { animation: none; }
 }
 
 /* O Pablo chega e respira; folhas, pétalas, névoa e fogos de cada época */

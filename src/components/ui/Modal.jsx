@@ -1,8 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import Icone from './Icone.jsx'
 
 // portal: a mesma folha do link do paciente (título em Anton, X de 44px). O painel usa sem ela.
-export default function Modal({ aberto, aoFechar, titulo, children, largura = 'max-w-lg', portal = false }) {
+// rotulo: nome lido pelo leitor de tela quando a folha não tem título visível.
+export default function Modal({ aberto, aoFechar, titulo, rotulo, children, largura = 'max-w-lg', portal = false }) {
+  const caixa = useRef(null)
   useEffect(() => {
     if (!aberto) return
     const esc = (e) => e.key === 'Escape' && aoFechar?.()
@@ -14,12 +16,25 @@ export default function Modal({ aberto, aoFechar, titulo, children, largura = 'm
     }
   }, [aberto, aoFechar])
 
+  // Leva o foco para dentro ao abrir e devolve a quem abriu ao fechar.
+  // Depende só de "aberto", para não tirar o foco de um campo a cada renderização.
+  useEffect(() => {
+    if (!aberto) return
+    const antes = document.activeElement
+    if (caixa.current && !caixa.current.contains(antes)) caixa.current.focus({ preventScroll: true })
+    return () => antes?.focus?.({ preventScroll: true })
+  }, [aberto])
+
   if (!aberto) return null
   return (
     <div className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4 ${portal ? 'bg-petroleo-escuro/60 backdrop-blur-sm' : 'bg-petroleo-escuro/50'}`} onClick={aoFechar}>
       <div
+        ref={caixa}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
+        aria-label={rotulo || titulo || undefined}
+        style={{ outline: 'none' }}
         className={`max-h-[92vh] w-full ${largura} overflow-y-auto bg-white ${portal ? 'tela-entra rounded-t-[30px] p-6 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[20px]' : 'rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl'}`}
         onClick={(e) => e.stopPropagation()}
       >

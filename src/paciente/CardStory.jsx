@@ -200,11 +200,11 @@ export default function CompartilharStory({ protocolo, aoFechar }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#020f11]/85 p-3 backdrop-blur-sm sm:items-center" onClick={aoFechar}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#020f11]/85 p-3 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="titulo-story" onClick={aoFechar} onKeyDown={(e) => e.key === 'Escape' && aoFechar()}>
       <div className="w-full max-w-sm rounded-[28px] bg-white p-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <div className="font-extrabold text-petroleo-escuro">Sua imagem para o story</div>
-          <button type="button" onClick={aoFechar} className="rounded-lg p-1.5 text-cinza-600" aria-label="Fechar"><Icone nome="x" tamanho={20} /></button>
+          <div id="titulo-story" className="font-extrabold text-petroleo-escuro">Sua imagem para o story</div>
+          <button type="button" autoFocus onClick={aoFechar} className="-m-1.5 flex h-11 w-11 items-center justify-center rounded-full text-cinza-600" aria-label="Fechar"><Icone nome="x" tamanho={20} /></button>
         </div>
         <div className="mx-auto mt-3 aspect-[9/16] w-[62%] overflow-hidden rounded-2xl bg-petroleo-escuro shadow-lg">
           {url ? <img src={url} alt="Prévia da imagem para o story" className="h-full w-full" /> : <div className="h-full w-full animate-pulse bg-gradient-to-b from-petroleo to-petroleo-escuro" />}

@@ -28,7 +28,8 @@ const exigirSupabase = {
 }
 
 export default defineConfig({
-  build: { chunkSizeWarningLimit: 600 },
+  // CSS minificado para Safari 15: sem isso o Vite reescreve min-width/max-width como (width>=...), que o iPhone só entende a partir do iOS 16.4.
+  build: { chunkSizeWarningLimit: 600, cssTarget: ['chrome111', 'safari15', 'ios15'] },
   define: { __VERSAO__: JSON.stringify(VERSAO) },
   plugins: [
     exigirSupabase,
@@ -37,7 +38,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['marca/*.webp', 'icons/*.png'],
+      includeAssets: ['marca/*.webp', 'icons/icon-64.png', 'icons/icon-192.png', 'icons/badge-96.png'],
+      includeManifestIcons: false,
       manifest: {
         name: 'Quiropraxia Dr. Pablo Andrade',
         short_name: 'Dr. Pablo',

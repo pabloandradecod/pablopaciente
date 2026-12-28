@@ -354,6 +354,8 @@ function ParecerSalvo({ r, aoImprimir, aoMudar }) {
       await definirRelatorioVisivel(r.id, !visivel)
       setVisivel(!visivel)
       aoMudar?.()
+    } catch (e) {
+      alert(`Não consegui mudar a publicação do parecer: ${e.message}. Tente de novo.`)
     } finally {
       setOcupado(false)
     }

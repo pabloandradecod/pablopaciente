@@ -32,7 +32,7 @@ export default function Botao({
   if (para) return <Link to={para} className={classe} {...props}>{conteudo}</Link>
   if (href) return <a href={href} className={classe} {...props}>{conteudo}</a>
   return (
-    <button className={classe} disabled={carregando || props.disabled} {...props}>
+    <button className={classe} {...props} disabled={carregando || props.disabled}>
       {conteudo}
     </button>
   )

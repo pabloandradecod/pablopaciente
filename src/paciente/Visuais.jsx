@@ -161,7 +161,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
           <span className="apoio text-[15px] leading-snug text-[#7FE7DC]">Mapa da coluna</span>
-          <span className="text-[13px] font-semibold text-white/75">{s ? `sessão de ${s.data.split('-').reverse().slice(0, 2).join('/')}` : 'todas as sessões'}</span>
+          <span className="text-[13px] font-semibold text-white/75">{s ? `consulta de ${s.data.split('-').reverse().slice(0, 2).join('/')}` : 'todas as consultas'}</span>
         </div>
         <div className="mt-3 flex items-center divide-x divide-white/15 border-y border-white/15 py-3">
           <div className="flex min-w-0 flex-[3] items-center gap-2.5 pr-3">

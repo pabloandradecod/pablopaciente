@@ -9,6 +9,8 @@ function checar({ data, error }) {
     if (msg.includes('violates foreign key') && msg.includes('exercicio')) {
       throw new Error('Este exercício está prescrito para algum paciente. Desative em vez de excluir.')
     }
+    // Queda de internet chega como "TypeError: Failed to fetch" (ou "Load failed" no iPhone): fala em português.
+    if (/failed to fetch|load failed|networkerror|network request failed/i.test(msg)) throw new Error('Sem conexão. Verifique a internet e tente de novo.')
     throw new Error(msg || 'Erro inesperado.')
   }
   return data
@@ -51,11 +53,13 @@ export async function salvarPaciente(dados) {
   return checar(await q.select().single())
 }
 export async function excluirPaciente(id) {
-  // Os áudios ficam fora do banco: apaga junto (LGPD).
-  try {
-    const { data } = await supabase.storage.from('audios-pablo').list(id)
-    if (data?.length) await supabase.storage.from('audios-pablo').remove(data.map((f) => `${id}/${f.name}`))
-  } catch { /* sem áudios */ }
+  // Os áudios e as fotos posturais ficam fora do banco: apaga junto (LGPD).
+  for (const balde of ['audios-pablo', 'fotos-posturais']) {
+    try {
+      const { data } = await supabase.storage.from(balde).list(id, { limit: 1000 })
+      if (data?.length) await supabase.storage.from(balde).remove(data.map((f) => `${id}/${f.name}`))
+    } catch { /* nada guardado neste balde */ }
+  }
   return checar(await supabase.from('pacientes').delete().eq('id', id))
 }
 
@@ -223,9 +227,7 @@ export async function mudarStatusSOS(id, status) {
 }
 
 // ---------------- Acesso do paciente (anon) ----------------
-export async function pacienteConfirmar(token, nascimento) {
-  return checar(await supabase.rpc('paciente_confirmar', { p_token: token, p_nascimento: nascimento }))
-}
+
 export async function pacienteDados(token, chave) {
   const d = checar(await supabase.rpc('paciente_dados', { p_token: token, p_chave: chave }))
   if (!d) return d

@@ -96,6 +96,12 @@ function PlanoTratamento({ paciente, feitas }) {
         plano_frequencia: plano.plano_frequencia || null,
         plano_objetivo: plano.plano_objetivo.trim() || null
       })
+      // A ficha carrega o paciente uma vez só: guarda o plano salvo nele para os campos não voltarem ao antigo ao trocar de aba.
+      Object.assign(paciente, {
+        plano_sessoes: total ? Math.min(60, Math.max(1, total)) : null,
+        plano_frequencia: plano.plano_frequencia || null,
+        plano_objetivo: plano.plano_objetivo.trim() || null
+      })
       setMsg(total ? 'Plano salvo. Já aparece no link do paciente.' : 'Plano removido do link.')
     } catch (e) {
       setMsg(e.message)

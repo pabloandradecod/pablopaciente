@@ -18,7 +18,38 @@ const Retornos = lazy(() => import('./painel/Retornos.jsx'))
 const Configuracoes = lazy(() => import('./painel/Configuracoes.jsx'))
 const PreviaColuna = lazy(() => import('./PreviaColuna.jsx'))
 
+import { Component } from 'react'
+
+// Rede de segurança: sem isto, qualquer erro de tela (ou um pedaço do painel que não baixou depois de uma atualização) deixa a página em branco.
+class Protecao extends Component {
+  state = { quebrou: false }
+  static getDerivedStateFromError() {
+    return { quebrou: true }
+  }
+  componentDidCatch(erro) {
+    console.error(erro)
+  }
+  render() {
+    if (!this.state.quebrou) return this.props.children
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-papel px-8 text-center">
+        <h1 className="titulo text-[27px] text-petroleo-escuro">Não foi possível abrir</h1>
+        <p className="mt-2 max-w-xs text-[15px] text-cinza-600">Verifique a internet e toque em tentar de novo.</p>
+        <button type="button" onClick={() => window.location.reload()} className="mt-4 flex h-12 items-center px-4 font-semibold text-petroleo">Tentar de novo</button>
+      </div>
+    )
+  }
+}
+
 export default function App() {
+  return (
+    <Protecao>
+      <Rotas />
+    </Protecao>
+  )
+}
+
+function Rotas() {
   return (
     <Suspense fallback={<Carregando />}>
       <Routes>

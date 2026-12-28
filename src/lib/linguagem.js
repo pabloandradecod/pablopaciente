@@ -18,7 +18,8 @@ const TROCAS = [
   [/\bhipercifose\b/gi, 'costas mais curvadas'],
   [/\bcifose tor[áa]cica\b/gi, 'curvatura das costas'],
   [/\bcifose\b/gi, 'curvatura das costas'],
-  [/\bhiperlordose\b/gi, 'curva da lombar mais acentuada'],
+  [/\bhiperlordose cervical\b/gi, 'curva do pescoço mais acentuada'],
+  [/\bhiperlordose(?: lombar)?\b/gi, 'curva da lombar mais acentuada'],
   [/\blordose lombar\b/gi, 'curva da lombar'],
   [/\blordose cervical\b/gi, 'curva do pescoço'],
   [/\blordose\b/gi, 'curva da lombar'],
@@ -57,7 +58,11 @@ const limpar = (t) =>
   t
     // parênteses que só repetem o que já foi dito
     .replace(/\s*\(([^)]+)\)/g, (m, dentro, pos, todo) => (todo.slice(0, pos).toLowerCase().includes(dentro.toLowerCase()) ? '' : m))
-    .replace(/\b(das|do|da) (das|do|da) /gi, '$1 ').replace(/\s{2,}/g, ' ').trim()
+    .replace(/\b(?:das|do|da) (das|do|da) /gi, '$1 ')
+    .replace(/\b((?:n|pel)?a|sua) da lombar\b/gi, '$1 lombar')
+    .replace(/\b(n|pel)a do pescoço\b/gi, '$1o pescoço')
+    .replace(/\b(n|pel)a das costas\b/gi, '$1as costas')
+    .replace(/\s{2,}/g, ' ').trim()
 
 export function simplificar(texto = '') {
   let t = String(texto)

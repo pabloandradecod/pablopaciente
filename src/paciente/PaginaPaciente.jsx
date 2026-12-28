@@ -53,6 +53,9 @@ export default function PaginaPaciente() {
     if (!acesso.chave) return setEstado('confirmar')
     let ativo = true
     setEstado('carregando')
+    // Sinal fraco: sem resposta em 20 s, mostra o "Tentar de novo" em vez de ficar na abertura sem fim.
+    // Se a resposta chegar depois, a página abre normalmente.
+    setTimeout(() => ativo && setEstado((e) => (e === 'carregando' ? 'erro' : e)), 20000)
     Promise.all([pacienteDados(acesso.token, acesso.chave), pacienteExtras(acesso.token, acesso.chave)])
       .then(([r, extras]) => {
         if (!ativo) return
@@ -116,7 +119,21 @@ function usePostura(bruto, acesso, anteriorBruto) {
   const [urls, setUrls] = useState(null)
   useEffect(() => {
     if (!bruto?.postura) return
-    pacienteFotos(acesso.token, acesso.chave).then(setUrls)
+    // Os links das fotos são temporários e vêm de uma função à parte: se a busca falhar (sinal fraco),
+    // tenta mais algumas vezes em vez de deixar o quadro cinza para sempre.
+    let ativo = true
+    let espera
+    const buscar = (tentativa = 1) =>
+      pacienteFotos(acesso.token, acesso.chave).then((lista) => {
+        if (!ativo) return
+        if (lista.length || tentativa >= 4) return setUrls(lista)
+        espera = setTimeout(() => buscar(tentativa + 1), tentativa * 4000)
+      })
+    buscar()
+    return () => {
+      ativo = false
+      clearTimeout(espera)
+    }
   }, [bruto, acesso.token, acesso.chave])
   return useMemo(() => {
     const postura = normalizarPostura(bruto?.postura)
@@ -221,7 +238,12 @@ function Conteudo({ dados, acesso }) {
     try {
       const r = await pacienteMarcarDia(acesso.token, acesso.chave, true)
       if (r?.ok) setProtocolo((p) => ({ ...p, hoje: r.dia, dias: [...new Set([...(p.dias || []), r.dia])] }))
-    } catch { /* o botão do cartão do protocolo continua disponível */ }
+    } catch {
+      // Sem internet ao concluir: marca sozinho quando a conexão voltar, se ainda for o mesmo dia.
+      // O botão do cartão do protocolo continua disponível.
+      const dia = new Date().toDateString()
+      if (!navigator.onLine) window.addEventListener('online', () => new Date().toDateString() === dia && marcarDiaAuto(), { once: true })
+    }
   }
 
   function irPara(id, parte) {
@@ -237,6 +259,26 @@ function Conteudo({ dados, acesso }) {
     const aoMudarHash = () => setAba(abaDoEndereco())
     window.addEventListener('hashchange', aoMudarHash)
     return () => window.removeEventListener('hashchange', aoMudarHash)
+  }, [])
+  // Link que ficou aberto de um dia para o outro (app na tela de início): ao voltar, recarrega.
+  // Sem isso o "feito hoje" continuava sendo o de ontem e o dia novo não era marcado.
+  // Só recarrega se a página ficou mais de 30 min escondida (não interrompe treino na virada da noite) e há internet.
+  useEffect(() => {
+    const aberto = isoLocal()
+    let saiu = 0
+    const aoMudar = () => {
+      if (document.visibilityState !== 'visible') {
+        saiu = Date.now()
+        return
+      }
+      if (saiu && isoLocal() !== aberto && Date.now() - saiu > 30 * 60000 && navigator.onLine !== false) window.location.reload()
+    }
+    document.addEventListener('visibilitychange', aoMudar)
+    window.addEventListener('pageshow', aoMudar)
+    return () => {
+      document.removeEventListener('visibilitychange', aoMudar)
+      window.removeEventListener('pageshow', aoMudar)
+    }
   }, [])
 
   function exportar(parte) {
@@ -349,7 +391,7 @@ function Conteudo({ dados, acesso }) {
             {treinos.length > 0 && (
               <div data-tour="academia" id="pl-academia" className="scroll-mt-4">
                 <Subtitulo>Treino na academia</Subtitulo>
-                <p className="-mt-2 mb-3 text-[15px] text-cinza-600">Sugestão complementar em A, B e C. Não substitui os exercícios de casa.</p>
+                <p className="-mt-2 mb-3 text-[15px] text-cinza-600">Sugestão complementar{treinos.length > 1 ? ` em ${treinos.map((t) => t.letra).join(', ').replace(/, ([^,]*)$/, ' e $1')}` : ''}. Não substitui os exercícios de casa.</p>
                 <TreinoAcademia treinos={treinos} orientacoes={treino?.observacao} token={acesso.token} chave={acesso.chave} nome={paciente.primeiro_nome} />
               </div>
             )}
@@ -518,7 +560,7 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
         <div data-tour="rotina" className="relative mt-4 overflow-hidden rounded-[20px] bg-petroleo-escuro text-white shadow-palco">
           {animacao ? (
             <div className="relative h-60 overflow-hidden sm:h-80" aria-hidden="true">
-              <video key={animacao} src={animacao} autoPlay muted loop playsInline preload="metadata" disablePictureInPicture className="absolute inset-x-0 top-0 h-[calc(100%-2px)] w-full object-cover object-[50%_60%]" />
+              <video key={animacao} src={animacao} poster={`/${capa.fotos[0]}`} autoPlay muted loop playsInline preload="metadata" disablePictureInPicture className="absolute inset-x-0 top-0 h-[calc(100%-2px)] w-full object-cover object-[50%_60%]" />
               <div className="absolute inset-x-0 -bottom-px h-[72px] bg-[linear-gradient(to_top,#0A383A_3%,rgba(10,56,58,0.84)_26%,rgba(10,56,58,0.46)_52%,rgba(10,56,58,0.14)_78%,rgba(10,56,58,0)_100%)]" />
             </div>
           ) : (

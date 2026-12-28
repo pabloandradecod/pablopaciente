@@ -53,7 +53,16 @@ export default function PacienteForm() {
         dados.consentimento_versao = cfg?.termo_versao || 'sem-versao'
       }
       const p = await salvarPaciente(dados)
-      if (senha.trim()) await definirSenha(p.id, senha.trim())
+      if (senha.trim()) {
+        try {
+          await definirSenha(p.id, senha.trim())
+        } catch (err) {
+          if (id) throw err
+          // O cadastro já foi gravado: segue na edição dele, para tentar de novo não criar outro paciente.
+          navegar(`/painel/pacientes/${p.id}/editar`, { replace: true })
+          throw new Error(`Paciente cadastrado, mas a senha não foi salva (${err.message}). Toque em "Salvar alterações" para tentar de novo.`)
+        }
+      }
       navegar(`/painel/pacientes/${p.id}`, { replace: true })
     } catch (err) {
       setErro(err.message)

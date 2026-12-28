@@ -63,7 +63,8 @@ export default function Agenda() {
   const carregar = useCallback(async (a) => {
     try {
       setErro('')
-      setItens(await listarAgenda(`${a}-01-01`, `${a}-12-31`))
+      // Com folga de uma semana para cada lado: a semana da virada do ano mostra os dois anos.
+      setItens(await listarAgenda(`${a - 1}-12-25`, `${a + 1}-01-07`))
       setAnoCarregado(a)
     } catch (e) {
       setErro(e.message)
@@ -253,7 +254,7 @@ function corDoDia(n) {
 }
 
 function VisaoAno({ ano, porDia, hoje, aoDia, aoMes }) {
-  const lista = useMemo(() => [...porDia.values()].flat(), [porDia])
+  const lista = useMemo(() => [...porDia].filter(([d]) => d.startsWith(`${ano}-`)).flatMap(([, l]) => l), [porDia, ano])
   return (
     <>
       <Resumo lista={lista} />

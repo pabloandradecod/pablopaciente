@@ -202,9 +202,14 @@ function HistoricoCargas({ registros }) {
 
 function Ampliar({ item, aoFechar }) {
   useEffect(() => {
-    const tecla = (ev) => ev.key === 'Escape' && aoFechar()
-    window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
+    // Na captura e sem propagar: o Esc fecha só a ampliação, não o treino que está por baixo.
+    const tecla = (ev) => {
+      if (ev.key !== 'Escape') return
+      ev.stopPropagation()
+      aoFechar()
+    }
+    window.addEventListener('keydown', tecla, true)
+    return () => window.removeEventListener('keydown', tecla, true)
   }, [aoFechar])
   const m = musculosDoExercicio(item)
   return (

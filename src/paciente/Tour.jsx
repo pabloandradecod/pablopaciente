@@ -31,7 +31,7 @@ const PASSOS = [
   { aba: 'hoje', alvo: 'travou', titulo: 'Travou ou a dor voltou?', texto: 'Toque aqui. São 3 perguntas rápidas e o pedido de retorno chega direto para mim.' },
   { aba: 'plano', alvo: 'carta', titulo: 'O que eu vi no seu caso', texto: 'A minha carta para você. No final tem o PDF para levar ao seu médico.' },
   { aba: 'plano', alvo: 'exercicios', titulo: 'Seus exercícios', texto: 'Cada exercício com o vídeo ou a animação, para que ele serve no seu caso e o principal cuidado.' },
-  { aba: 'plano', alvo: 'academia', titulo: 'Treino na academia', texto: 'Se você treina, aqui está o treino A, B e C, com modo guiado e o registro das suas cargas.' },
+  { aba: 'plano', alvo: 'academia', titulo: 'Treino na academia', texto: 'Se você treina, aqui está o seu treino, com modo guiado e o registro das suas cargas.' },
   { aba: 'plano', alvo: 'pdf', titulo: 'Levar para outro profissional', texto: 'Gere um PDF para mostrar ao seu médico ou ao seu educador físico.' },
   { aba: 'evolucao', alvo: 'evolucao', titulo: 'Sua evolução', texto: 'A linha do tempo do tratamento, a dor de cada consulta e as fotos da postura, quando tiver.' },
   { aba: 'ajuda', alvo: 'ajuda', titulo: 'Falar comigo', texto: 'Dúvida num exercício, pedir retorno ou conversar pelo WhatsApp. É tudo por aqui.' },

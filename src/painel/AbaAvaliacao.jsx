@@ -76,7 +76,7 @@ export default function AbaAvaliacao({ pacienteId, paciente }) {
         {msg && <span className={`text-sm font-medium ${msg.includes('salva') ? 'text-ok' : 'text-alerta'}`}>{msg}</span>}
       </div>
       {av.id && <p className="text-xs text-cinza-600">Avaliação de {formatarData(av.data)}. Os campos podem ser ajustados em Ajustes.</p>}
-      {paciente && <GerarExercicios key={av.id || 'nova'} paciente={paciente} campos={campos} avaliacao={av} aoSalvar={() => setVersaoRel((v) => v + 1)} />}
+      {paciente && <GerarExercicios key={pacienteId} paciente={paciente} campos={campos} avaliacao={av} aoSalvar={() => setVersaoRel((v) => v + 1)} />}
       <Relatorios key={versaoRel} pacienteId={pacienteId} paciente={paciente} campos={campos} respostas={av.respostas} />
     </div>
   )
@@ -118,7 +118,11 @@ function Relatorios({ pacienteId, paciente, campos, respostas }) {
             onChange={async (e) => {
               const v = e.target.checked
               setLista((l) => l.map((r) => (r.id === postural.id ? { ...r, visivel_paciente: v } : r)))
-              await definirRelatorioVisivel(postural.id, v).catch(() => {})
+              await definirRelatorioVisivel(postural.id, v).catch((err) => {
+                // Não gravou: volta a caixa ao valor real e avisa.
+                setLista((l) => l.map((r) => (r.id === postural.id ? { ...r, visivel_paciente: !v } : r)))
+                setMsgRefazer(`Não consegui mudar o que aparece no link: ${err.message}. Tente de novo.`)
+              })
             }}
             className="mt-0.5 h-5 w-5 shrink-0 accent-[#006B68]"
           />

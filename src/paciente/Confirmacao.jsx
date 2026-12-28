@@ -123,8 +123,20 @@ export default function Confirmacao({ token, aoConfirmar }) {
   useEffect(() => {
     pacienteMetodo(token)
       .then((m) => (m === 'invalido' ? setInativo(true) : setMetodo(m)))
-      .catch(() => setMetodo('senha'))
+      .catch(() => setMetodo('erro'))
   }, [token])
+
+  // Sem resposta do servidor não dá para saber se o acesso é por senha ou pela data de nascimento:
+  // avisa e deixa tentar de novo, em vez de pedir uma senha que a pessoa talvez nem tenha.
+  if (metodo === 'erro') {
+    return (
+      <Tela>
+        <h1 className="titulo text-[27px] text-petroleo-escuro">Não foi possível abrir</h1>
+        <p className="mt-2 text-[15px] text-cinza-600">Verifique a internet e tente de novo.</p>
+        <button onClick={() => window.location.reload()} className="mt-4 font-semibold text-petroleo">Tentar de novo</button>
+      </Tela>
+    )
+  }
 
   async function enviar(e) {
     e.preventDefault()
