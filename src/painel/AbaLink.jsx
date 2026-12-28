@@ -83,7 +83,7 @@ export default function AbaLink({ paciente }) {
 
         <div className="mt-4 flex flex-wrap gap-2">
           <Botao onClick={gerar} carregando={ocupado} icone="link">{status ? 'Recriar link' : 'Gerar link'}</Botao>
-          {status && <Botao variante="secundario" onClick={revogar} disabled={ocupado}>Revogar</Botao>}
+          {status && <Botao variante="perigoSuave" icone="cadeado" onClick={revogar} disabled={ocupado}>Revogar</Botao>}
         </div>
         <p className="mt-3 text-xs text-cinza-600">
           Por segurança, o link completo só aparece no momento em que é gerado. Para reenviar, gere um novo.

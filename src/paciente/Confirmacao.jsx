@@ -133,7 +133,8 @@ export default function Confirmacao({ token, aoConfirmar }) {
       <Tela>
         <h1 className="titulo text-[27px] text-petroleo-escuro">Não foi possível abrir</h1>
         <p className="mt-2 text-[15px] text-cinza-600">Verifique a internet e tente de novo.</p>
-        <button onClick={() => window.location.reload()} className="mt-4 font-semibold text-petroleo">Tentar de novo</button>
+        <button type="button" onClick={() => window.location.reload()} className="mt-5 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro shadow-acao transition active:scale-[0.98] motion-reduce:transition-none"><Icone nome="recarregar" tamanho={20} espessura={2.2} /> Tentar de novo</button>
+        <p className="mt-3 text-center text-[14px] leading-snug text-cinza-600">Se continuar assim, feche e abra de novo pelo link do WhatsApp.</p>
       </Tela>
     )
   }

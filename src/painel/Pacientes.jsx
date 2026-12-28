@@ -54,7 +54,7 @@ export default function Pacientes() {
     <div>
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-petroleo-escuro">Pacientes</h1>
+          <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-petroleo-escuro sm:text-[28px]">Pacientes</h1>
           {lista && <p className="text-sm text-cinza-600">{lista.length} cadastrados</p>}
         </div>
         <div className="flex flex-wrap justify-end gap-2">
@@ -75,10 +75,17 @@ export default function Pacientes() {
       </div>
 
       {erro && <p className="text-sm text-alerta">{erro}</p>}
-      {!lista && !erro && <Carregando />}
+      {!lista && !erro && <Carregando lista texto="Carregando pacientes..." />}
       {lista && filtrados.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center text-sm text-cinza-600">
-          {lista.length === 0 ? 'Nenhum paciente cadastrado ainda.' : 'Nenhum paciente encontrado.'}
+        <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center">
+          <Icone nome={lista.length === 0 ? 'usuarios' : 'busca'} tamanho={28} className="mx-auto text-petroleo" />
+          <p className="mt-2 font-bold text-petroleo-escuro">{lista.length === 0 ? 'Nenhum paciente cadastrado' : 'Nenhum paciente com essa busca'}</p>
+          <p className="mt-1 text-sm text-cinza-600">{lista.length === 0 ? 'Cadastre o primeiro para abrir a ficha e gerar o link de acompanhamento.' : 'Confira o nome ou o número do WhatsApp.'}</p>
+          {lista.length === 0 ? (
+            <Botao para="/painel/pacientes/novo" icone="mais" className="mt-4">Novo paciente</Botao>
+          ) : (
+            <Botao variante="secundario" icone="x" className="mt-4" onClick={() => setBusca('')}>Limpar busca</Botao>
+          )}
         </div>
       )}
 

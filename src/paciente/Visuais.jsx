@@ -78,7 +78,6 @@ export function AvaliacaoVisual({ itens, data }) {
           <div className="luz-janela" aria-hidden="true" />
           <div className="relative flex items-baseline justify-between gap-2">
             <span className="apoio text-[15px] leading-snug text-destaque">Ficha de avaliação</span>
-            <span className="text-[13px] font-semibold text-white/75">{data}</span>
           </div>
           <div className={`relative mt-3 grid items-center gap-4 ${escala && queixa ? 'grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]' : ''}`}>
             {escala && (
@@ -160,7 +159,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
       <div className="pointer-events-none absolute left-1/2 top-1/3 h-64 w-64 -translate-x-1/2 rounded-full bg-[#006B68] opacity-50 blur-3xl" />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
-          <span className="apoio text-[15px] leading-snug text-[#7FE7DC]">Mapa da coluna</span>
+          <span className="apoio text-[15px] leading-snug text-destaque">Mapa da coluna</span>
           <span className="text-[13px] font-semibold text-white/75">{s ? `consulta de ${s.data.split('-').reverse().slice(0, 2).join('/')}` : 'todas as consultas'}</span>
         </div>
         <div className="mt-3 flex items-center divide-x divide-white/15 border-y border-white/15 py-3">
@@ -170,7 +169,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
           </div>
           <div className="flex min-w-0 flex-[2] items-center gap-2.5 pl-4">
             <span className="titulo text-[36px]">{s ? 1 : sessoes.length}</span>
-            <span className="apoio text-[15px] leading-tight text-white/85">{(s ? 1 : sessoes.length) === 1 ? 'sessão' : 'sessões'}</span>
+            <span className="apoio text-[15px] leading-tight text-white/85">{(s ? 1 : sessoes.length) === 1 ? 'consulta' : 'consultas'}</span>
           </div>
         </div>
         <MapaColuna selecionados={segmentos} animar escuro className="mx-auto mt-4 w-full max-w-[340px]" />
@@ -182,7 +181,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
           <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
             {grupos.map((g) => (
               <div key={g.nome} className="flex items-start gap-3">
-                <span className="apoio text-[15px] leading-snug w-[68px] shrink-0 pt-1 text-[#7FE7DC]">{g.nome}</span>
+                <span className="apoio text-[15px] leading-snug w-[68px] shrink-0 pt-1 text-white/85">{g.nome}</span>
                 <div className="flex min-w-0 flex-wrap gap-1">
                   {g.lista.map((c) => (
                     <span key={c} className="rounded-lg bg-[#FFCD53]/15 px-2 py-1 text-[11.5px] font-bold text-[#FFE08A]">{nomeSegmento(c)}</span>

@@ -21,8 +21,8 @@ def dois(f, a, b): return f(x=a), f(x=b)
 
 COMPLEMENTO = [
  # ---- respiração e báscula
- C('bascula-pelvica', 'Báscula pélvica deitada', costas(x=dict(bacia=-26, ar=.15, maoN=barriga(20), maoF=barriga(20))), costas(x=dict(bacia=20, ar=-.35, maoN=barriga(20), maoF=barriga(20))), [TAP], tempo=[.5, 1.3, .9, 1.3]),
- C('bascula-pelvica-curta', 'Báscula pélvica curta (dias de crise)', costas(x=dict(bacia=-12, ar=.2)), costas(x=dict(bacia=9, ar=-.2)), [TAP], tempo=[.5, 1.5, .8, 1.5]),
+ C('bascula-pelvica', 'Báscula pélvica deitada', costas(x=dict(bacia=-26, ar=.15, maoN=barriga(20), maoF=barriga(20))), costas(x=dict(bacia=20, ar=-.35, maoN=barriga(20), maoF=barriga(20))), [TAP], foco=[-50, 10, 112], tempo=[.5, 1.3, .9, 1.3]),
+ C('bascula-pelvica-curta', 'Báscula pélvica curta (dias de crise)', costas(x=dict(bacia=-12, ar=.2)), costas(x=dict(bacia=9, ar=-.2)), [TAP], foco=[-50, 10, 112], tempo=[.5, 1.5, .8, 1.5]),
  C('respiracao-ativacao-centro', 'Respiração com ativação do centro', costas(x=dict(ar=.8, maoN=barriga(18), maoF=barriga(18))), costas(x=dict(ar=-.75, maoN=barriga(18), maoF=barriga(18))), [TAP, ('travesseiro_cabeca', 4)], tempo=RESP),
  C('respiracao-diafragmatica', 'Respiração diafragmática com relaxamento do assoalho pélvico', costas(x=dict(ar=-.2, maoN=barriga(24, 5))), costas(x=dict(ar=1.25, maoN=barriga(24, 5))), [TAP], tempo=RESP),
  C('respiracao-sentado', 'Respiração sentado (pausa no trabalho)', sentado(x=dict(ar=-.2, maoN=barriga(24, 4), maoF=peito())), sentado(x=dict(ar=1.25, maoN=barriga(24, 4), maoF=peito())), [('cadeira', -2)], tempo=RESP, az=.75),
@@ -56,13 +56,13 @@ COMPLEMENTO = [
  C('panturrilha-passiva', 'Alongamento passivo de panturrilha deitado',
    *[costas(joelhos=False, pelvis=(0, 62), pN=A(180, 180, pe=p), pF=A(180, 180, pe=100)) for p in (112, 68)], [('cama', -76, 80, 52)],
    cuid=dict(inicio=sentado(pelvis=(-137, 44), T=76, H=66, rosto=328, x=dict(maoN=solta((-7, -13, 2), (1, .3, 0), (-.25, 1, 0), (-.3, -.7, .8), 10, de='peN'), maoF=solta((-12, -8, -2), (.25, 1, 0), (1, .1, .2), (-.4, -1, -.6), 32, de='tornN'))),
-             fim=sentado(pelvis=(-137, 44), T=70, H=62, rosto=326, x=dict(maoN=solta((-9.5, -11, 2), (1, -.1, 0), (.15, 1, 0), (-.3, -.7, .8), 10, de='peN'), maoF=solta((-12, -8, -2), (.25, 1, 0), (1, .1, .2), (-.4, -1, -.6), 32, de='tornN'))), props=[('cadeira', -139)]), tempo=[.6, 1.4, 1.2, 1.4]),
+             fim=sentado(pelvis=(-137, 44), T=70, H=62, rosto=326, x=dict(maoN=solta((-9.5, -11, 2), (1, -.1, 0), (.15, 1, 0), (-.3, -.7, .8), 10, de='peN'), maoF=solta((-12, -8, -2), (.25, 1, 0), (1, .1, .2), (-.4, -1, -.6), 32, de='tornN'))), props=[('cadeira', -139)]), foco=[-134, 12, 110], tempo=[.6, 1.4, 1.2, 1.4]),
  C('punho-dedos-passivo', 'Alongamento passivo de punho, dedos e cotovelo',
    *[sentado(pelvis=(36, 44), f=-1, rosto=180, T=88, H=88, pN=A(178, 270, pe=180), pF=A(180, 270, pe=180), bF=T(4, 50, 'baixo'), bN=A(*b), x=dict(maoN=dict(palma=list(pl), dedos=list(dd), curva=cv))) for b, pl, dd, cv in (((236, 172), (0, -1, 0), (-1, -.25, 0), 48), ((208, 186), (-.93, -.35, 0), (-.35, .93, 0), 4))], [('cadeira', 38, -1)],
    cuid=dict(inicio=sentado(pelvis=(-74, 44), T=80, H=74, rosto=335, x=dict(maoN=solta((-9, -4, 2), (.4, 1, 0), (1, 0, .1), (-.2, -.8, -.6), 30, de='maoN'), maoF=solta((1, -9, -4), (.1, 1, .1), (.85, .1, .5), (-.3, -1, -.5), 35, de='maoN'))),
-             fim=sentado(pelvis=(-74, 44), T=74, H=68, rosto=332, x=dict(maoN=solta((-9, 1, 0), (.93, .35, 0), (-.3, .95, 0), (-.2, -.8, -.6), 8, de='maoN'), maoF=solta((1, -9, -4), (.1, 1, .1), (.85, .1, .5), (-.3, -1, -.5), 35, de='maoN'))), props=[('cadeira', -76)]), tempo=[.6, 1.5, 1.2, 1.5]),
+             fim=sentado(pelvis=(-74, 44), T=74, H=68, rosto=332, x=dict(maoN=solta((-9, 1, 0), (.93, .35, 0), (-.3, .95, 0), (-.2, -.8, -.6), 8, de='maoN'), maoF=solta((1, -9, -4), (.1, 1, .1), (.85, .1, .5), (-.3, -1, -.5), 35, de='maoN'))), props=[('cadeira', -76)]), foco=[-43, -31, 92], tempo=[.6, 1.5, 1.2, 1.5]),
  C('ponta-do-pe', 'Levantar a ponta do pé com ajuda',
    *[sentado(pelvis=(36, 44), f=-1, rosto=200, bN=T(4, 50, 'baixo'), bF=T(8, 50, 'baixo'), pN=A(178, 270, pe=p), pF=A(180, 270, pe=180)) for p in (180, 146)], [('cadeira', 38, -1)],
    cuid=dict(inicio=em_pe(pelvis=(-86, 32), T=27, H=48, rosto=336, pN=A(-42, 180, pe=180), pF=A(-42, 180, pe=180), x=dict(maoN=solta((-6, 5.5, 2), (0, -1, 0), (1, 0, 0), (-.4, .3, .9), 30, de='peN'), maoF=solta((-2, 8, -7), (0, -.2, 1), (1, -.5, .3), (-.4, .5, -.8), 24, de='tornN'))),
-             fim=em_pe(pelvis=(-86, 32), T=28, H=48, rosto=336, pN=A(-42, 180, pe=180), pF=A(-42, 180, pe=180), x=dict(maoN=solta((-2.3, 7.5, 2), (-.55, -.83, 0), (.83, -.56, 0), (-.4, .3, .9), 30, de='peN'), maoF=solta((-2, 8, -7), (0, -.2, 1), (1, -.5, .3), (-.4, .5, -.8), 24, de='tornN')))), tempo=[.6, 1.5, .5, 1.5]),
+             fim=em_pe(pelvis=(-86, 32), T=28, H=48, rosto=336, pN=A(-42, 180, pe=180), pF=A(-42, 180, pe=180), x=dict(maoN=solta((-2.3, 7.5, 2), (-.55, -.83, 0), (.83, -.56, 0), (-.4, .3, .9), 30, de='peN'), maoF=solta((-2, 8, -7), (0, -.2, 1), (1, -.5, .3), (-.4, .5, -.8), 24, de='tornN')))), foco=[-54, -96, 84], tempo=[.6, 1.5, .5, 1.5]),
 ]

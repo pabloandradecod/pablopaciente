@@ -137,7 +137,7 @@ export default function PacienteForm() {
         </Card>
       )}
 
-      {erro && <p className="mt-3 text-sm font-medium text-alerta">{erro}</p>}
+      {erro && <p role="alert" className="mt-3 rounded-xl bg-alerta-claro px-3.5 py-2.5 text-sm font-semibold text-alerta">{erro}</p>}
       <Botao type="submit" bloco tamanho="lg" className="mt-4" carregando={salvando}>
         {id ? 'Salvar alterações' : 'Cadastrar paciente'}
       </Botao>

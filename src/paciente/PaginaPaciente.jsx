@@ -89,7 +89,8 @@ export default function PaginaPaciente() {
       <Tela>
         <h1 className="titulo text-[27px] text-petroleo-escuro">Não foi possível abrir</h1>
         <p className="mt-2 text-[15px] text-cinza-600">Verifique a internet e tente de novo.</p>
-        <button onClick={() => window.location.reload()} className="mt-4 font-semibold text-petroleo">Tentar de novo</button>
+        <button type="button" onClick={() => window.location.reload()} className="mt-5 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro shadow-acao transition active:scale-[0.98] motion-reduce:transition-none"><Icone nome="recarregar" tamanho={20} espessura={2.2} /> Tentar de novo</button>
+        <p className="mt-3 text-center text-[14px] leading-snug text-cinza-600">Se continuar assim, feche e abra de novo pelo link do WhatsApp.</p>
       </Tela>
     )
   }
@@ -351,7 +352,7 @@ function Conteudo({ dados, acesso }) {
               <div data-tour="exercicios" id="pl-exercicios" className="scroll-mt-4">
                 <Subtitulo
                   acao={
-                    <button type="button" onClick={() => setRotina(true)} className="flex shrink-0 items-center gap-1 text-sm font-bold text-petroleo">
+                    <button type="button" onClick={() => setRotina(true)} className="-mb-1 flex h-11 shrink-0 items-center gap-1 text-[15px] font-extrabold text-petroleo">
                       Fazer agora <Icone nome="seta" tamanho={16} />
                     </button>
                   }
@@ -444,7 +445,7 @@ function Conteudo({ dados, acesso }) {
             const sel = aba === a.id
             return (
               <button key={a.id} type="button" onClick={() => irPara(a.id)} aria-current={sel ? 'page' : undefined} className={`relative flex h-16 flex-col items-center justify-center gap-1 rounded-[16px] text-[12px] max-[350px]:text-[11px] font-bold transition-colors duration-300 ${sel ? 'text-white' : 'text-white/70'}`}>
-                <span className={sel ? 'text-destaque' : ''}><Icone nome={a.icone} tamanho={22} espessura={sel ? 2.2 : 1.8} /></span>
+                <span className={sel ? 'aba-icone text-destaque' : ''}><Icone nome={a.icone} tamanho={22} espessura={sel ? 2.2 : 1.8} /></span>
                 {a.rotulo}
               </button>
             )
@@ -720,13 +721,13 @@ function SeuProgresso({ extras, dados, sessoes, protocolo, protoSit, irPara }) {
       {(ultima || proxima) && (
         <div className="mt-5 grid grid-cols-2 divide-x divide-cinza-100 border-t border-cinza-100 pt-4">
           <button type="button" onClick={() => irPara('evolucao')} className="flex flex-col items-start justify-start pr-2 text-left">
-            <span className="block apoio text-[15px] text-cinza-600">Última consulta</span>
+            <span className="apoio flex items-center gap-1 text-[15px] text-cinza-600">Última consulta <Icone nome="seta" tamanho={13} className="shrink-0 text-petroleo max-[359px]:hidden" /></span>
             <span className="mt-0.5 block text-[15px] font-extrabold leading-snug text-petroleo-escuro">
               {ultima ? `${formatarDataCurta(ultima.data)}${ultima.dor_antes != null ? ` · dor\u00a0${ultima.dor_antes}/10` : ''}` : 'Ainda não houve'}
             </span>
           </button>
           <button type="button" onClick={() => irPara('plano')} className="flex flex-col items-start justify-start pl-4 text-left">
-            <span className="block apoio text-[15px] text-cinza-600">Próxima etapa</span>
+            <span className="apoio flex items-center gap-1 text-[15px] text-cinza-600">Próxima etapa <Icone nome="seta" tamanho={13} className="shrink-0 text-petroleo max-[359px]:hidden" /></span>
             <span className="mt-0.5 block text-[15px] font-extrabold leading-snug text-petroleo-escuro">{proxima || 'Ver meu plano'}</span>
           </button>
         </div>
@@ -847,8 +848,12 @@ function AbaEvolucao({ inicial, retrospectiva, aoRetro, dados, protocolo, irPara
     <>
       <Capa titulo="Minha evolução" sub="o seu caminho até aqui" />
       {opcoes.length === 0 && (
-        <div className={`p-6 text-[15px] leading-relaxed text-cinza-600 ${cartao}`}>
-          Sua evolução aparece aqui depois das primeiras consultas.
+        <div className={`flex flex-col items-center px-6 py-9 text-center ${cartao}`}>
+          <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-petroleo-claro text-petroleo"><Icone nome="evolucao" tamanho={26} /></span>
+          <h2 className="titulo mt-4 text-[25px] text-petroleo-escuro">Em breve, sua evolução</h2>
+          <span aria-hidden="true" className="fio mx-auto mt-3 block w-10" style={{ '--lado': '50% 50%' }} />
+          <p className="apoio mt-3 text-[17px] leading-snug text-petroleo">depois das primeiras consultas</p>
+          <p className="mt-2 max-w-[30ch] text-[15px] leading-relaxed text-cinza-600">Cada consulta fica registrada aqui para você acompanhar.</p>
         </div>
       )}
       {opcoes.length > 1 && (
@@ -881,7 +886,7 @@ function AbaEvolucao({ inicial, retrospectiva, aoRetro, dados, protocolo, irPara
       {parte === 'consultas' && (
         <>
           <p className="text-[15px] leading-relaxed text-cinza-600">Em amarelo, onde ajustamos. Toque numa data para ver só aquele dia.</p>
-          <div className="sem-barra -mx-5 mb-4 mt-3 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-1">
+          <div className="sem-barra -mx-5 mt-3 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-5">
             <BotaoSessao ativo={sessaoSel == null} onClick={() => setSessaoSel(null)} titulo="Todas" sub={`${sessoes.length} ${sessoes.length === 1 ? 'consulta' : 'consultas'}`} />
             {[...sessoes].reverse().map((s) => {
               const idx = sessoes.indexOf(s)
@@ -931,6 +936,20 @@ function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVe
         {lembrete && <ItemAjuda icone="relogio" titulo="Lembrete do exercício" texto={lembrete.atual ? `Ligado para as ${horaBonita(lembrete.atual.hora)}. Toque para mudar.` : 'Escolha a hora e eu te chamo.'} onClick={lembrete.abrir} />}
         <ItemAjuda icone="calendario" titulo="Pedir retorno" texto="Travou ou a dor voltou? Antes, 3 perguntas rápidas." onClick={aoPedirRetorno} />
         <ItemAjuda icone="whatsapp" titulo="Falar pelo WhatsApp" texto="Para outros assuntos com o consultório." href={linkWhatsapp(WHATSAPP_CONSULTORIO, msgConversa)} />
+        {aoVerTour && <ItemAjuda icone="ajuda" titulo="Ver o tour de novo" texto="Um passeio rápido por tudo o que tem aqui." onClick={aoVerTour} />}
+      </div>
+
+      <div className="mt-4 rounded-[20px] bg-destaque-claro p-5">
+        <div className="flex items-start gap-2.5 text-petroleo-escuro">
+          <Icone nome="alerta" tamanho={22} className="mt-[3px] shrink-0" />
+          <span className="titulo text-[23px]">Atendimento de urgência</span>
+        </div>
+        <p className="mt-2 text-[15px] leading-relaxed text-tinta [text-wrap:pretty]">
+          Este canal não atende emergências. Em caso de urgência, procure atendimento imediato. No Brasil, ligue 192 para o SAMU.
+        </p>
+        <a href="tel:192" className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-alerta px-6 text-[16px] font-bold text-white transition active:scale-[0.98] sm:inline-flex sm:w-auto">
+          <Icone nome="telefone" tamanho={20} /> Ligar 192
+        </a>
       </div>
 
       {crise?.length > 0 && (
@@ -946,34 +965,9 @@ function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVe
         </details>
       )}
 
-      <div className="mt-4 rounded-[20px] bg-destaque-claro p-5">
-        <div className="flex items-start gap-2.5 text-petroleo-escuro">
-          <Icone nome="alerta" tamanho={22} className="mt-[3px] shrink-0" />
-          <span className="titulo text-[23px]">Atendimento de urgência</span>
-        </div>
-        <p className="mt-2 text-[15px] leading-relaxed text-tinta [text-wrap:pretty]">
-          Este canal não atende emergências. Em caso de urgência, procure atendimento imediato. No Brasil, ligue 192 para o SAMU.
-        </p>
-        <a href="tel:192" className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-alerta px-6 text-[16px] font-bold text-white transition active:scale-[0.98] sm:inline-flex sm:w-auto">
-          <Icone nome="telefone" tamanho={20} /> Ligar 192
-        </a>
-      </div>
-
       <div className="mt-10 space-y-4">
         <Indicacao nome={paciente.primeiro_nome} protocolo={protocolo} />
         <AvaliacaoGoogle />
-        {aoVerTour && (
-          <button type="button" onClick={aoVerTour} className={`flex w-full items-center gap-3 p-4 text-left ${cartao}`}>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-petroleo-claro text-petroleo">
-              <Icone nome="ajuda" tamanho={20} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-extrabold text-petroleo-escuro">Ver o tour de novo</span>
-              <span className="block text-[15px] text-cinza-600">Um passeio rápido por tudo o que tem aqui.</span>
-            </span>
-            <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
-          </button>
-        )}
       </div>
     </>
   )
@@ -987,7 +981,7 @@ function ItemAjuda({ icone, titulo, texto, href, onClick }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[16px] font-extrabold text-petroleo-escuro">{titulo}</span>
-        <span className="block text-pretty text-sm leading-snug text-cinza-600">{texto}</span>
+        <span className="block text-pretty text-[15px] leading-snug text-cinza-600">{texto}</span>
       </span>
       <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
     </>
@@ -1005,7 +999,7 @@ function BotaoSessao({ ativo, onClick, titulo, sub }) {
     <button
       onClick={onClick}
       aria-pressed={ativo}
-      className={`w-40 shrink-0 snap-start rounded-2xl p-3.5 text-left transition ${ativo ? 'bg-petroleo-escuro text-white' : 'bg-white text-tinta'}`}
+      className={`w-40 shrink-0 snap-start rounded-[18px] p-3.5 text-left transition ${ativo ? 'bg-petroleo-escuro text-white shadow-palco' : 'bg-white text-tinta shadow-cartao'}`}
     >
       <div className="text-sm font-extrabold">{titulo}</div>
       <div className={`mt-1 line-clamp-2 text-xs ${ativo ? 'text-white/75' : 'text-cinza-600'}`}>{sub}</div>
@@ -1081,7 +1075,7 @@ function Evolucao({ sessoes, checkins }) {
               <Icone nome="casa" tamanho={21} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-balance font-bold leading-snug text-petroleo-escuro">Último <span className="whitespace-nowrap">check-in</span> em casa</span>
+              <span className="block text-balance font-extrabold leading-snug text-petroleo-escuro">Último <span className="whitespace-nowrap">check-in</span> em casa</span>
               <span className="mt-0.5 block text-sm text-cinza-600">{formatarData(String(ultimoCheckin.data).slice(0, 10))}</span>
             </span>
             <span className="titulo shrink-0 text-[27px] text-petroleo">{ultimoCheckin.dor}<span className="font-sans text-[15px] font-semibold text-cinza-600">/10</span></span>
@@ -1128,7 +1122,7 @@ function Indicacao({ nome, protocolo }) {
         href={`https://wa.me/?text=${encodeURIComponent(mensagem)}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-6 flex h-14 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl bg-destaque px-5 text-base font-bold text-petroleo-escuro max-[350px]:gap-2 max-[350px]:px-2 max-[350px]:text-[14.5px] sm:mr-3 sm:inline-flex sm:w-auto sm:align-top"
+        className="mt-6 flex h-14 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl bg-destaque px-5 text-base font-extrabold text-petroleo-escuro shadow-acao transition active:scale-[0.98] motion-reduce:transition-none max-[350px]:gap-2 max-[350px]:px-2 max-[350px]:text-[14.5px] sm:mr-3 sm:inline-flex sm:w-auto sm:align-top"
       >
         <Icone nome="whatsapp" tamanho={22} />
         Indicar pelo WhatsApp

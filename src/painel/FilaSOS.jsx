@@ -32,7 +32,7 @@ export default function FilaSOS() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-petroleo-escuro">Fila SOS</h1>
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">Fila SOS</h1>
       <p className="mb-4 text-sm text-cinza-600">Pedidos de retorno prioritário feitos pelo link. A triagem de sinais de alerta foi negativa em todos.</p>
 
       <div className="mb-4 grid grid-cols-3 gap-1 rounded-2xl bg-cinza-100 p-1">
@@ -48,9 +48,12 @@ export default function FilaSOS() {
       </div>
 
       {erro && <p className="text-sm text-alerta">{erro}</p>}
-      {!lista && <Carregando />}
+      {!lista && !erro && <Carregando lista texto="Carregando pedidos..." />}
       {lista && visiveis.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center text-sm text-cinza-600">Nenhum pedido aqui.</div>
+        <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center">
+          <p className="font-bold text-petroleo-escuro">{{ novo: 'Nenhum pedido novo', agendado: 'Nenhum pedido agendado', atendido: 'Nenhum pedido atendido' }[filtro]}</p>
+          <p className="mt-1 text-sm text-cinza-600">{filtro === 'novo' ? 'Quando um paciente pedir retorno pelo link, o pedido aparece aqui.' : 'Mude o status de um pedido para ele aparecer nesta lista.'}</p>
+        </div>
       )}
 
       <ul className="space-y-2">

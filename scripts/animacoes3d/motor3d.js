@@ -146,8 +146,8 @@ function montarProps(grupo, props, pers, pose) {
       for (let i = -4; i <= 4; i++) { const x = i * per - d, m = caixa(26, 0.5, 5, 0x4fa3a0, 0.14, 0.9); m.material.transparent = true; m.material.opacity = 0.75 * Math.max(0, 1 - (Math.abs(x) / 100) ** 2); m.castShadow = false; m.position.set(x, piso + 0.6, 30); if (m.material.opacity > 0.01) add(m) }
     } else if (k === 'parede') {
       const ladoP = pr.length > 2 ? pr[2] : 1
-      const m = caixa(8, 230, frontal ? 110 : 190, 0xeef4f4, 1, 0.95, { emissive: 0xb9d2d2, emissiveIntensity: 0.32 }); m.position.set(pr[1] + 4 * ladoP, piso + 115, frontal ? -26 : -46); add(m)
-      const rod = caixa(9.4, 7, frontal ? 110.5 : 190.5, 0xf6f9f9, 0.6, 0.6); rod.position.set(pr[1] + 4 * ladoP, piso + 3.5, frontal ? -26 : -46); add(rod)
+      const m = caixa(8, 230, frontal ? 110 : 190, 0xdfe9e4, 1, 0.95, { emissive: 0xb7cdc5, emissiveIntensity: 0.22 }); m.position.set(pr[1] + 4 * ladoP, piso + 115, frontal ? -26 : -46); add(m)
+      const rod = caixa(9.4, 7, frontal ? 110.5 : 190.5, 0xffffff, 0.6, 0.6); rod.position.set(pr[1] + 4 * ladoP, piso + 3.5, frontal ? -26 : -46); add(rod)
     } else if (k === 'cadeira') {
       const enc = pers.ctx.encosto, x = enc ? enc.x + 21 : pr[1], f = enc ? 1 : pr.length > 2 ? pr[2] : 1, z = frontal ? -6 : 0, alt = assento ?? piso + 47
       const s1 = caixa(44, 3.2, 46, COR.madeira, 1.5, 0.5); s1.position.set(x, alt - 4, z); add(s1)
@@ -226,20 +226,30 @@ export function criar(canvas, W, H, opcoes = {}) {
   cena.environmentIntensity = 0.5
   cena.add(new THREE.HemisphereLight(0xffffff, 0xb9cccc, 0.7))
   // luz principal (com sombra), preenchimento suave e recorte por trás
-  const sol = new THREE.DirectionalLight(0xfff4e6, 2.7); sol.castShadow = true
-  sol.shadow.mapSize.set(1280, 1280); sol.shadow.radius = 4.4; sol.shadow.blurSamples = 10; sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.5
+  const sol = new THREE.DirectionalLight(0xfff4e6, 2.7); sol.castShadow = !opcoes.semSol
+  sol.shadow.mapSize.set(1536, 1536); sol.shadow.radius = 7; sol.shadow.blurSamples = 14; sol.shadow.intensity = 0.34; sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.5
   Object.assign(sol.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 10, far: 900 })
   cena.add(sol); cena.add(sol.target)
   const recorte = new THREE.DirectionalLight(0xc9f5f2, 2.4); cena.add(recorte); cena.add(recorte.target)
   const lateral = new THREE.DirectionalLight(0xdfeaf5, 0.55); cena.add(lateral); cena.add(lateral.target)
   // estúdio: fundo infinito em degradê, com halo atrás do personagem
   const fundoMat = new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, toneMapped: false, uniforms: { hz: { value: 0.42 } }, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,1.,1.);}',
-    fragmentShader: `varying vec2 q;uniform float hz;void main(){vec2 d=(q-vec2(.5,.56))*vec2(1.15,1.);float r=smoothstep(0.,.78,length(d));vec3 a=vec3(.965,.985,.984),b=vec3(.735,.838,.838);vec3 c=mix(a,b,r);gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
+    fragmentShader: `varying vec2 q;uniform float hz;void main(){vec2 d=(q-vec2(.5,.58))*vec2(1.1,1.);float r=smoothstep(.05,.75,length(d));vec3 a=vec3(1.,1.,.996),b=vec3(.9647,.9686,.9529);vec3 c=mix(a,b,r);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
     #include <colorspace_fragment>
     }` })
   const fundo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fundoMat); fundo.frustumCulled = false; fundo.renderOrder = -10; if (!opcoes.transparente) cena.add(fundo)
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ color: 0x0c3f44, opacity: 0.3 }))
-  piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; if (!opcoes.transparente) cena.add(piso)
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ color: 0x0a383a, opacity: 0.5 }))
+  piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; piso.renderOrder = -8; if (!opcoes.transparente) cena.add(piso)
+  const palco = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 q;void main(){float r=length(q-.5)*2.;float a=1.-smoothstep(.45,1.,r);vec3 c=mix(vec3(.871,.949,.914),vec3(.80,.905,.875),smoothstep(0.,.9,r));c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(pow(c,vec3(2.2)),a*.95);
+    #include <colorspace_fragment>
+    }` }))
+  palco.rotation.x = -Math.PI / 2; palco.renderOrder = -9; if (!opcoes.transparente) cena.add(palco)
+  // sombra de contato: luz a pino sem brilho, só escurece o chão logo abaixo do corpo
+  const contato = new THREE.DirectionalLight(0xffffff, 0.0001); contato.castShadow = !opcoes.semContato
+  contato.shadow.mapSize.set(1024, 1024); contato.shadow.radius = 9; contato.shadow.blurSamples = 14; contato.shadow.bias = -0.0006; contato.shadow.normalBias = 0.5; contato.shadow.intensity = 0.5
+  Object.assign(contato.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 10, far: 900 })
+  cena.add(contato); cena.add(contato.target)
   const camera = new THREE.PerspectiveCamera(26, W / H, 1, 3000)
   const pers = new Personagem(cena)
   const compor = opcoes.ao ? comporAO(renderer, cena, camera, W, H) : null
@@ -254,16 +264,33 @@ export function criar(canvas, W, H, opcoes = {}) {
     cuid.calibrar(c); cuid.g.position.y = pers.ctx.piso - cuid.ctx.piso; cuid.tabelar(c, interpolar)
   }
   const poseCuid = (ex, t) => interpolar(ex.cuid.ini, ex.cuid.fim, t)
-  function luzes(alvo, az) {
+  function luzes(alvo, az, ladoSol) {
     const g = Math.sign(az) || 1
-    sol.target.position.copy(alvo); sol.position.copy(alvo).add(V(-95 * g, 300, 170))
+    sol.target.position.copy(alvo); sol.position.copy(alvo).add(V(ladoSol ? 110 * ladoSol : -70 * g, 330, 150))
+    contato.target.position.copy(alvo); contato.position.copy(alvo).add(V(6, 420, 24))
     recorte.target.position.copy(alvo); recorte.position.copy(alvo).add(V(-150 * g, 170, -240))
     lateral.target.position.copy(alvo); lateral.position.copy(alvo).add(V(260 * g, 60, 120))
   }
   const gRastro = new THREE.Group(); cena.add(gRastro)
   const matsRastro = Array.from({ length: 10 }, (_, i) => new THREE.MeshBasicMaterial({ color: 0xf0a800, toneMapped: false, transparent: true, opacity: 0.4 + 0.06 * i }))
   const geoRastro = new THREE.SphereGeometry(1, 12, 8)
-  let rastro = []
+  let rastro = [], guia = null, resp = null
+  // --- sinais didáticos (protótipo): seta de sentido, balão de respiração, zona que trabalha
+  const COR_SETA = 0xf08a00
+  const matTrilho = new THREE.MeshBasicMaterial({ color: COR_SETA, toneMapped: false, transparent: true, opacity: 0.26, depthWrite: false })
+  const matSeta = new THREE.MeshBasicMaterial({ color: COR_SETA, toneMapped: false, transparent: true, opacity: 0.96 })
+  const gSinais = new THREE.Group(); cena.add(gSinais); cena.add(camera)
+  const texDisco = (c0, c1) => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, c0); gr.addColorStop(0.62, c1); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t }
+  const spBalao = new THREE.Sprite(new THREE.SpriteMaterial({ map: texDisco('rgba(120,205,255,.95)', 'rgba(70,165,235,.55)'), transparent: true, depthTest: false, toneMapped: false })); spBalao.renderOrder = 20; spBalao.visible = false; cena.add(spBalao)
+  const spZona = new THREE.Sprite(new THREE.SpriteMaterial({ map: texDisco('rgba(255,120,60,.95)', 'rgba(255,140,70,.5)'), transparent: true, depthTest: false, toneMapped: false })); spZona.renderOrder = 19; spZona.visible = false; cena.add(spZona)
+  const rotulo = (txt, cor, sobe) => { const cv = document.createElement('canvas'); cv.width = 640; cv.height = 160; const g = cv.getContext('2d'); g.fillStyle = cor; g.beginPath(); g.roundRect(4, 4, 632, 152, 76); g.fill(); g.fillStyle = '#fff'; g.font = '700 74px system-ui, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(txt, 150, 84)
+    g.lineWidth = 13; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.beginPath(); const y0 = sobe ? 112 : 48, y1 = sobe ? 48 : 112, k = sobe ? 26 : -26; g.moveTo(88, y0); g.lineTo(88, y1); g.moveTo(62, y1 + k); g.lineTo(88, y1); g.lineTo(114, y1 + k); g.stroke()
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); sp.renderOrder = 30; sp.visible = false; camera.add(sp); return sp }
+  const rotIns = rotulo('Puxe o ar', '#1f7fc4', true), rotExp = rotulo('Solte o ar', '#0e5c62', false)
+  const CENTRAIS = new Set(['pelvis', 'ombro', 'quadrilN', 'quadrilF', 'ombroN', 'ombroF'])
+  const pontoGuia = (k) => { const p = pers.pontoJunta(k)
+    if (CENTRAIS.has(k)) return p.addScaledVector(camera.position.clone().sub(p).normalize(), 30) // junta do tronco: seta à frente do corpo, do lado da câmera
+    const c = pers.pontoJunta('pelvis').lerp(pers.pontoJunta('ombro'), 0.5), d = p.clone().sub(c); return p.addScaledVector(d.normalize(), 9) }
 
   function enquadrar(ex) {
     pers.calibrar(ex); if (!ex.ciclo) pers.tabelar(ex, interpolar); prepararCuidador(ex); piso.position.y = pers.ctx.piso
@@ -294,6 +321,9 @@ export function criar(canvas, W, H, opcoes = {}) {
     for (const k of CAND) { const d = pi[k].distanceTo(pf[k]) * peso(k); if (d > dm) { dm = d; melhor = k } }
     const nR = Math.max(6, Math.min(14, Math.round(dm / 5)))
     if (ex.ciclo || ex.foco) melhor = null
+    const melhorJ = melhor; melhor = null
+    const a0 = ex.ini.x?.ar ?? 0, a1 = ex.fim.x?.ar ?? 0
+    resp = !ex.ciclo && ex.resp !== false && Math.abs(a1 - a0) > 0.6 ? { a0, a1 } : null
     if (melhor) for (let i = 0; i <= nR; i++) {
       const t = i / nR; pers.aplicar(interpolar(ex.ini, ex.fim, t)); rastro.push({ t, p: pers.pontoJunta(melhor) })
     }
@@ -322,24 +352,67 @@ export function criar(canvas, W, H, opcoes = {}) {
     // parede à direita do corpo: olha pelo outro lado para não esconder o paciente
     if ([...ex.props, ...ex.props_fim].some((p) => p[0] === 'parede' && p[1] > c.x)) az = -az
     if (ex.az != null) az = ex.az
-    camera.position.set(c.x + d * Math.sin(az), alvo.y + d * (ex.elev ?? (ex.foco ? 0.05 : 0.19)), d * Math.cos(az))
+    camera.position.set(c.x + d * Math.sin(az), alvo.y + d * (ex.elev ?? (ex.foco ? 0.05 : s.x > 1.5 * s.y ? 0.27 : 0.19)), d * Math.cos(az))
     camera.lookAt(alvo)
-    luzes(alvo, az)
+    const par = [...ex.props, ...ex.props_fim].find((p) => p[0] === 'parede') // sol sempre do lado aberto: a parede não escurece o paciente nem o chão
+    luzes(alvo, az, par ? (par[1] > c.x ? -1 : 1) : 0)
+    palco.position.set(c.x, pers.ctx.piso + 0.02, 0); palco.scale.setScalar(altura * camera.aspect * 0.5)
     enq = { alvo }
+    guia = null
+    { const k = ex.ciclo ? null : (ex.seta && ex.seta[0]) || melhorJ
+      if (k && !ex.semSeta) { const N = 26, pp = []; for (let i = 0; i <= N; i++) { pers.aplicar(interpolar(ex.ini, ex.fim, i / N)); pp.push(pontoGuia(k)) }
+        let L = 0; for (let i = 1; i <= N; i++) L += pp[i].distanceTo(pp[i - 1])
+        if (L > 16) guia = { pp, L, N } } }
   }
 
-  function desenhar(ex, pose, faseAnel = 0, propsFim = false) {
-    pers.aplicar(pose); if (ex.cuid) cuid.aplicar(poseCuid(ex, pose === ex.ini ? 0 : pose === ex.fim ? 1 : pose._t ?? 0))
+  function sinais(ex, pose, t, fase, sentido) {
+    for (const c of [...gSinais.children]) { c.geometry.dispose(); gSinais.remove(c) }
+    if (guia) {
+      const { pp, N } = guia, CAB = 8.5
+      const tubo = (pts, r, mat) => { if (pts.length < 2) return; const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 3), r, 10), mat); gSinais.add(m) }
+      // corta a ponta para caber a cabeça da seta
+      let fimI = N, rest = CAB; while (fimI > 1 && rest > 0) { rest -= pp[fimI].distanceTo(pp[fimI - 1]); fimI-- }
+      const corpo = pp.slice(0, fimI + 1)
+      tubo(corpo, 0.7, matTrilho)
+      const ate = Math.min(fimI, t * N), i0 = Math.floor(ate), cheio = corpo.slice(0, i0 + 1); if (ate > i0 && i0 < fimI) cheio.push(pp[i0].clone().lerp(pp[i0 + 1], ate - i0))
+      if (t > 0.02) tubo(cheio, 1.25, matSeta)
+      const dir = pp[N].clone().sub(pp[fimI]).normalize(), pulso = t >= 1 ? 1 + 0.16 * Math.sin(fase * 2 * Math.PI) : 1
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(3.6 * pulso, CAB, 24), matSeta); cone.position.copy(pp[fimI]).addScaledVector(dir, CAB / 2); cone.quaternion.setFromUnitVectors(V(0, 1, 0), dir); gSinais.add(cone)
+    }
+    // respiração: balão sobre o abdome (cresce ao puxar o ar) + rótulo fixo no canto
+    spBalao.visible = rotIns.visible = rotExp.visible = false
+    if (resp) {
+      const ar = pose.x?.ar ?? 0, lo = Math.min(resp.a0, resp.a1), hi = Math.max(resp.a0, resp.a1), u = (ar - lo) / (hi - lo)
+      const c = pers.pontoJunta('pelvis').lerp(pers.pontoJunta('ombro'), 0.42).addScaledVector(pers.frente, 16)
+      spBalao.position.copy(c); spBalao.scale.setScalar(17 + 21 * u); spBalao.material.opacity = 0.34 + 0.3 * u; spBalao.visible = true
+      const puxa = (resp.a1 - resp.a0) * (sentido || 1) > 0, sp = puxa ? rotIns : rotExp
+      const h = 100 * Math.tan(camera.fov * Math.PI / 360), w = h * camera.aspect, alt = h * 0.2
+      sp.scale.set(alt * 4, alt, 1); sp.position.set(-w + alt * 2 + h * 0.07, -h + alt / 2 + h * 0.07, -100); sp.visible = !window.SEM_ROTULO
+    }
+    // zona que trabalha: aparece ao chegar e pulsa enquanto segura
+    spZona.visible = false
+    if (ex.zona) {
+      const [ja, jb, f, raio] = ex.zona, k = Math.max(0, Math.min(1, (t - 0.55) / 0.4)), e = k * k * (3 - 2 * k)
+      if (e > 0.01) { spZona.position.copy(pers.pontoJunta(ja).lerp(pers.pontoJunta(jb), f)); spZona.scale.setScalar(raio * 2 * (t >= 1 ? 1 + 0.1 * Math.sin(fase * 2 * Math.PI) : 1)); spZona.material.opacity = 0.46 * e; spZona.visible = true }
+    }
+  }
+  function desenhar(ex, pose, faseAnel = 0, propsFim = false, vida = 0, sentido = 1) {
+    const tP = pose === ex.ini ? 0 : pose === ex.fim ? 1 : pose._t ?? 0
+    // respiração de fundo: só infla barriga e costelas (não mexe em osso nenhum); _t explícito porque a pose vira cópia
+    const comAr = (p, t) => vida ? { ...p, _t: t, x: { ...(p.x || {}), ar: (p.x?.ar || 0) + vida } } : p
+    if (vida && !ex.ciclo) pose = comAr(pose, tP)
+    pers.aplicar(pose); if (ex.cuid) cuid.aplicar(comAr(poseCuid(ex, tP), tP))
     montarProps(gProps, [...ex.props, ...(propsFim ? ex.props_fim.filter((p) => p[0] !== 'aperto') : [])], pers, pose)
     if (ex.cuid) gPropsC.position.copy(cuid.g.position); montarProps(gPropsC, ex.cuid?.props || [], ex.cuid ? cuid : pers, pose)
     aneis(gAneis, propsFim ? ex.props_fim : [], pers, faseAnel)
     while (gRastro.children.length) gRastro.remove(gRastro.children[0])
-    const tAtual = rastro.length ? Math.max(0, Math.min(1, pose === ex.ini ? 0 : pose === ex.fim ? 1 : (pose._t ?? 0))) : 0
+    const tAtual = rastro.length ? Math.max(0, Math.min(1, tP)) : 0
     for (const r of rastro) {
       if (r.t > tAtual + 1e-6 || r.t === 0) continue
       const idade = Math.min(1, (tAtual - r.t) / 0.7)
       const m = new THREE.Mesh(geoRastro, matsRastro[Math.round((1 - idade) * 9)]); m.position.copy(r.p); m.scale.setScalar(0.9 + 0.5 * (1 - idade)); gRastro.add(m)
     }
+    sinais(ex, pose, tP, faseAnel, sentido)
     if (compor) compor.render(); else renderer.render(cena, camera)
   }
   // Marcos anatômicos projetados na imagem (0 a 1000), para a marcação de demonstração.

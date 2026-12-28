@@ -66,8 +66,10 @@ export default function AbaExercicios({ pacienteId }) {
       <EditorProtocolo pacienteId={pacienteId} exercicios={itens} />
 
       {itens.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center text-sm text-cinza-600">
-          Nenhum exercício prescrito.
+        <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center">
+          <Icone nome="prancheta" tamanho={28} className="mx-auto text-petroleo" />
+          <p className="mt-2 font-bold text-petroleo-escuro">Nenhum exercício prescrito</p>
+          <p className="mt-1 text-sm text-cinza-600">Use Adicionar para montar a prescrição para casa. Ela aparece no link do paciente.</p>
         </div>
       )}
 

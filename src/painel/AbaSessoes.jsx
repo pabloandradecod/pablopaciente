@@ -40,8 +40,10 @@ export default function AbaSessoes({ pacienteId, paciente }) {
       <Checkins pacienteId={pacienteId} />
 
       {sessoes.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center text-sm text-cinza-600">
-          Nenhuma sessão registrada.
+        <div className="rounded-2xl border border-dashed border-cinza-200 bg-white p-8 text-center">
+          <Icone nome="coluna" tamanho={28} className="mx-auto text-petroleo" />
+          <p className="mt-2 font-bold text-petroleo-escuro">Nenhuma sessão registrada</p>
+          <p className="mt-1 text-sm text-cinza-600">Use Nova sessão para registrar a primeira, com a dor antes e depois e os segmentos marcados.</p>
         </div>
       )}
 
@@ -55,7 +57,7 @@ export default function AbaSessoes({ pacienteId, paciente }) {
               <div className="flex items-center justify-between">
                 <span className="font-semibold">{formatarData(s.data)}</span>
                 <span className="flex items-center gap-1 text-sm text-cinza-600">
-                  Dor {s.dor_antes ?? '–'} <Icone nome="seta" tamanho={14} /> {s.dor_depois ?? '–'}
+                  Dor {s.dor_antes ?? '–'} <Icone nome="para" tamanho={14} /> {s.dor_depois ?? '–'}
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap gap-1">
@@ -126,7 +128,7 @@ function PlanoTratamento({ paciente, feitas }) {
         <Campo id="plano-sessoes" type="number" min="1" max="60" rotulo="Número de sessões" placeholder="Ex.: 8" value={plano.plano_sessoes} onChange={(e) => setPlano({ ...plano, plano_sessoes: e.target.value })} />
         <div>
           <label htmlFor="plano-freq" className="mb-1.5 block text-sm font-semibold text-tinta">Frequência</label>
-          <select id="plano-freq" value={plano.plano_frequencia} onChange={(e) => setPlano({ ...plano, plano_frequencia: e.target.value })} className="h-12 w-full rounded-xl border border-cinza-200 bg-white px-3 text-[15px] focus:border-petroleo focus:outline-none">
+          <select id="plano-freq" value={plano.plano_frequencia} onChange={(e) => setPlano({ ...plano, plano_frequencia: e.target.value })} className="h-11 w-full rounded-xl border border-cinza-200 bg-white px-3.5 text-[15px] text-tinta focus:border-petroleo focus:outline-none focus:ring-2 focus:ring-petroleo/15">
             {FREQUENCIAS.map((f) => <option key={f}>{f}</option>)}
           </select>
         </div>
@@ -143,7 +145,12 @@ function PlanoTratamento({ paciente, feitas }) {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <Botao onClick={salvar} carregando={salvando} icone="check" className="shrink-0">Salvar plano</Botao>
-        {msg && <span className={`text-sm font-medium ${/salvo|removido/.test(msg) ? 'text-ok' : 'text-alerta'}`}>{msg}</span>}
+        {msg && (
+          <span key={msg} role="status" className={`aviso-surge inline-flex items-center gap-1.5 text-sm font-semibold ${/salvo|removido/.test(msg) ? 'text-ok' : 'text-alerta'}`}>
+            {/salvo|removido/.test(msg) && <Icone nome="check" tamanho={16} />}
+            {msg}
+          </span>
+        )}
       </div>
     </Card>
   )

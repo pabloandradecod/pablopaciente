@@ -100,7 +100,12 @@ export default function Configuracoes() {
         <Campo id="termo-versao" rotulo="Versão do termo" dica="(mude sempre que alterar o texto)" value={cfg.termo_versao || ''} onChange={(e) => setCfg({ ...cfg, termo_versao: e.target.value })} />
         <div className="flex items-center gap-3">
           <Botao onClick={salvarTextos} icone="check">Salvar textos</Botao>
-          {msg && <span className={`text-sm font-medium ${msg.includes('salvos') ? 'text-ok' : 'text-alerta'}`}>{msg}</span>}
+          {msg && (
+            <span key={msg} role="status" className={`aviso-surge inline-flex items-center gap-1.5 text-sm font-semibold ${msg.includes('salvos') ? 'text-ok' : 'text-alerta'}`}>
+              {msg.includes('salvos') && <Icone nome="check" tamanho={16} />}
+              {msg}
+            </span>
+          )}
         </div>
       </Card>
 

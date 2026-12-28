@@ -58,7 +58,7 @@ export default function FichaPaciente() {
 
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-petroleo-escuro">{p.nome}</h1>
+          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-petroleo-escuro sm:text-[28px]">{p.nome}</h1>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-cinza-600">
             <span>{idade(p.data_nascimento)} anos</span>
             <span>{formatarTelefone(p.whatsapp)}</span>
@@ -73,7 +73,7 @@ export default function FichaPaciente() {
         <Botao para={`/painel/pacientes/${id}/editar`} variante="secundario" tamanho="sm" icone="editar">Editar</Botao>
       </div>
 
-      <div className="mb-5 sem-barra flex gap-1 overflow-x-auto rounded-2xl bg-cinza-100 p-1">
+      <div className="sticky top-[68px] z-20 mb-5 sem-barra flex gap-1 overflow-x-auto rounded-2xl bg-cinza-100 p-1 shadow-[0_0_0_6px_var(--color-cinza-50)]">
         {ABAS.map((a) => (
           <button
             key={a.id}

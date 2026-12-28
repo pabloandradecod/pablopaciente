@@ -46,7 +46,7 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
 
   const n = st.semanas.length
   return (
-    <div className="relative overflow-hidden rounded-[20px] bg-petroleo-escuro p-6 text-white max-[350px]:p-5">
+    <div className="relative overflow-hidden rounded-[20px] bg-petroleo-escuro p-6 text-white shadow-palco max-[350px]:p-5">
       <div className="relative">
         <div className="flex items-baseline justify-between gap-3">
           <span className="apoio text-[16px] leading-snug text-destaque">Seu protocolo</span>
@@ -115,7 +115,7 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
           <div className="mt-5">
             {st.hojeFeito ? (
               <div className="flex items-center gap-3 rounded-2xl bg-white/10 p-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#3DDC97] text-[#06272a]">
+                <span className="confirma-feito flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-destaque text-petroleo-escuro">
                   <Icone nome="check" tamanho={22} espessura={3} />
                 </span>
                 <div className="min-w-0 flex-1">

@@ -53,17 +53,34 @@ export function Capa({ titulo, sub }) {
 // Abas em linha, com o fio dourado embaixo da escolhida. Cabem as quatro sem cortar.
 export function Abas({ itens, atual, aoEscolher, ...p }) {
   const tabs = atual !== undefined
+  const caixa = useRef(null)
+  const [marca, setMarca] = useState(null)
+  // Mede a aba escolhida para o fio deslizar até ela (só transform). Mede de novo se a tela ou a fonte mudar.
+  useEffect(() => {
+    let vivo = true
+    const medir = () => {
+      const b = vivo && caixa.current?.querySelector('[aria-selected="true"]')
+      if (b) setMarca({ x: b.offsetLeft + 6, l: Math.max(0, b.offsetWidth - 12) })
+    }
+    medir()
+    window.addEventListener('resize', medir)
+    document.fonts?.ready?.then(medir)
+    return () => {
+      vivo = false
+      window.removeEventListener('resize', medir)
+    }
+  }, [atual, itens.length])
   return (
-    <div className="sem-barra -mx-5 mb-5 flex justify-between gap-1 overflow-x-auto border-b border-cinza-200 px-4" {...(tabs ? { role: 'tablist' } : { 'aria-label': 'Ir para' })} {...p}>
+    <div ref={caixa} className="sem-barra relative -mx-5 mb-5 flex justify-between gap-1 overflow-x-auto border-b border-cinza-200 px-4" {...(tabs ? { role: 'tablist' } : { 'aria-label': 'Ir para' })} {...p}>
       {itens.map(([id, t]) => {
         const sel = atual === id
         return (
           <button key={id} type="button" {...(tabs ? { role: 'tab', 'aria-selected': sel } : {})} onClick={() => aoEscolher(id)} className={`relative h-12 shrink-0 whitespace-nowrap px-1.5 text-[14.5px] max-[350px]:px-1 max-[350px]:text-[12.5px] font-bold transition-colors ${sel ? 'text-petroleo-escuro' : tabs ? 'text-cinza-600' : 'text-petroleo'}`}>
             {t}
-            {sel && <span aria-hidden="true" className="fio absolute inset-x-1.5 -bottom-px !h-[3px]" />}
           </button>
         )
       })}
+      {tabs && marca && <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-[3px] w-px origin-left bg-fio transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ transform: `translateX(${marca.x}px) scaleX(${marca.l})` }} />}
     </div>
   )
 }
@@ -101,11 +118,14 @@ export function capaDe(e) {
 }
 export function Quadro({ e, n, feito, className = '' }) {
   const [falhou, setFalhou] = useState(false)
+  const [pronta, setPronta] = useState(false)
+  // Só salta o check de quem ficou feito agora; quem já chegou feito aparece pronto.
+  const [nasceuFeito] = useState(!!feito)
   const src = falhou ? null : capaDe(e)
   return (
-    <span className={`relative block shrink-0 overflow-hidden rounded-[10px] ${src ? 'bg-[#e9efee]' : 'bg-petroleo-escuro'} ${className}`}>
-      {src ? <img src={src} alt="" loading="lazy" draggable="false" onError={() => setFalhou(true)} className={`absolute inset-0 h-full w-full object-cover ${e.video_path ? 'scale-[1.45]' : ''}`} /> : <span className="titulo absolute inset-0 flex items-center justify-center text-[26px] text-destaque">{n}</span>}
-      {feito && <span className="absolute inset-0 flex items-center justify-center bg-petroleo-escuro/35"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-destaque text-petroleo-escuro"><Icone nome="check" tamanho={18} espessura={3} /></span></span>}
+    <span className={`relative block shrink-0 overflow-hidden rounded-[10px] ${src ? 'bg-[#e9efee]' : 'bg-petroleo-escuro'} ${src && !pronta ? 'brilho-espera' : ''} ${className}`}>
+      {src ? <img src={src} alt="" loading="lazy" draggable="false" onLoad={() => setPronta(true)} onError={() => setFalhou(true)} className={`absolute inset-0 h-full w-full object-cover ${e.video_path ? 'scale-[1.45]' : ''}`} /> : <span className="titulo absolute inset-0 flex items-center justify-center text-[26px] text-destaque">{n}</span>}
+      {feito && <span className="absolute inset-0 flex items-center justify-center bg-petroleo-escuro/35"><span className={`${nasceuFeito ? '' : 'confirma-feito '}flex h-8 w-8 items-center justify-center rounded-full bg-destaque text-petroleo-escuro`}><Icone nome="check" tamanho={18} espessura={3} /></span></span>}
     </span>
   )
 }
@@ -122,7 +142,7 @@ export function Tira({ exercicios, feitos, aoAbrir }) {
     tira.scrollTo({ left: tira.children[prox - 1].offsetLeft - tira.children[0].offsetLeft, behavior: calmo ? 'auto' : 'smooth' })
   }, [exercicios, feitos])
   return (
-    <ol ref={ref} className="sem-barra -mx-6 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6" aria-label="Exercícios de hoje">
+    <ol ref={ref} className="lista-entra sem-barra -mx-6 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6" aria-label="Exercícios de hoje">
       {exercicios.map((e, k) => {
         const feito = feitos.includes(e.nome)
         return (

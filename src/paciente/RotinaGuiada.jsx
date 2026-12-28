@@ -390,7 +390,7 @@ export default function RotinaGuiada({ inicio = null, exercicios, postura, nome,
   const dificuldade = e && linkWhatsapp(WHATSAPP_CONSULTORIO, `Oi, Dr. Pablo! Aqui é ${nome}. Tive dificuldade no exercício "${e.nome}".`)
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-papel" role="dialog" aria-modal="true" aria-label="Rotina de hoje">
+    <div className="fundo-surge fixed inset-0 z-50 flex flex-col bg-papel" role="dialog" aria-modal="true" aria-label="Rotina de hoje">
       {/* Barra do topo */}
       <div className="border-b border-cinza-200 pb-2.5 pt-[max(12px,env(safe-area-inset-top))]">
         <div className="mx-auto grid max-w-lg grid-cols-[1fr_auto_1fr] items-center gap-2 px-5">
@@ -480,7 +480,7 @@ export default function RotinaGuiada({ inicio = null, exercicios, postura, nome,
               <button
                 type="button"
                 onClick={marcarFeito}
-                className="mt-4 flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-destaque text-base font-bold text-petroleo-escuro transition active:scale-[0.98] max-[350px]:text-[15px]"
+                className="mt-4 flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro shadow-acao transition active:scale-[0.98] max-[350px]:text-[15px]"
               >
                 <Icone nome="check" tamanho={20} espessura={2.6} />
                 {feitos.includes(e.nome) ? 'Feito. Ir para o próximo' : 'Marcar exercício como feito'}

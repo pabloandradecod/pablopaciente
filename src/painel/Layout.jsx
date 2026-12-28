@@ -76,7 +76,7 @@ function LayoutAutenticado() {
                 title={i.rotulo}
                 className={({ isActive }) =>
                   `relative flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-semibold transition ${
-                    isActive ? 'bg-white/12 text-white' : 'text-white/75 hover:text-white'
+                    isActive ? "bg-white/12 text-white after:absolute after:inset-x-2.5 after:-bottom-[14px] after:h-[3px] after:rounded-t-full after:bg-destaque after:content-['']" : 'text-white/75 hover:bg-white/5 hover:text-white'
                   }`
                 }
               >
@@ -105,7 +105,7 @@ function LayoutAutenticado() {
             to={i.para}
             end={i.fim}
             className={({ isActive }) =>
-              `relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-2.5 text-[9.5px] font-semibold tracking-tight ${isActive ? 'text-petroleo' : 'text-cinza-600'}`
+              `relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-2.5 text-[9.5px] font-semibold tracking-tight ${isActive ? "text-petroleo-escuro before:absolute before:inset-x-3 before:top-0 before:h-[3px] before:rounded-b-full before:bg-destaque before:content-['']" : 'text-cinza-600'}`
             }
           >
             <Icone nome={i.icone} tamanho={22} />

@@ -90,13 +90,13 @@ export default function Retornos() {
           return (
             <section key={g.categoria} id={`ret-${g.categoria}`} className="scroll-mt-20">
               <h2 className="flex items-center gap-2 font-bold text-petroleo-escuro">
-                <span className={`h-2.5 w-2.5 rounded-full ${COR[g.cor].split(' ')[0]}`} style={g.cor === 'alerta' ? { background: '#D9483B' } : undefined} />
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${{ alerta: 'bg-alerta', destaque: 'bg-destaque', petroleo: 'bg-petroleo', cinza: 'bg-cinza-400' }[g.cor] || 'bg-cinza-400'}`} />
                 {g.titulo}
               </h2>
               <p className="mb-2 text-xs text-cinza-600">{g.descricao}</p>
               <ul className="space-y-2">
                 {pendentes.map((item) => (
-                  <li key={item.paciente.id} className="rounded-2xl border border-cinza-100 bg-white p-4">
+                  <li key={item.paciente.id} className="rounded-2xl border border-cinza-100 bg-white p-4 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <Link to={`/painel/pacientes/${item.paciente.id}`} className="font-bold text-tinta hover:text-petroleo">
@@ -119,7 +119,7 @@ export default function Retornos() {
                       <summary className="cursor-pointer font-semibold text-cinza-600">Ver mensagem</summary>
                       <p className="mt-1 rounded-xl bg-cinza-50 p-2.5 leading-relaxed text-tinta">{mensagemRetorno(item)}</p>
                     </details>
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="mt-3 flex flex-wrap gap-2 md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0 md:flex-nowrap">
                       <Botao tamanho="sm" icone="whatsapp" onClick={() => contatar(item, true)}>Chamar no WhatsApp</Botao>
                       <Botao tamanho="sm" variante="fantasma" icone="check" onClick={() => contatar(item, false)}>Já falei</Botao>
                     </div>

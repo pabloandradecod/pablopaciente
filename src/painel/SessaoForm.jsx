@@ -86,7 +86,7 @@ export default function SessaoForm() {
         {s.id && (
           <Botao
             tamanho="lg"
-            variante="secundario"
+            variante="perigoSuave"
             className="shadow-lg"
             aria-label="Excluir sessão"
             onClick={async () => {

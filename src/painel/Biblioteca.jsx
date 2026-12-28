@@ -79,7 +79,7 @@ export default function Biblioteca() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-petroleo-escuro">Exercícios</h1>
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">Exercícios</h1>
       <div className="my-4 grid grid-cols-2 gap-1 rounded-2xl bg-cinza-100 p-1">
         {[
           ['pablo', 'Exercícios do Dr. Pablo'],

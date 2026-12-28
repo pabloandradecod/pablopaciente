@@ -45,3 +45,13 @@ As poses ficam em `scripts/desenhos/complemento.py`. O campo `x` da pose traz os
 `foco` (câmera de perto), `ciclo` (caminhada) e `cuid` (cuidador em cena, de uniforme claro).
 Quem liga a animação ao exercício é `src/lib/animacoes.js`; as fotos originais seguem intactas no cadastro.
 Conferência: `node scripts/auditar-animacoes.mjs exercicios.json` (falha se algum exercício ficar sem movimento ou sem arquivo).
+
+## Aparência, ritmo e sinais (dezembro de 2026)
+
+- **Cenário:** fundo na cor do papel do portal (`#F6F7F3`), chão em elipse verde-clara e sombra de contato sob os apoios. O quadro do vídeo no site (`MidiaExercicio.jsx`) usa a mesma cor de fundo: se mudar uma, mude a outra.
+- **Ritmo** (`render.cjs`): curva de mínimo solavanco; ida 1,6 s e volta 1,9 s. Três ritmos, escolhidos pelo nome do exercício nas listas `SEGURA` (para 2,2 s no fim) e `VAIVEM` (contínuo); o resto é repetição. `tempo=[parado, ida, fim, volta]` no catálogo vale mais que a lista.
+- **Respiração de fundo:** o boneco respira de leve o tempo todo (extra `ar`), então cada quadro é único e o render completo leva cerca de 1h30 em 4 processos.
+- **Seta de sentido:** laranja, com trilho, no lugar do rastro de pontos. `seta=[junta]` escolhe a junta seguida; `semSeta` desliga.
+- **Exercícios de respiração:** balão sobre o abdome e rótulo "Puxe o ar / Solte o ar". As capas saem sem o rótulo.
+- **Plano fechado:** `foco=[dx, dy, altura]`, relativo à cabeça, para movimentos pequenos (pescoço, pé, pelve).
+- **Conferir:** `node render.cjs <pasta> <slugs> fases 800 600` gera 7 quadros por exercício. `RETOMA=1` pula quem já tem MP4 na pasta de saída.

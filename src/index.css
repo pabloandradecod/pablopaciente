@@ -160,6 +160,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @keyframes confirma-feito { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .confirma-feito { animation: none; } }
 
+/* Painel: retorno de salvar (sucesso ou erro) ao lado do botão */
+@media (prefers-reduced-motion: no-preference) {
+  .aviso-surge { animation: aviso-surge .24s cubic-bezier(.2,.8,.2,1) backwards; }
+}
+@keyframes aviso-surge { from { opacity: 0; transform: translateY(4px); } }
+
 /* ---------- Pablo Paciente 2.0 ---------- */
 .ceu-estrela { animation: ceu-estrela 3.6s ease-in-out infinite; }
 @keyframes ceu-estrela { 0%, 100% { opacity: .9; } 50% { opacity: .2; } }
@@ -350,8 +356,68 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media screen and (min-width: 360px) {
   :where(.portal main) :where(.text-xs, [class*="text-[10"], [class*="text-[11"], [class*="text-[12px]"]):where(:not(.uppercase, .whitespace-nowrap)) { font-size: 13px; }
 }
+/* ---------- Sistema de movimento do portal: três durações, três curvas, uma regra para cada gesto ---------- */
+:root {
+  --mov-rapido: .16s; /* resposta ao toque */
+  --mov: .24s; /* troca de estado, fundo que escurece, saída */
+  --mov-lento: .4s; /* entrada de folha, tela cheia e lista */
+  --curva-saida: cubic-bezier(.2,.8,.2,1); /* a curva do portal: chega rápido e assenta */
+  --curva-entrada: cubic-bezier(.6,0,.8,.3); /* quem vai embora acelera */
+  --curva-mola: cubic-bezier(.2,.9,.3,1.3); /* confirmação, com um leve passar do ponto */
+}
+/* Todo "transition" do Tailwind dentro do portal usa a mesma duração e a mesma curva. O painel fica como está. */
+.portal { --default-transition-duration: var(--mov-rapido); --default-transition-timing-function: var(--curva-saida); }
+@layer base {
+  /* Resposta ao toque em tudo que se aperta. Fica na camada base: quem já tem active:scale-* ou transition-* continua mandando. */
+  /* Fora: botões que cobrem um quadro inteiro (.inset-0, a capa do vídeo do exercício), para a figura não encolher. */
+  @media (prefers-reduced-motion: no-preference) {
+    .portal :where(button, a[href], summary):where(:not(:disabled, .inset-0)) { transition: scale var(--mov-rapido) var(--curva-saida); }
+    .portal :where(button, a[href], summary):where(:not(:disabled, .inset-0)):active { scale: .97; }
+    :root:has(.portal) [role="dialog"] :where(button, a[href], summary):where(:not(:disabled, .inset-0)) { transition: scale var(--mov-rapido) var(--curva-saida); }
+    :root:has(.portal) [role="dialog"] :where(button, a[href], summary):where(:not(:disabled, .inset-0)):active { scale: .97; }
+  }
+}
+/* As telas cheias e folhas ficam fora de .portal. Sem :has (iOS 15.0 a 15.3) elas só mantêm o padrão antigo. */
+/* Fica longe da regra de .portal de propósito: vizinhas e iguais, o compilador juntaria as duas e o iOS 15 perderia ambas. */
+:root:has(.portal) [role="dialog"] { --default-transition-duration: var(--mov-rapido); --default-transition-timing-function: var(--curva-saida); }
+@layer components {
+  /* Espera de imagem: o quadro já tem a cor de fundo; o brilho só passa por cima enquanto a figura não chega. */
+  .brilho-espera { position: relative; overflow: hidden; }
+}
+@keyframes brilho-espera { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes lista-entra { from { opacity: 0; transform: translateX(18px); } }
+@keyframes fundo-surge { from { opacity: 0; } }
+@keyframes fundo-some { to { opacity: 0; } }
+@keyframes folha-sobe { from { transform: translateY(100%); } }
+@keyframes folha-surge { from { opacity: 0; transform: translateY(20px) scale(.97); } }
+@keyframes folha-desce { to { transform: translateY(100%); } }
+@keyframes folha-some { to { opacity: 0; transform: translateY(12px) scale(.98); } }
+@media (prefers-reduced-motion: no-preference) {
+  .brilho-espera::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 20%, var(--brilho, rgba(255,255,255,.6)) 50%, transparent 80%); animation: brilho-espera 1.4s ease-in-out infinite; }
+  /* Lista que entra em fila: cada item 50 ms depois do anterior. "backwards": nada fica com transform depois. */
+  .lista-entra > * { animation: lista-entra var(--mov-lento) var(--curva-saida) .46s backwards; }
+  .lista-entra > :nth-child(1) { animation-delay: .16s; }
+  .lista-entra > :nth-child(2) { animation-delay: .21s; }
+  .lista-entra > :nth-child(3) { animation-delay: .26s; }
+  .lista-entra > :nth-child(4) { animation-delay: .31s; }
+  .lista-entra > :nth-child(5) { animation-delay: .36s; }
+  .lista-entra > :nth-child(6) { animation-delay: .41s; }
+  /* Folha: o fundo escurece e a folha sobe da borda de baixo; em tela larga ela surge no centro. */
+  .fundo-surge { animation: fundo-surge var(--mov) linear backwards; }
+  .folha-sobe { animation: folha-sobe var(--mov-lento) var(--curva-saida) backwards; }
+  /* Saída: "forwards" só aqui, porque o elemento é removido em seguida e não guarda nenhuma tela fixa dentro. */
+  .fundo-some { animation: fundo-some var(--mov) linear forwards; }
+  .folha-desce { animation: folha-desce var(--mov) var(--curva-entrada) forwards; }
+  @media (min-width: 640px) {
+    .folha-sobe { animation-name: folha-surge; }
+    .folha-desce { animation-name: folha-some; }
+  }
+}
 /* Área de toque de 44px em todos os botões da rotina guiada */
 [role="dialog"][aria-label="Rotina de hoje"] :is(button, a) { min-height: 44px; }
 /* Lâmpadas do cordão de Natal continuam redondas quando o céu ocupa a tela larga */
 @media (min-width: 640px) { .portal .natal-luz { transform-box: fill-box; transform-origin: center; transform: scaleX(.6); } }
 @media (min-width: 1024px) { .portal .natal-luz { transform: scaleX(.36); } }
+/* Barra inferior: o ícone da aba escolhida pousa no lugar */
+@keyframes aba-icone { from { opacity: .4; transform: translateY(5px) scale(.8); } }
+@media (prefers-reduced-motion: no-preference) { .aba-icone { animation: aba-icone .32s cubic-bezier(.2,.8,.2,1) backwards; } }

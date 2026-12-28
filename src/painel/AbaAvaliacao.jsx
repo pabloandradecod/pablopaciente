@@ -73,7 +73,12 @@ export default function AbaAvaliacao({ pacienteId, paciente }) {
       </Card>
       <div className="flex items-center gap-3">
         <Botao onClick={salvar} carregando={salvando} icone="check">Salvar avaliação</Botao>
-        {msg && <span className={`text-sm font-medium ${msg.includes('salva') ? 'text-ok' : 'text-alerta'}`}>{msg}</span>}
+        {msg && (
+          <span key={msg} role="status" className={`aviso-surge inline-flex items-center gap-1.5 text-sm font-semibold ${msg.includes('salva') ? 'text-ok' : 'text-alerta'}`}>
+            {msg.includes('salva') && <Icone nome="check" tamanho={16} />}
+            {msg}
+          </span>
+        )}
       </div>
       {av.id && <p className="text-xs text-cinza-600">Avaliação de {formatarData(av.data)}. Os campos podem ser ajustados em Ajustes.</p>}
       {paciente && <GerarExercicios key={pacienteId} paciente={paciente} campos={campos} avaliacao={av} aoSalvar={() => setVersaoRel((v) => v + 1)} />}

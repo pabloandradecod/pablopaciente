@@ -94,7 +94,14 @@ export function CartaoLembrete({ l }) {
 }
 
 export function FolhaLembrete({ l }) {
-  const { fechar, atual } = l
+  const { fechar: fecharJa, atual } = l
+  // Saída: a folha desce e o fundo some antes de fechar de verdade. Sem movimento, fecha na hora.
+  const [saindo, setSaindo] = useState(false)
+  const fechar = useCallback(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return fecharJa()
+    setSaindo(true)
+    setTimeout(fecharJa, 250)
+  }, [fecharJa])
   const [hora, setHora] = useState(atual?.hora || '08:00')
   const [dias, setDias] = useState(atual?.dias || TODOS)
   useTelaCheia(fechar)
@@ -102,8 +109,8 @@ export function FolhaLembrete({ l }) {
   const trocar = (d) => { toque(8); setDias((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort())) }
   const principal = 'mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro transition active:scale-[0.98] disabled:opacity-40'
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-petroleo-escuro/60 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="folha-lembrete" onClick={(e) => e.target === e.currentTarget && fechar()}>
-      <div className="tela-entra max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-white p-6 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[20px]">
+    <div className={`${saindo ? 'fundo-some' : 'fundo-surge'} fixed inset-0 z-[70] flex items-end justify-center bg-petroleo-escuro/60 backdrop-blur-sm sm:items-center`} role="dialog" aria-modal="true" aria-labelledby="folha-lembrete" onClick={(e) => e.target === e.currentTarget && fechar()}>
+      <div className={`${saindo ? 'folha-desce' : 'folha-sobe'} max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-white p-6 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[20px]`}>
         <div className="flex items-start justify-between gap-3">
           <h2 id="folha-lembrete" className="titulo text-[27px] text-petroleo-escuro">A que horas eu te chamo?</h2>
           <button type="button" onClick={fechar} aria-label="Fechar" className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-cinza-600"><Icone nome="x" tamanho={22} /></button>

@@ -6,7 +6,8 @@ const variantes = {
   destaque: 'bg-destaque text-petroleo-escuro hover:brightness-95 active:brightness-90',
   secundario: 'bg-white text-petroleo border border-cinza-200 hover:bg-petroleo-claro',
   fantasma: 'bg-transparent text-petroleo hover:bg-petroleo-claro',
-  perigo: 'bg-alerta text-white hover:brightness-95'
+  perigo: 'bg-alerta text-white hover:brightness-95',
+  perigoSuave: 'bg-white text-alerta border border-alerta/30 hover:bg-alerta-claro active:bg-alerta-claro'
 }
 const tamanhos = {
   sm: 'h-9 px-3 text-sm gap-1.5',

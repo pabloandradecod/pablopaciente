@@ -27,7 +27,7 @@ export default function Modal({ aberto, aoFechar, titulo, rotulo, children, larg
 
   if (!aberto) return null
   return (
-    <div className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4 ${portal ? 'bg-petroleo-escuro/60 backdrop-blur-sm' : 'bg-petroleo-escuro/50'}`} onClick={aoFechar}>
+    <div className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4 ${portal ? 'fundo-surge bg-petroleo-escuro/60 backdrop-blur-sm' : 'bg-petroleo-escuro/50'}`} onClick={aoFechar}>
       <div
         ref={caixa}
         tabIndex={-1}
@@ -35,7 +35,7 @@ export default function Modal({ aberto, aoFechar, titulo, rotulo, children, larg
         aria-modal="true"
         aria-label={rotulo || titulo || undefined}
         style={{ outline: 'none' }}
-        className={`max-h-[92vh] w-full ${largura} overflow-y-auto bg-white ${portal ? 'tela-entra rounded-t-[30px] p-6 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[20px]' : 'rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl'}`}
+        className={`max-h-[92vh] w-full ${largura} overflow-y-auto bg-white ${portal ? 'folha-sobe rounded-t-[30px] p-6 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[20px]' : 'rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">

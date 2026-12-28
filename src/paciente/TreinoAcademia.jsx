@@ -405,7 +405,7 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
               {/* Carga */}
               <div className="mt-3 rounded-[18px] bg-white p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                  <label htmlFor="carga" className="whitespace-nowrap text-[15px] font-extrabold text-petroleo-escuro">Carga de hoje</label>
+                  <label htmlFor="carga" className="titulo whitespace-nowrap text-[20px] text-petroleo-escuro">Carga de hoje</label>
                   {ultimo && <span className="whitespace-nowrap text-[13px] font-semibold text-cinza-600">Última vez: {kg(ultimo.carga_kg)} ({dataCurta(ultimo.criado_em)})</span>}
                 </div>
                 <div className="mt-3 flex items-center gap-2">
@@ -428,7 +428,7 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
 
               {/* Descanso entre séries */}
               <div className="mt-3 rounded-[18px] bg-white p-4">
-                <span className="block text-[15px] font-extrabold text-petroleo-escuro">Descanso entre séries</span>
+                <span className="titulo block text-[20px] text-petroleo-escuro">Descanso entre séries</span>
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   {DESCANSOS.map((s) => (
                     <button
@@ -452,7 +452,7 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
 
               {it.observacao && (
                 <div className="mt-3 rounded-[18px] bg-white p-4">
-                  <div className="text-[15px] font-extrabold text-petroleo-escuro">Orientação</div>
+                  <div className="titulo text-[20px] text-petroleo-escuro">Orientação</div>
                   <p className="mt-1 text-[16px] leading-relaxed text-tinta/80">{it.observacao}</p>
                 </div>
               )}

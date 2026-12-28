@@ -28,7 +28,7 @@ function Animacao3D({ src, capa, nome, className, proporcaoFixa }) {
     return () => obs.disconnect()
   }, [src])
   return (
-    <div className={`relative w-full overflow-hidden bg-[#eef3f3] ${proporcaoFixa || 'aspect-[4/3]'} ${className}`}>
+    <div className={`relative w-full overflow-hidden bg-[#F6F7F3] ${proporcaoFixa || 'aspect-[4/3]'} ${className}`}>
       <video
         ref={ref}
         src={visto ? src : undefined}
@@ -44,7 +44,7 @@ function Animacao3D({ src, capa, nome, className, proporcaoFixa }) {
         controls={false}
       />
       <span className="nao-imprimir pointer-events-none absolute right-2 top-2 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-petroleo shadow-sm backdrop-blur">
-        Animação 3D
+        Animação ilustrativa
       </span>
     </div>
   )
