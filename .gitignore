@@ -8,3 +8,4 @@ dev-dist
 *netlify*.zip
 docs/video/*.mp4
 scripts/**/__pycache__/
+*-antes-e-depois.jpg
