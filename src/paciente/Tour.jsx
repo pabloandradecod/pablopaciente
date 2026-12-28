@@ -108,13 +108,13 @@ export default function Tour({ nome, irPara, aoFechar }) {
   if (!passo.alvo) {
     return (
       <div className="fixed inset-0 z-[70] flex items-center justify-center bg-petroleo-escuro/75 p-5 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="tour-titulo">
-        <div className="tela-entra w-full max-w-sm overflow-hidden rounded-[30px] bg-white text-center shadow-2xl">
+        <div className="tela-entra w-full max-w-sm overflow-hidden rounded-[20px] bg-white text-center shadow-2xl">
           <div className="relative h-[210px] overflow-hidden bg-[linear-gradient(180deg,#A9E3DA,#FFF0C9)]">
             <span className="absolute left-1/2 top-5 h-36 w-36 -translate-x-1/2 rounded-full bg-destaque/80" />
             <Pablo pose={passo.id === 'inicio' ? 'acena' : 'comemora'} className="absolute -bottom-14 left-1/2 -ml-[92px] h-[250px] w-auto" />
           </div>
           <div className="px-6 pt-5 text-petroleo-escuro">
-            <h2 id="tour-titulo" className=" text-[26px] font-extrabold leading-[1.1] tracking-tight">
+            <h2 id="tour-titulo" className="titulo  text-[30px]">
               {passo.id === 'inicio' ? `Que bom ter você aqui${nome ? `, ${nome}` : ''}!` : `Pronto${nome ? `, ${nome}` : ''}!`}
             </h2>
           </div>
@@ -164,7 +164,7 @@ export default function Tour({ nome, irPara, aoFechar }) {
       <div className="absolute inset-0" />
       {caixa ? (
         <div
-          className="pointer-events-none absolute rounded-[22px] ring-[3px] ring-destaque transition-all duration-300"
+          className="pointer-events-none absolute rounded-[16px] ring-[3px] ring-destaque transition-all duration-300"
           style={{ ...caixa, boxShadow: '0 0 0 9999px rgba(10,56,58,0.72)' }}
         />
       ) : (
@@ -176,7 +176,7 @@ export default function Tour({ nome, irPara, aoFechar }) {
           cartaoEmCima ? 'top-[calc(12px+env(safe-area-inset-top))]' : 'bottom-[calc(12px+env(safe-area-inset-bottom))]'
         } ${ret ? 'opacity-100' : 'opacity-0'}`}
       >
-        <div className="rounded-[26px] bg-white p-5 shadow-2xl">
+        <div className="rounded-[18px] bg-white p-5 shadow-2xl">
           <div className="flex items-center justify-between gap-3">
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-cinza-100">
               <span className="block h-full rounded-full bg-destaque transition-all duration-300" style={{ width: `${progresso}%` }} />
@@ -185,7 +185,7 @@ export default function Tour({ nome, irPara, aoFechar }) {
               Pular tour
             </button>
           </div>
-          <h2 id="tour-titulo" className="mt-1.5 text-[21px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">
+          <h2 id="tour-titulo" className="titulo mt-1.5 text-[24px] text-petroleo-escuro">
             {passo.titulo}
           </h2>
           <p className="mt-1.5 text-[16px] leading-relaxed text-cinza-600">{passo.texto}</p>

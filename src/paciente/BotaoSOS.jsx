@@ -61,7 +61,7 @@ export function Triagem({ token, chave, nome, crise, aoFechar }) {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-alerta-claro text-alerta">
             <Icone nome="alerta" tamanho={34} />
           </div>
-          <h3 className="mt-4 text-2xl font-extrabold text-alerta">{T.alertaTitulo}</h3>
+          <h3 className="titulo mt-4 text-[27px] text-alerta">{T.alertaTitulo}</h3>
           <p className="mt-3 text-[15px] leading-relaxed text-tinta">{T.alertaTexto}</p>
           <Botao href="tel:192" variante="perigo" tamanho="lg" bloco icone="telefone" className="mt-6">
             {T.alertaAcao}

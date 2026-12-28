@@ -38,6 +38,7 @@ import VozDoPablo from './v2/VozDoPablo.jsx'
 import Licoes from './v2/Licoes.jsx'
 import { CartaoLembrete, FolhaLembrete, useLembrete } from './v2/Lembrete.jsx'
 import Retrospectiva, { BannerRetrospectiva, resumoRetrospectiva } from './v2/Retrospectiva.jsx'
+import { Abas, Apoio, Capa, FioDaLeitura, Letras, partesNome, Quadro, Tira } from './v2/arte.jsx'
 import { cartao, comemorar, guardar, isoLocal, ler, toque } from './v2/comum.jsx'
 
 
@@ -75,7 +76,7 @@ export default function PaginaPaciente() {
   if (estado === 'sem-link') {
     return (
       <Tela>
-        <h1 className="text-2xl font-extrabold text-petroleo-escuro">Abra pelo link do WhatsApp</h1>
+        <h1 className="titulo text-[27px] text-petroleo-escuro">Abra pelo link do WhatsApp</h1>
         <p className="mt-2 text-[15px] text-cinza-600">Para ver seu acompanhamento, toque no link que o Dr. Pablo enviou para você pelo WhatsApp.</p>
       </Tela>
     )
@@ -83,7 +84,7 @@ export default function PaginaPaciente() {
   if (estado === 'erro') {
     return (
       <Tela>
-        <h1 className="text-2xl font-extrabold text-petroleo-escuro">Não foi possível abrir</h1>
+        <h1 className="titulo text-[27px] text-petroleo-escuro">Não foi possível abrir</h1>
         <p className="mt-2 text-[15px] text-cinza-600">Verifique a internet e tente de novo.</p>
         <button onClick={() => window.location.reload()} className="mt-4 font-semibold text-petroleo">Tentar de novo</button>
       </Tela>
@@ -189,30 +190,16 @@ const abaDoEndereco = () => {
   return ABAS.some((a) => a.id === h) ? h : 'hoje'
 }
 
-function Titulo({ sobre, titulo, sub }) {
-  return (
-    <div className="mb-5">
-      {sobre && <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-petroleo">{sobre}</p>}
-      <h1 className="mt-1 text-[34px] font-extrabold leading-[1.05] tracking-tight text-petroleo-escuro">{titulo}</h1>
-      {sub && <p className="mt-1.5 text-[15px] leading-relaxed text-cinza-600">{sub}</p>}
-    </div>
-  )
-}
-
 function Atalhos({ lista }) {
   const l = lista.filter(Boolean)
   if (l.length < 3) return null
-  return (
-    <div className="sem-barra -mx-5 mb-5 flex gap-2 overflow-x-auto px-5" aria-label="Ir para">
-      {l.map(([id, t]) => <button key={id} type="button" onClick={() => { toque(8); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="h-11 shrink-0 rounded-full bg-white px-4 text-sm font-extrabold text-petroleo-escuro shadow-sm">{t}</button>)}
-    </div>
-  )
+  return <Abas itens={l} aoEscolher={(id) => { toque(8); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
 }
 
 function Subtitulo({ children, acao }) {
   return (
-    <div className="mb-3 mt-9 flex items-end justify-between gap-3">
-      <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">{children}</h2>
+    <div className="mb-3 mt-12 flex items-end justify-between gap-3">
+      <h2 className="titulo text-[31px] text-petroleo-escuro">{children}</h2>
       {acao}
     </div>
   )
@@ -228,7 +215,7 @@ function Conteudo({ dados, acesso }) {
   const [protocolo, setProtocolo] = useState(dados.protocolo || null)
   const protoSit = useMemo(() => situacaoProtocolo(protocolo), [protocolo])
   const [feitos, setFeitos] = useState(lerFeitos)
-  const [rotina, setRotina] = useState(false)
+  const [rotina, setRotina] = useState(false) // false | true | número do exercício
   const [triagem, setTriagem] = useState(false)
   const [aba, setAba] = useState(abaDoEndereco)
   const [parteImpressao, setParteImpressao] = useState('completo')
@@ -321,13 +308,14 @@ function Conteudo({ dados, acesso }) {
   return (
     <>
     <div className="nao-imprimir min-h-screen bg-papel pb-[calc(104px+env(safe-area-inset-bottom))]">
+      <FioDaLeitura />
       <main key={aba} className="tela-entra mx-auto max-w-2xl px-5 pt-6">
         {aba === 'hoje' && (
           <AbaHoje
             {...comum}
             epoca={epoca}
             minutos={minutos}
-            aoComecar={() => setRotina(true)}
+            aoComecar={(k) => setRotina(Number.isInteger(k) ? k : true)}
             aoPedirRetorno={() => setTriagem(true)}
             extras={extras}
             setExtras={setExtras}
@@ -339,7 +327,7 @@ function Conteudo({ dados, acesso }) {
 
         {aba === 'plano' && (
           <>
-            <Titulo sobre="Seu acompanhamento" titulo="Meu plano" sub="Tudo o que combinamos, num lugar só." />
+            <Capa titulo="Meu plano" sub="tudo o que combinamos" />
             <Atalhos lista={[exercicios.length > 0 && ['pl-exercicios', 'Exercícios'], itens.length > 0 && ['pl-avaliacao', 'Avaliação'], treinos.length > 0 && ['pl-academia', 'Academia'], ['pl-pdf', 'PDF']]} />
             {parecer && (
               <div id="parecer" data-tour="carta" className="mb-4">
@@ -433,12 +421,12 @@ function Conteudo({ dados, acesso }) {
 
       {/* Menu flutuante, com o marcador que desliza até a aba */}
       <nav data-tour="menu" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(12px,env(safe-area-inset-bottom))]" aria-label="Menu">
-        <div className="pointer-events-auto relative mx-auto grid max-w-md grid-cols-4 rounded-[28px] border border-white/60 bg-white/90 p-1.5 shadow-[0_18px_44px_-14px_rgba(10,56,58,0.45)] backdrop-blur-xl">
-          <span aria-hidden="true" className="absolute inset-y-1.5 left-1.5 w-[calc((100%-12px)/4)] rounded-[22px] bg-petroleo-escuro transition-transform duration-500 ease-[cubic-bezier(.3,1.3,.5,1)]" style={{ transform: `translateX(${ABAS.findIndex((a) => a.id === aba) * 100}%)` }} />
+        <div className="pointer-events-auto relative mx-auto grid max-w-md grid-cols-4 rounded-[20px] bg-petroleo-escuro/95 px-1.5 shadow-[0_18px_44px_-14px_rgba(4,27,29,0.7)] backdrop-blur-xl">
+          <span aria-hidden="true" className="absolute left-1.5 top-0 flex w-[calc((100%-12px)/4)] justify-center transition-transform duration-500 ease-[cubic-bezier(.3,1.2,.5,1)]" style={{ transform: `translateX(${ABAS.findIndex((a) => a.id === aba) * 100}%)` }}><span className="h-[3px] w-10 bg-destaque" /></span>
           {ABAS.map((a) => {
             const sel = aba === a.id
             return (
-              <button key={a.id} type="button" onClick={() => irPara(a.id)} aria-current={sel ? 'page' : undefined} className={`relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[11.5px] font-extrabold transition-colors duration-300 ${sel ? 'text-white' : 'text-cinza-600'}`}>
+              <button key={a.id} type="button" onClick={() => irPara(a.id)} aria-current={sel ? 'page' : undefined} className={`relative flex h-16 flex-col items-center justify-center gap-1 rounded-[16px] text-[12px] max-[350px]:text-[11px] font-bold transition-colors duration-300 ${sel ? 'text-white' : 'text-white/70'}`}>
                 <span className={sel ? 'text-destaque' : ''}><Icone nome={a.icone} tamanho={22} espessura={sel ? 2.2 : 1.8} /></span>
                 {a.rotulo}
               </button>
@@ -448,8 +436,9 @@ function Conteudo({ dados, acesso }) {
       </nav>
     </div>
 
-    {rotina && (
+    {rotina !== false && (
       <RotinaGuiada
+        inicio={rotina === true ? null : rotina}
         exercicios={exercicios}
         postura={postura?.postura}
         nome={paciente.primeiro_nome}
@@ -467,7 +456,7 @@ function Conteudo({ dados, acesso }) {
     {portalParecer}
     {pedidoGoogle && <PedidoAvaliacaoGoogle nome={paciente.primeiro_nome} aoFechar={() => setPedidoGoogle(false)} />}
     {/* O tour da primeira entrada começa depois do cartão do Google. */}
-    {tour && !pedidoGoogle && !rotina && <Tour nome={paciente.primeiro_nome} irPara={irPara} aoFechar={() => setTour(false)} />}
+    {tour && !pedidoGoogle && rotina === false && <Tour nome={paciente.primeiro_nome} irPara={irPara} aoFechar={() => setTour(false)} />}
     </>
   )
 }
@@ -491,13 +480,11 @@ function RecadoDoDr() {
   }, [])
   const texto = recadoDaSemana(manual)
   return (
-    <div data-tour="recado" className={`mt-4 flex gap-3.5 p-5 ${cartao}`}>
-      <RostoPablo tamanho={56} foto />
-      <div className="min-w-0">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-petroleo">Recado do Dr. Pablo</p>
-        <p className="mt-1.5 text-[17px] font-semibold leading-snug text-petroleo-escuro">“{texto}”</p>
-      </div>
-    </div>
+    <figure data-tour="recado" className="mt-12 text-center">
+      <RostoPablo tamanho={84} foto className="mx-auto" />
+      <blockquote className="serifa mx-auto mt-4 max-w-sm text-[23px] font-semibold leading-[1.36] text-petroleo-escuro">“{texto}”</blockquote>
+      <figcaption><Apoio className="mt-4 text-[16px] text-cinza-600">recado do Dr. Pablo</Apoio></figcaption>
+    </figure>
   )
 }
 
@@ -525,17 +512,17 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
 
   return (
     <>
-      <header className="relative -mx-5 -mt-6 h-[350px] overflow-clip rounded-b-[36px] sm:rounded-[36px]">
+      <header className="relative -mx-5 -mt-6 h-[350px] overflow-clip sm:rounded-[20px]">
         <Ceu qual={qual} epoca={epoca} />
         <Clima epoca={epoca} />
         <Astro qual={qual} className="right-8 top-[92px] h-32 w-32 sm:right-16" />
         <PabloFala pose={aniversario ? 'aniversario' : tudoFeito ? 'comemora' : epoca} falas={aniversario ? FALAS.aniversario : tudoFeito ? FALAS.feito : FALAS.dia} className={`bottom-6 sm:right-10 ${tudoFeito && !aniversario ? '-right-3 h-[232px]' : '-right-1.5 h-[252px] max-[379px]:h-[222px]'}`} />
         <div className={`pointer-events-none relative px-5 ${epoca === 'natal' ? 'pt-14' : 'pt-9'} ${c.texto}`}>
           <Logo altura={36} claro={!c.claro} className="tela-entra" />
-          <p className={`tela-entra mt-5 max-w-[46%] text-[15px] font-bold leading-snug ${c.sub}`} style={{ animationDelay: '.08s' }}>{aniversario ? 'Hoje o dia é seu' : <span className="inline-block first-letter:uppercase">{dataHoje}</span>}</p>
-          <h1 className={`tela-entra mt-1.5 max-w-[54%] font-extrabold leading-[1.02] tracking-tight ${aniversario || paciente.primeiro_nome.length > 9 ? 'text-[27px]' : 'text-[31px] max-[379px]:text-[27px]'} sm:text-[40px]`} style={{ animationDelay: '.14s' }}>
-            {aniversario ? 'Feliz aniversário,' : `${c.ola},`}<br />
-            {paciente.primeiro_nome}.
+          <p className={`tela-entra apoio mt-5 max-w-[46%] text-[17px] leading-snug ${c.sub}`} style={{ animationDelay: '.08s' }}>{aniversario ? 'Hoje o dia é seu' : <span className="inline-block first-letter:uppercase">{dataHoje}</span>}</p>
+          <h1 className={`tela-entra mt-1.5 max-w-[54%] titulo ${aniversario || paciente.primeiro_nome.length > 9 ? 'text-[34px]' : 'text-[45px] max-[379px]:text-[37px]'} sm:text-[54px]`}>
+            <Letras texto={aniversario ? 'Feliz aniversário,' : `${c.ola},`} atraso={0.15} /><br />
+            <Letras texto={paciente.primeiro_nome} atraso={0.4} />
           </h1>
         </div>
       </header>
@@ -553,30 +540,26 @@ function AbaHoje({ dados, acesso, paciente, sessoes, exercicios, protocolo, prot
 
       {/* Rotina de hoje */}
       {exercicios.length > 0 && (
-        <div data-tour="rotina" className="relative mt-4 overflow-hidden rounded-[28px] bg-petroleo-escuro text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
+        <div data-tour="rotina" className="relative mt-4 overflow-hidden rounded-[20px] bg-petroleo-escuro text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
           {animacao ? (
-            <div className="relative h-52 overflow-hidden sm:h-80" aria-hidden="true">
+            <div className="relative h-60 overflow-hidden sm:h-80" aria-hidden="true">
               <video key={animacao} src={animacao} autoPlay muted loop playsInline preload="metadata" disablePictureInPicture className="absolute inset-0 h-full w-full object-cover object-[50%_60%]" />
               <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-petroleo-escuro to-transparent" />
-              {!tudoFeito && <span className="absolute left-4 top-4 max-w-[75%] truncate rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-extrabold text-petroleo-escuro">{capa.nome}</span>}
             </div>
           ) : (
             <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-12 -top-8 h-56 opacity-[0.07] invert" />
           )}
           <div className={`relative px-6 pb-6 ${animacao ? 'pt-1' : 'pt-6'}`}>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-destaque">Sua rotina de hoje</p>
-            <h2 className="mt-2 text-[28px] font-extrabold leading-[1.08] tracking-tight">
-              {tudoFeito ? 'Feita! Bom trabalho.' : protoSit && !protoSit.comecou ? 'Conheça seus exercícios' : 'Exercícios de casa'}
-            </h2>
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[15px] font-semibold text-white/80">
-              <Icone nome="relogio" tamanho={17} /> {exercicios.length} {exercicios.length === 1 ? 'exercício' : 'exercícios'} · {minutos} minutos
-              {qtd > 0 && !tudoFeito && <span className="text-destaque">· {qtd} {qtd === 1 ? 'feito' : 'feitos'}</span>}
-            </p>
-            <div className="mt-4 flex gap-1.5" aria-hidden="true">{exercicios.map((e, k) => <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${feitos.includes(e.nome) ? 'bg-destaque' : 'bg-white/20'}`} />)}</div>
+            <h2 className="titulo text-center text-[44px] max-[379px]:text-[38px]">{tudoFeito ? 'Rotina feita' : protoSit && !protoSit.comecou ? 'Conheça os exercícios' : 'Rotina de hoje'}</h2>
+            <Apoio className="mt-1 text-[17px] text-white/90">
+              {tudoFeito ? 'bom trabalho' : `${exercicios.length} ${exercicios.length === 1 ? 'exercício' : 'exercícios'}, ${minutos} minutos`}
+              {qtd > 0 && !tudoFeito && <span className="block text-destaque">{qtd} {qtd === 1 ? 'já feito' : 'já feitos'}</span>}
+            </Apoio>
+            <div className="mt-5"><Tira exercicios={exercicios} feitos={feitos} aoAbrir={aoComecar} /></div>
             {protoSit && !protoSit.comecou && <p className="mt-3 text-sm text-white/75">Seu plano de exercícios começa em {formatarDia(protoSit.inicio)}.</p>}
             <button
               type="button"
-              onClick={aoComecar}
+              onClick={() => aoComecar()}
               className={`mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-extrabold transition active:scale-[0.98] ${
                 tudoFeito ? 'border-2 border-white/25 text-white' : 'bg-destaque text-petroleo-escuro shadow-[0_8px_22px_-10px_rgba(255,205,83,0.95)]'
               }`}
@@ -622,13 +605,13 @@ function AvisoParecer({ parecer, aoAbrir }) {
   const dias = (Date.now() - new Date(parecer.data).getTime()) / 86400000
   if (dias > 45) return null
   return (
-    <button type="button" data-tour="carta-aviso" onClick={aoAbrir} className={`mt-4 flex w-full items-center gap-3 p-4 text-left ring-2 ring-destaque ${cartao}`}>
+    <button type="button" data-tour="carta-aviso" onClick={aoAbrir} className={`mt-4 flex w-full items-center gap-3 p-4 text-left ring-1 ring-fio ${cartao}`}>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-petroleo-escuro text-destaque">
         <Icone nome="estrela" tamanho={20} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-petroleo">Carta do Dr. Pablo</span>
-        <span className="block font-extrabold leading-snug text-petroleo-escuro">{parecer.parecer.titulo_paciente}</span>
+        <span className="apoio text-[15px] leading-snug block text-petroleo">Carta do Dr. Pablo</span>
+        <span className="serifa mt-0.5 block text-[17px] font-semibold leading-snug text-petroleo-escuro">{parecer.parecer.titulo_paciente}</span>
       </span>
       <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
     </button>
@@ -661,7 +644,7 @@ function SeuProgresso({ extras, dados, sessoes, protocolo, protoSit, irPara }) {
   return (
     <div data-tour="progresso" className={`mt-4 p-5 ${cartao}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Seu progresso</h2>
+        <h2 className="titulo text-[30px] text-petroleo-escuro">Seu progresso</h2>
         {!ativo && naSemana > 0 && <span className="text-sm font-extrabold text-petroleo">{naSemana} {naSemana === 1 ? 'dia' : 'dias'} de cuidado</span>}
         {ativo && <span className="text-sm font-extrabold text-petroleo">Semana {protoSit.semanaAtual} de {protoSit.semanas.length}</span>}
       </div>
@@ -692,12 +675,12 @@ function SeuProgresso({ extras, dados, sessoes, protocolo, protoSit, irPara }) {
             {Math.min(naSemana, protoSit.porSemana)} de {protoSit.porSemana} dias nesta semana
           </p>
           <div className="mt-4">
-            <div className="flex items-baseline justify-between text-[13px] font-semibold text-cinza-600">
-              <span>Plano de exercícios</span>
-              <span className="font-extrabold text-petroleo-escuro">{protoSit.feitos} de {protoSit.total} dias</span>
+            <div className="flex items-baseline justify-between gap-3 text-[15px] text-cinza-600">
+              <span>Dias de exercício</span>
+              <span className="apoio text-[16px]"><span className="titulo mr-1.5 text-[32px] not-italic text-petroleo-escuro">{protoSit.feitos}</span>de {protoSit.total}</span>
             </div>
-            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-cinza-100">
-              <div className="h-full rounded-full bg-petroleo transition-all duration-700" style={{ width: `${protoSit.pct}%` }} />
+            <div className="mt-1.5 h-1.5 overflow-hidden bg-cinza-100">
+              <div className="h-full bg-petroleo transition-all duration-700" style={{ width: `${protoSit.pct}%` }} />
             </div>
           </div></>}
         </>
@@ -705,13 +688,13 @@ function SeuProgresso({ extras, dados, sessoes, protocolo, protoSit, irPara }) {
 
       {plano && (
         <div className="mt-4">
-          <div className="flex items-baseline justify-between text-[13px] font-semibold text-cinza-600">
+          <div className="flex items-baseline justify-between gap-3 text-[15px] text-cinza-600">
             <span>Consultas do plano</span>
-            <span className="font-extrabold text-petroleo-escuro">{consultasFeitas} de {plano.sessoes}</span>
+            <span className="apoio text-[16px]"><span className="titulo mr-1.5 text-[32px] not-italic text-petroleo-escuro">{consultasFeitas}</span>de {plano.sessoes}</span>
           </div>
           <div className="mt-1.5 flex gap-1">
             {Array.from({ length: plano.sessoes }, (_, i) => (
-              <span key={i} className={`h-2.5 flex-1 rounded-full ${i < consultasFeitas ? 'bg-destaque' : 'bg-cinza-100'}`} />
+              <span key={i} className={`h-1.5 flex-1 ${i < consultasFeitas ? 'bg-destaque' : 'bg-cinza-100'}`} />
             ))}
           </div>
         </div>
@@ -720,13 +703,13 @@ function SeuProgresso({ extras, dados, sessoes, protocolo, protoSit, irPara }) {
       {(ultima || proxima) && (
         <div className="mt-5 grid grid-cols-2 divide-x divide-cinza-100 border-t border-cinza-100 pt-4">
           <button type="button" onClick={() => irPara('evolucao')} className="flex flex-col items-start justify-start pr-3 text-left">
-            <span className="block text-[12px] font-bold uppercase tracking-wider text-cinza-600">Última consulta</span>
+            <span className="block apoio text-[15px] text-cinza-600">Última consulta</span>
             <span className="mt-0.5 block text-[15px] font-extrabold text-petroleo-escuro">
               {ultima ? `${formatarDataCurta(ultima.data)}${ultima.dor_antes != null ? ` · dor ${ultima.dor_antes}/10` : ''}` : 'Ainda não houve'}
             </span>
           </button>
           <button type="button" onClick={() => irPara('plano')} className="flex flex-col items-start justify-start pl-4 text-left">
-            <span className="block text-[12px] font-bold uppercase tracking-wider text-cinza-600">Próxima etapa</span>
+            <span className="block apoio text-[15px] text-cinza-600">Próxima etapa</span>
             <span className="mt-0.5 block text-[15px] font-extrabold leading-snug text-petroleo-escuro">{proxima || 'Ver meu plano'}</span>
           </button>
         </div>
@@ -743,24 +726,22 @@ function ObjetivoCard({ plano, feitas, nome }) {
   const concluido = feitas >= total
   const mensagem = `Sou ${nome}, paciente do Dr. Pablo. Concluí meu plano de tratamento e quero marcar uma reavaliação.`
   return (
-    <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-petroleo to-petroleo-escuro p-6 text-white shadow-[0_18px_40px_-22px_rgba(10,56,58,0.9)]">
-      <p className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/75">
-        <Icone nome="alvo" tamanho={18} /> {plano.objetivo ? 'Meu objetivo' : 'Plano de tratamento'}
-      </p>
-      <h2 className="mt-3 text-[24px] font-extrabold leading-[1.15] tracking-tight">
+    <section className="px-1 py-9">
+      <Apoio className="text-[17px] text-cinza-600">{plano.objetivo ? 'meu objetivo' : 'plano de tratamento'}</Apoio>
+      <h2 className={`text-center text-petroleo-escuro ${plano.objetivo ? 'serifa mx-auto mt-4 max-w-md text-[26px] font-semibold leading-[1.32] text-balance' : 'titulo mt-3 text-[38px]'}`}>
         {plano.objetivo || (concluido ? 'Plano concluído' : `Consulta ${atual} de ${total}`)}
       </h2>
-      <div className="mt-5 border-t border-white/15 pt-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-lg font-extrabold">{concluido ? 'Plano concluído' : `${atual} de ${total} consultas`}</span>
-          <span className="text-sm font-semibold text-white/70">{Math.round((atual / total) * 100)}% das consultas</span>
+      <div className="mt-7">
+        <div className="flex items-baseline justify-between gap-3 text-[15px] text-cinza-600">
+          <span>{concluido ? 'Plano concluído' : 'Consultas do plano'}</span>
+          <span className="apoio text-[16px]"><span className="titulo mr-1.5 text-[32px] not-italic text-petroleo-escuro">{atual}</span>de {total}</span>
         </div>
-        <div className="mt-3 flex gap-1.5" aria-label={`${atual} de ${total} consultas`}>
+        <div className="mt-1.5 flex gap-1" aria-hidden="true">
           {Array.from({ length: total }, (_, i) => (
-            <span key={i} className={`h-2 flex-1 rounded-full ${i < atual ? 'bg-destaque' : 'bg-white/20'}`} />
+            <span key={i} className={`h-1.5 flex-1 ${i < atual ? 'bg-destaque' : 'bg-cinza-200'}`} />
           ))}
         </div>
-        <p className="mt-4 text-sm leading-relaxed text-white/75">
+        <p className="mt-4 text-[15px] leading-relaxed text-cinza-600">
           {concluido
             ? 'Continue com os exercícios. Quando quiser, marque uma reavaliação para comparar sua evolução.'
             : `Próxima etapa: consulta ${atual + 1}${plano.frequencia ? `, ${plano.frequencia}` : ''}. Entre as consultas, os exercícios de casa fazem parte do plano.`}
@@ -776,29 +757,29 @@ function ObjetivoCard({ plano, feitas, nome }) {
           </a>
         )}
       </div>
-    </div>
+    </section>
   )
 }
 
 function ListaExercicios({ exercicios, feitos, postura }) {
   const [aberto, setAberto] = useState(null)
   return (
-    <ol className="space-y-3">
+    <ol className={`divide-y divide-cinza-100 overflow-hidden ${cartao}`}>
       {exercicios.map((e, i) => {
         const feito = feitos.includes(e.nome)
         const abertoAqui = aberto === i
         const servir = paraQueServe(e, postura)
+        const [nome, detalhe] = partesNome(e.nome)
         return (
-          <li key={i} id={idExercicio(e.nome)} className={`scroll-mt-6 overflow-hidden ${cartao}`}>
-            <button type="button" onClick={() => setAberto(abertoAqui ? null : i)} aria-expanded={abertoAqui} className="flex w-full items-center gap-3 p-4 text-left">
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${feito ? 'bg-petroleo text-white' : 'bg-petroleo-claro text-petroleo-escuro'}`}>
-                {feito ? <Icone nome="check" tamanho={18} espessura={3} /> : String(i + 1).padStart(2, '0')}
-              </span>
+          <li key={i} id={idExercicio(e.nome)} className="scroll-mt-6">
+            <button type="button" onClick={() => setAberto(abertoAqui ? null : i)} aria-expanded={abertoAqui} className="flex w-full items-center gap-4 p-3.5 text-left">
+              <Quadro e={e} n={i + 1} feito={feito} className="h-[78px] w-[104px]" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-extrabold leading-snug text-petroleo-escuro">{e.nome}</span>
-                <span className="block text-[13px] font-semibold text-cinza-600">
+                <span className="titulo block text-[20px] text-petroleo-escuro">{nome}</span>
+                {detalhe && <span className="apoio block text-[15px] leading-snug text-cinza-600">{detalhe}</span>}
+                <span className="mt-1 block text-[14px] font-semibold text-petroleo">
                   {e.series} {String(e.series) === '1' ? 'série' : 'séries'} de {e.reps}
-                  {feito && <span className="text-petroleo"> · feito hoje</span>}
+                  {feito && ' · feito hoje'}
                 </span>
               </span>
               <Icone nome="seta" tamanho={18} className={`shrink-0 text-cinza-400 transition ${abertoAqui ? 'rotate-90' : ''}`} />
@@ -847,27 +828,14 @@ function AbaEvolucao({ inicial, retrospectiva, aoRetro, dados, protocolo, irPara
 
   return (
     <>
-      <Titulo sobre="Acompanhamento" titulo="Minha evolução" />
+      <Capa titulo="Minha evolução" sub="o seu caminho até aqui" />
       {opcoes.length === 0 && (
         <div className={`p-6 text-[15px] leading-relaxed text-cinza-600 ${cartao}`}>
           Sua evolução aparece aqui depois das primeiras consultas.
         </div>
       )}
       {opcoes.length > 1 && (
-        <div data-tour="evolucao" className="sem-barra -mx-5 mb-5 flex gap-2 overflow-x-auto px-5" role="tablist">
-          {opcoes.map(([id, rotulo]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={parte === id}
-              onClick={() => setParte(id)}
-              className={`h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[14px] font-extrabold transition ${parte === id ? 'bg-petroleo-escuro text-white' : 'bg-white text-petroleo-escuro'}`}
-            >
-              {rotulo}
-            </button>
-          ))}
-        </div>
+        <Abas data-tour="evolucao" itens={opcoes} atual={parte} aoEscolher={setParte} />
       )}
 
       {parte === 'linha' && (
@@ -888,7 +856,7 @@ function AbaEvolucao({ inicial, retrospectiva, aoRetro, dados, protocolo, irPara
       {parte === 'resumo' && <Evolucao sessoes={comDor} checkins={checkins} />}
 
       {parte === 'postura' && postura && (
-        <div>
+        <div className="arte-postura">
           <AnalisePostural postura={postura.postura} fotos={postura.fotos} marcacoes={postura.marcacoes} data={formatarData(postura.data.slice(0, 10))} exercicios={exercicios} anterior={postura.anterior} paciente />
         </div>
       )}
@@ -925,13 +893,13 @@ function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVe
   const msgConversa = `Oi, Dr. Pablo! Aqui é ${paciente.primeiro_nome}.`
   return (
     <>
-      <Titulo sobre="Contato" titulo="Precisa de ajuda?" sub="Escolha como quer falar com o consultório." />
+      <Capa titulo="Precisa de ajuda?" sub="é só me chamar" />
 
-      <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-petroleo to-petroleo-escuro p-6 text-white">
+      <div className="overflow-hidden rounded-[20px] bg-gradient-to-br from-petroleo to-petroleo-escuro p-6 text-white">
         <div className="flex items-center gap-4">
-          <RostoPablo tamanho={68} />
+          <RostoPablo tamanho={76} foto />
           <div>
-            <div className="text-xl font-extrabold leading-tight">{TEXTOS.profissional}</div>
+            <div className="titulo text-[23px]">{TEXTOS.profissional}</div>
             <div className="text-[15px] text-white/75">Fisioterapia e quiropraxia · {TEXTOS.cidade}</div>
           </div>
         </div>
@@ -959,7 +927,7 @@ function AbaAjuda({ paciente, protocolo, exercicios, crise, aoPedirRetorno, aoVe
         </details>
       )}
 
-      <div className="mt-4 rounded-[26px] bg-destaque-claro p-5">
+      <div className="mt-4 rounded-[18px] bg-destaque-claro p-5">
         <div className="flex items-center gap-2 text-lg font-extrabold text-petroleo-escuro">
           <Icone nome="alerta" tamanho={20} /> Atendimento de urgência
         </div>
@@ -1046,7 +1014,7 @@ function Evolucao({ sessoes, checkins }) {
     <>
       {sessoes.length === 1 && (
         <div className={`p-6 ${cartao}`}>
-          <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Dor na consulta</h2>
+          <h2 className="titulo text-[23px] text-petroleo-escuro">Dor na consulta</h2>
           <p className="mt-1 text-[15px] text-cinza-600">Na sua consulta de {formatarData(primeira.data)}:</p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <BlocoDor rotulo="Ao chegar" valor={primeira.dor_antes} />
@@ -1058,14 +1026,14 @@ function Evolucao({ sessoes, checkins }) {
       {sessoes.length > 1 && (
         <div className={`p-6 ${cartao}`}>
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-xl font-extrabold tracking-tight text-petroleo-escuro">Dor na chegada</h2>
+            <h2 className="titulo text-[23px] text-petroleo-escuro">Dor na chegada</h2>
             <span className="shrink-0 rounded-full bg-petroleo-claro px-3 py-1 text-xs font-extrabold text-petroleo">{sessoes.length} consultas</span>
           </div>
           <div className="mt-3 flex items-end justify-between gap-3">
             <div className="flex items-baseline gap-2 text-petroleo-escuro">
-              <span className="text-[52px] font-extrabold leading-none tracking-tight"><Contador valor={primeira.dor_antes} /></span>
+              <span className="titulo text-[59px]"><Contador valor={primeira.dor_antes} /></span>
               <Icone nome="seta" tamanho={26} className="text-cinza-400" />
-              <span className="text-[52px] font-extrabold leading-none tracking-tight text-petroleo"><Contador valor={ultima.dor_antes} /></span>
+              <span className="titulo text-[59px] text-petroleo"><Contador valor={ultima.dor_antes} /></span>
               <span className="text-lg font-bold text-cinza-600">/10</span>
             </div>
             <div className="text-right text-[13px] font-semibold leading-snug text-cinza-600">
@@ -1097,7 +1065,7 @@ function Evolucao({ sessoes, checkins }) {
             <span className="block font-extrabold text-petroleo-escuro">Último check-in em casa</span>
             <span className="block text-sm text-cinza-600">{formatarData(String(ultimoCheckin.data).slice(0, 10))}</span>
           </span>
-          <span className="text-2xl font-extrabold text-petroleo">{ultimoCheckin.dor}/10</span>
+          <span className="titulo text-[27px] text-petroleo">{ultimoCheckin.dor}/10</span>
         </div>
       )}
       {checkins?.length > 1 && (
@@ -1115,7 +1083,7 @@ function BlocoDor({ rotulo, valor }) {
     <div className="rounded-2xl bg-papel p-4">
       <div className="text-[11px] font-bold text-cinza-600">{rotulo}</div>
       <div className="mt-1 flex items-baseline gap-1">
-        <span className="text-4xl font-extrabold tracking-tight text-petroleo-escuro"><Contador valor={valor} /></span>
+        <span className="titulo text-[41px] text-petroleo-escuro"><Contador valor={valor} /></span>
         <span className="text-sm font-semibold text-cinza-600">/10</span>
       </div>
     </div>
@@ -1131,10 +1099,10 @@ function Indicacao({ nome, protocolo }) {
     `Oi! Faço acompanhamento de quiropraxia com o Dr. Pablo Andrade, fisioterapeuta em Três Pontas. ` +
     `Se você sente dor nas costas, vale conversar com ele. WhatsApp: ${telefone} https://wa.me/${WHATSAPP_CONSULTORIO}`
   return (
-    <div className="relative overflow-hidden rounded-[32px] bg-petroleo-escuro p-7 text-white">
+    <div className="relative overflow-hidden rounded-[20px] bg-petroleo-escuro p-7 text-white">
       <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -top-6 h-56 opacity-[0.08] invert" />
-      <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-destaque">Indique</p>
-      <h2 className="mt-3 text-[30px] font-extrabold leading-[1.05] tracking-tight">
+      <p className="apoio text-[15px] leading-snug text-destaque">Indique</p>
+      <h2 className="titulo mt-3 text-[34px]">
         Conhece alguém que vive com dor nas costas?
       </h2>
       <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-white/75">
@@ -1196,7 +1164,7 @@ function PedidoAvaliacaoGoogle({ nome, aoFechar }) {
   }
   return (
     <div className="nao-imprimir fixed inset-0 z-[60] flex items-end justify-center bg-petroleo-escuro/70 p-4 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="titulo-google">
-      <div className="tela-entra relative w-full max-w-md overflow-hidden rounded-[30px] bg-white shadow-2xl">
+      <div className="tela-entra relative w-full max-w-md overflow-hidden rounded-[20px] bg-white shadow-2xl">
         <button type="button" onClick={aoFechar} aria-label="Fechar" className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white">
           <Icone nome="x" tamanho={20} />
         </button>
@@ -1205,7 +1173,7 @@ function PedidoAvaliacaoGoogle({ nome, aoFechar }) {
           <Pablo pose="carinho" className="absolute -bottom-9 right-10 h-[176px] w-auto" />
           <div className="relative min-h-[118px]">
             <Estrelas />
-            <h2 id="titulo-google" className="mt-3 max-w-[56%] text-[24px] font-extrabold leading-[1.1] tracking-tight">
+            <h2 id="titulo-google" className="titulo mt-3 max-w-[56%] text-[27px]">
               {nome ? `${nome}, me ajuda com 1 minutinho?` : 'Me ajuda com 1 minutinho?'}
             </h2>
           </div>
@@ -1256,9 +1224,9 @@ function AvaliacaoGoogle() {
   }
 
   return (
-    <div className="rounded-[28px] border border-destaque/40 bg-white p-5 text-petroleo-escuro">
+    <div className="rounded-[20px] border border-destaque/40 bg-white p-5 text-petroleo-escuro">
       <Estrelas />
-      <h2 className="mt-3 text-[22px] font-extrabold leading-tight tracking-tight">Faça uma avaliação e me ajude no Google</h2>
+      <h2 className="titulo mt-3 text-[25px]">Faça uma avaliação e me ajude no Google</h2>
       <p className="mt-1.5 text-[15px] leading-relaxed text-cinza-600">
         Leva menos de um minuto e ajuda outras pessoas com dor nas costas a encontrar atendimento.
       </p>

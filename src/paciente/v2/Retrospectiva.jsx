@@ -33,10 +33,10 @@ export function resumoRetrospectiva({ sessoes, exercicios, protocolo, extras }, 
 
 export function BannerRetrospectiva({ r, aoAbrir }) {
   return (
-    <button type="button" data-tour="retrospectiva" onClick={aoAbrir} className="relative mt-4 flex w-full items-center gap-4 overflow-hidden rounded-[28px] bg-[linear-gradient(115deg,#FFCD53_0%,#FFDD8C_100%)] p-5 text-left text-petroleo-escuro transition active:scale-[0.99]">
+    <button type="button" data-tour="retrospectiva" onClick={aoAbrir} className="relative mt-4 flex w-full items-center gap-4 overflow-hidden rounded-[20px] bg-[linear-gradient(115deg,#FFCD53_0%,#FFDD8C_100%)] p-5 text-left text-petroleo-escuro transition active:scale-[0.99]">
       <span className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full border-[3px] border-petroleo-escuro p-1"><span className="flex h-full w-full items-center justify-center rounded-full bg-petroleo-escuro text-destaque"><Icone nome="play" tamanho={24} /></span></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[22px] font-extrabold leading-[1.08] tracking-tight">{r.ano ? `Sua retrospectiva ${r.ano}` : 'Sua história até aqui'}</span>
+        <span className="titulo block text-[25px]">{r.ano ? `Sua retrospectiva ${r.ano}` : 'Sua história até aqui'}</span>
         <span className="mt-1 block text-[14px] font-semibold text-petroleo-escuro/75">{r.ano ? `Preparei para você antes de ${r.ano + 1} começar de vez.` : 'Um minuto para ver o que você já fez.'}</span>
       </span>
     </button>
@@ -104,12 +104,12 @@ export default function Retrospectiva({ r, nome, aoFechar }) {
           )}
           <Sobre className="tela-entra opacity-80">{t.sobre}</Sobre>
           {t.numero != null && (
-            <p className="tela-entra mt-2 flex items-baseline gap-4 text-[clamp(120px,40vw,190px)] font-extrabold leading-[0.86] tracking-[-0.06em]" style={{ animationDelay: '.12s' }}>
-              {t.de != null && <span className="text-[0.42em] tracking-tight line-through decoration-[6px] opacity-45">{t.de}</span>}{t.numero}
+            <p className="tela-entra mt-2 flex items-baseline gap-4 titulo text-[clamp(130px,44vw,210px)] !leading-none" style={{ animationDelay: '.12s' }}>
+              {t.de != null && <span className="text-[0.42em] line-through decoration-[6px] opacity-45">{t.de}</span>}{t.numero}
             </p>
           )}
-          <h2 className={`tela-entra mt-4 font-extrabold leading-[1.04] tracking-tight ${t.numero != null ? 'text-[32px]' : 'text-[44px]'}`} style={{ animationDelay: '.24s' }}>{t.grande}</h2>
-          <p className="tela-entra mt-4 max-w-sm text-[19px] font-semibold leading-snug opacity-85" style={{ animationDelay: '.5s' }}>{t.texto}</p>
+          <h2 className={`tela-entra titulo mt-3 ${t.numero != null ? 'text-[38px]' : 'text-[52px]'}`} style={{ animationDelay: '.24s' }}>{t.grande}</h2>
+          <p className="tela-entra mt-4 apoio max-w-sm text-[21px] leading-snug opacity-90" style={{ animationDelay: '.5s' }}>{t.texto}</p>
         </div>
         {!t.fim ? (
           <div className="absolute inset-0 z-10 grid grid-cols-[1fr_2fr]" aria-hidden="true" onPointerDown={() => { toqueEm.current = Date.now() }}>

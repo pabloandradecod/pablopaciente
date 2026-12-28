@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { pacienteHistoricoAcademia, pacienteRegistrarAcademia, urlVideo } from '../lib/api.js'
 import { musculosDoExercicio } from '../lib/musculos.js'
 import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
+import { partesNome } from './v2/arte.jsx'
 import Icone from '../components/ui/Icone.jsx'
 import VideoLoop from '../components/VideoLoop.jsx'
 import { falar, Series } from './RotinaGuiada.jsx'
@@ -51,7 +52,7 @@ export default function TreinoAcademia({ treinos, orientacoes, token, chave, nom
   return (
     <div>
       {treinos.length > 1 && (
-        <div className="mb-3 flex gap-1 rounded-[22px] bg-white p-1.5 shadow-[0_1px_0_rgba(0,0,0,0.04)]" role="tablist" aria-label="Treinos">
+        <div className="mb-3 flex gap-1 rounded-[16px] bg-white p-1.5 shadow-[0_1px_0_rgba(0,0,0,0.04)]" role="tablist" aria-label="Treinos">
           {treinos.map((t) => {
             const sel = ativo === t.letra
             return (
@@ -70,12 +71,12 @@ export default function TreinoAcademia({ treinos, orientacoes, token, chave, nom
         </div>
       )}
 
-      <div className="overflow-hidden rounded-[28px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+      <div className="overflow-hidden rounded-[20px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
         <div className="relative overflow-hidden bg-petroleo-escuro px-5 py-5 text-white">
-          <span className="pointer-events-none absolute -right-3 -top-8 select-none text-[120px] font-extrabold leading-none text-white/[0.07]">{atual.letra}</span>
+          <span className="titulo pointer-events-none absolute -right-3 -top-8 select-none text-[137px] text-white/[0.07]">{atual.letra}</span>
           <div className="relative">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-destaque">Treino {atual.letra}</div>
-            <h3 className="mt-1 text-[24px] font-extrabold leading-tight">{atual.foco || `Treino ${atual.letra}`}</h3>
+            <div className="apoio text-[15px] leading-snug text-destaque">Treino {atual.letra}</div>
+            <h3 className="titulo mt-1 text-[27px]">{atual.foco || `Treino ${atual.letra}`}</h3>
             <div className="mt-2 flex flex-wrap gap-1.5 text-[12px] font-bold text-white/80">
               <span>{atual.itens.length} exercícios</span>
               {totalSeries > 0 && <span>· {totalSeries} séries</span>}
@@ -114,7 +115,8 @@ export default function TreinoAcademia({ treinos, orientacoes, token, chave, nom
                     </span>
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col justify-center py-1">
-                    <div className="text-[16px] font-bold leading-snug text-tinta">{it.nome}</div>
+                    <div className="titulo text-[20px] text-petroleo-escuro">{partesNome(it.nome)[0]}</div>
+                    {partesNome(it.nome)[1] && <div className="apoio text-[15px] leading-snug text-cinza-600">{partesNome(it.nome)[1]}</div>}
                     <div className="mt-1 text-[14px] font-semibold text-petroleo">
                       {it.series && `${it.series} séries`}
                       {it.series && it.reps && ' × '}
@@ -129,7 +131,7 @@ export default function TreinoAcademia({ treinos, orientacoes, token, chave, nom
                     )}
                     {ultimo && (
                       <button type="button" onClick={() => setAberto(aberto === k ? null : k)} className="mt-2 flex items-center gap-1 text-left text-[13px] font-bold text-cinza-600">
-                        Última carga: <span className="text-petroleo-escuro">{kg(ultimo.carga_kg)}</span> · {dataCurta(ultimo.criado_em)}
+                        <span>Última carga: <span className="text-petroleo-escuro">{kg(ultimo.carga_kg)}</span> · {dataCurta(ultimo.criado_em)}</span>
                         <Icone nome={aberto === k ? 'cima' : 'baixo'} tamanho={14} />
                       </button>
                     )}
@@ -184,7 +186,7 @@ function HistoricoCargas({ registros }) {
   const max = Math.max(...comCarga.map((r) => Number(r.carga_kg)), 1)
   return (
     <div className="mt-3 rounded-2xl bg-papel p-3">
-      <div className="text-[12px] font-extrabold uppercase tracking-wider text-cinza-600">Histórico de carga</div>
+      <div className="apoio text-[15px] leading-snug text-cinza-600">Histórico de carga</div>
       <ul className="mt-2 space-y-1.5">
         {comCarga.map((r, i) => (
           <li key={i} className="flex items-center gap-2 text-[13px]">
@@ -227,7 +229,7 @@ function Ampliar({ item, aoFechar }) {
 function Musculos({ m, className = '' }) {
   return (
     <div className={className}>
-      <div className="text-[12px] font-extrabold uppercase tracking-wider text-cinza-600">Músculos trabalhados</div>
+      <div className="apoio text-[15px] leading-snug text-cinza-600">Músculos trabalhados</div>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {m.principais.map((x) => (
           <span key={x} className="rounded-full bg-petroleo px-2.5 py-1 text-[12.5px] font-bold text-white">{x}</span>
@@ -355,7 +357,7 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
             <Resumo itens={itens} registros={registros} nome={nome} letra={treino.letra} aoFechar={aoFechar} />
           ) : (
             <>
-              <div className="mt-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-petroleo">
+              <div className="apoio text-[15px] leading-snug mt-2 text-petroleo">
                 Exercício {String(i + 1).padStart(2, '0')} de {String(itens.length).padStart(2, '0')}
               </div>
               <div className="mt-3 flex gap-1.5" aria-hidden="true">
@@ -364,13 +366,13 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
                 ))}
               </div>
 
-              <h2 className="mt-5 text-[28px] font-extrabold leading-[1.08] tracking-tight text-petroleo-escuro">{it.nome}</h2>
+              <h2 className="titulo mt-5 text-[32px] text-petroleo-escuro">{it.nome}</h2>
 
               <button
                 type="button"
                 onClick={() => setAmpliado(true)}
                 aria-label="Ampliar animação"
-                className="relative mt-4 block w-full overflow-hidden rounded-[26px] bg-white"
+                className="relative mt-4 block w-full overflow-hidden rounded-[18px] bg-white"
               >
                 <VideoLoop key={`v-${i}`} src={urlVideo(it.video)} proporcao="aspect-[4/3]" />
                 <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white">Animação ilustrativa</span>
@@ -381,19 +383,19 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
 
               {m && <Musculos m={m} className="mt-4" />}
 
-              <div className="mt-4 grid grid-cols-2 divide-x divide-cinza-200 rounded-[22px] bg-white py-4 text-center">
+              <div className="mt-4 grid grid-cols-2 divide-x divide-cinza-200 rounded-[16px] bg-white py-4 text-center">
                 <div>
-                  <div className="text-3xl font-extrabold tracking-tight text-petroleo-escuro">{it.series || '1'}</div>
+                  <div className="titulo text-[34px] text-petroleo-escuro">{it.series || '1'}</div>
                   <div className="mt-0.5 text-xs font-semibold text-cinza-600">Séries</div>
                 </div>
                 <div className="px-2">
-                  <div className="text-3xl font-extrabold tracking-tight text-petroleo-escuro">{it.reps || '-'}</div>
+                  <div className="titulo text-[34px] text-petroleo-escuro">{it.reps || '-'}</div>
                   <div className="mt-0.5 text-xs font-semibold text-cinza-600">{ehTempo(it.reps) ? 'Duração' : 'Repetições'}</div>
                 </div>
               </div>
 
               {/* Carga */}
-              <div className="mt-3 rounded-[22px] bg-white p-4">
+              <div className="mt-3 rounded-[16px] bg-white p-4">
                 <div className="flex items-baseline justify-between gap-2">
                   <label htmlFor="carga" className="text-[15px] font-extrabold text-petroleo-escuro">Carga de hoje</label>
                   {ultimo && <span className="text-[13px] font-semibold text-cinza-600">Última vez: {kg(ultimo.carga_kg)} ({dataCurta(ultimo.criado_em)})</span>}
@@ -407,7 +409,7 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
                       placeholder="Sem carga"
                       value={carga}
                       onChange={(ev) => setCarga(ev.target.value.replace(/[^\d.,]/g, '').slice(0, 6))}
-                      className="h-12 w-full rounded-2xl border border-cinza-200 bg-white pr-10 text-center text-[22px] font-extrabold text-petroleo-escuro placeholder:text-[15px] placeholder:font-semibold placeholder:text-cinza-400 focus:border-petroleo focus:outline-none"
+                      className="h-12 w-full rounded-2xl border font-extrabold border-cinza-200 bg-white pr-10 text-center text-[25px] text-petroleo-escuro placeholder:text-[15px] placeholder:font-semibold placeholder:text-cinza-400 focus:border-petroleo focus:outline-none"
                     />
                     {carga !== '' && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[14px] font-bold text-cinza-600">kg</span>}
                   </div>
@@ -417,7 +419,7 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
               </div>
 
               {/* Descanso entre séries */}
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-[22px] bg-white px-4 py-3">
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-[16px] bg-white px-4 py-3">
                 <span className="text-[14px] font-extrabold text-petroleo-escuro">Descanso entre séries</span>
                 <div className="flex gap-1">
                   {DESCANSOS.map((s) => (
@@ -441,7 +443,7 @@ function TreinoGuiado({ treino, historico, token, chave, nome, aoFechar }) {
               )}
 
               {it.observacao && (
-                <div className="mt-3 rounded-[22px] bg-white p-4">
+                <div className="mt-3 rounded-[16px] bg-white p-4">
                   <div className="text-[15px] font-extrabold text-petroleo-escuro">Orientação</div>
                   <p className="mt-1 text-[16px] leading-relaxed text-tinta/80">{it.observacao}</p>
                 </div>
@@ -475,7 +477,7 @@ function ComoFoi({ nomeExercicio, nomePaciente, aoSalvar }) {
     `Oi, Dr. Pablo! Aqui é ${nomePaciente}. Senti um desconforto forte${local ? ` (${local.toLowerCase()})` : ''} no exercício "${nomeExercicio}" da academia.`
   )
   return (
-    <div className="confirma-feito mt-4 rounded-[22px] bg-white p-5">
+    <div className="confirma-feito mt-4 rounded-[16px] bg-white p-5">
       <div className="flex items-center gap-2 text-[17px] font-extrabold text-petroleo-escuro">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-destaque">
           <Icone nome="check" tamanho={15} espessura={3} />
@@ -544,9 +546,9 @@ function Resumo({ itens, registros, nome, letra, aoFechar }) {
       <div className="confirma-feito mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-destaque">
         <Icone nome="check" tamanho={38} espessura={3} className="text-petroleo-escuro" />
       </div>
-      <h2 className="mt-5 text-[28px] font-extrabold leading-tight text-petroleo-escuro">Treino {letra} concluído, {nome}!</h2>
+      <h2 className="titulo mt-5 text-[32px] text-petroleo-escuro">Treino {letra} concluído, {nome}!</h2>
       <p className="mt-2 text-[16px] text-cinza-600">Suas cargas ficaram salvas. Na próxima vez elas aparecem como referência.</p>
-      <ul className="mt-6 divide-y divide-cinza-100 rounded-[22px] bg-white text-left">
+      <ul className="mt-6 divide-y divide-cinza-100 rounded-[16px] bg-white text-left">
         {itens.map((it, k) => {
           const r = registros[k]
           return (

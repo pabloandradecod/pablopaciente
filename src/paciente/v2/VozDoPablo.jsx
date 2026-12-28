@@ -70,16 +70,16 @@ export default function VozDoPablo({ mensagem: m, acesso, nome, aoMudar }) {
   const quando = new Date(m.data).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
 
   return (
-    <section data-tour="voz" className="relative overflow-hidden rounded-[28px] bg-petroleo-escuro p-5 text-white shadow-[0_18px_40px_-24px_rgba(10,56,58,0.9)]">
+    <section data-tour="voz" className="relative overflow-hidden rounded-[20px] bg-petroleo-escuro p-5 text-white shadow-[0_18px_40px_-24px_rgba(10,56,58,0.9)]">
       <div className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-[#7FE7DC]/10 blur-2xl" />
       <div className="relative flex items-center gap-3">
-        <RostoPablo tamanho={50} className="ring-2 ring-white/25" />
+        <RostoPablo tamanho={54} foto className="ring-2 ring-white/25" />
         <div className="min-w-0 flex-1">
           <Sobre className="text-destaque">{m.vista ? 'Mensagem do Dr. Pablo' : 'Mensagem nova para você'}</Sobre>
           <p className="text-[13px] font-semibold text-white/70">Dr. Pablo, {quando}</p>
         </div>
       </div>
-      {m.texto && <p className="relative mt-4 whitespace-pre-line text-[18px] font-semibold leading-snug">{m.texto}</p>}
+      {m.texto && <p className="relative mt-4 serifa whitespace-pre-line text-[20px] leading-[1.45]">{m.texto}</p>}
       {m.tem_audio && <div className="relative mt-4"><TocarAudio id={m.id} duracao={m.duracao} abrir={() => pacienteAudio(acesso.token, acesso.chave, m.id)} aoTocar={viu} /></div>}
       <button
         type="button"

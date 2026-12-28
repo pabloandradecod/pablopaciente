@@ -74,10 +74,10 @@ export function AvaliacaoVisual({ itens, data }) {
     <div className="space-y-3">
       {/* Destaque: dor e queixa */}
       {(escala || queixa) && (
-        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#062A2C] via-[#0A383A] to-[#006B68] p-5 text-white shadow-[0_18px_40px_-22px_rgba(10, 56, 58,0.9)]">
+        <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#062A2C] via-[#0A383A] to-[#006B68] p-5 text-white shadow-[0_18px_40px_-22px_rgba(10, 56, 58,0.9)]">
           <div className="pointer-events-none absolute -left-16 -bottom-20 h-56 w-56 rounded-full bg-[#7FE7DC] opacity-[0.07] blur-2xl" />
           <div className="relative flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-[#7FE7DC]">Ficha de avaliação</span>
+            <span className="apoio text-[15px] leading-snug text-[#7FE7DC]">Ficha de avaliação</span>
             <span className="text-[11px] font-bold text-white/55">{data}</span>
           </div>
           <div className={`relative mt-3 grid items-center gap-4 ${escala && queixa ? 'grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]' : ''}`}>
@@ -89,7 +89,7 @@ export function AvaliacaoVisual({ itens, data }) {
             )}
             {queixa && (
               <div className="min-w-0">
-                <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/50">{queixa.rotulo}</div>
+                <div className="apoio text-[15px] leading-snug text-white/50">{queixa.rotulo}</div>
                 <div className="mt-2"><Chips lista={paraLista(queixa.valor)} tom="escuro" /></div>
               </div>
             )}
@@ -103,12 +103,12 @@ export function AvaliacaoVisual({ itens, data }) {
           {curtos.map((i) => {
             const extras = i.tipo === 'sim_nao_texto' && i.valor.resposta === 'sim' ? [...paraLista(i.valor.opcoes), ...(i.valor.detalhe ? [i.valor.detalhe] : [])] : []
             return (
-              <div key={i.chave} className={`rounded-3xl bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)] ${extras.length ? 'col-span-2' : ''}`}>
+              <div key={i.chave} className={`rounded-[16px] bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)] ${extras.length ? 'col-span-2' : ''}`}>
                 <div className="flex items-center gap-2">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-petroleo-claro text-petroleo">
                     <Icone nome={iconeDe(i.chave)} tamanho={16} espessura={2} />
                   </span>
-                  <span className="min-w-0 text-[10px] font-extrabold uppercase leading-tight tracking-[0.1em] text-cinza-600">{i.rotulo}</span>
+                  <span className="apoio text-[15px] leading-snug min-w-0 text-cinza-600">{i.rotulo}</span>
                 </div>
                 <div className="mt-2.5 text-[17px] font-bold leading-snug text-tinta">{textoSimNao(i)}</div>
                 {extras.length > 0 && <div className="mt-2"><Chips lista={extras} /></div>}
@@ -122,8 +122,8 @@ export function AvaliacaoVisual({ itens, data }) {
       {(piora || melhora) && (
         <div className="grid gap-2.5 sm:grid-cols-2">
           {[[piora, 'piora', '▲', 'text-[#C2571A]'], [melhora, 'melhora', '▼', 'text-[#178A55]']].filter(([i]) => i).map(([i, tom, seta, cor]) => (
-            <div key={i.chave} className="rounded-3xl bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-              <div className={`flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.12em] ${cor}`}>
+            <div key={i.chave} className="rounded-[16px] bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+              <div className={`apoio text-[15px] leading-snug flex items-center gap-1.5 ${cor}`}>
                 <span className="text-sm">{seta}</span> {i.rotulo}
               </div>
               <div className="mt-2.5"><Chips lista={paraLista(i.valor)} tom={tom} /></div>
@@ -133,8 +133,8 @@ export function AvaliacaoVisual({ itens, data }) {
       )}
 
       {longos.map((i) => (
-        <div key={i.chave} className="rounded-3xl bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-          <div className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-cinza-600">{i.rotulo}</div>
+        <div key={i.chave} className="rounded-[16px] bg-white p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+          <div className="apoio text-[15px] leading-snug text-cinza-600">{i.rotulo}</div>
           <div className="mt-2">{i.tipo === 'multipla' ? <Chips lista={paraLista(i.valor)} /> : <p className="text-[15px] font-semibold leading-relaxed text-tinta">{String(i.valor)}</p>}</div>
         </div>
       ))}
@@ -148,7 +148,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
   const grupos = REGIOES.map((r) => ({ nome: r.nome, lista: r.codigos.filter((c) => segmentos.includes(c)) })).filter((g) => g.lista.length)
   const s = sessaoSel != null ? sessoes[sessaoSel] : null
   return (
-    <div className="relative overflow-hidden rounded-[28px] bg-[#04191b] p-4 text-white shadow-[0_18px_40px_-22px_rgba(4,25,27,0.9)]">
+    <div className="relative overflow-hidden rounded-[20px] bg-[#04191b] p-4 text-white shadow-[0_18px_40px_-22px_rgba(4,25,27,0.9)]">
       <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]" aria-hidden="true">
         <defs>
           <pattern id="col-grade" width="22" height="22" patternUnits="userSpaceOnUse">
@@ -160,16 +160,16 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
       <div className="pointer-events-none absolute left-1/2 top-1/3 h-64 w-64 -translate-x-1/2 rounded-full bg-[#006B68] opacity-50 blur-3xl" />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-[#7FE7DC]">Mapa da coluna</span>
+          <span className="apoio text-[15px] leading-snug text-[#7FE7DC]">Mapa da coluna</span>
           <span className="text-[11px] font-bold text-white/55">{s ? `sessão de ${s.data.split('-').reverse().slice(0, 2).join('/')}` : 'todas as sessões'}</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2.5">
-            <div className="text-2xl font-extrabold leading-none text-[#FFCD53]">{segmentos.length}</div>
+            <div className="titulo text-[27px] text-[#FFCD53]">{segmentos.length}</div>
             <div className="mt-1 text-[10.5px] font-bold uppercase tracking-wide text-white/55">{segmentos.length === 1 ? 'segmento tratado' : 'segmentos tratados'}</div>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2.5">
-            <div className="text-2xl font-extrabold leading-none">{s ? 1 : sessoes.length}</div>
+            <div className="titulo text-[27px]">{s ? 1 : sessoes.length}</div>
             <div className="mt-1 text-[10.5px] font-bold uppercase tracking-wide text-white/55">{(s ? 1 : sessoes.length) === 1 ? 'sessão' : 'sessões'}</div>
           </div>
         </div>
@@ -182,7 +182,7 @@ export function ColunaVisual({ segmentos, sessoes, sessaoSel }) {
           <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
             {grupos.map((g) => (
               <div key={g.nome} className="flex items-start gap-3">
-                <span className="w-[68px] shrink-0 pt-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#7FE7DC]">{g.nome}</span>
+                <span className="apoio text-[15px] leading-snug w-[68px] shrink-0 pt-1 text-[#7FE7DC]">{g.nome}</span>
                 <div className="flex min-w-0 flex-wrap gap-1">
                   {g.lista.map((c) => (
                     <span key={c} className="rounded-lg bg-[#FFCD53]/15 px-2 py-1 text-[11.5px] font-bold text-[#FFE08A]">{nomeSegmento(c)}</span>

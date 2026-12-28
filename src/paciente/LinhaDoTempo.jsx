@@ -6,7 +6,7 @@ import Icone from '../components/ui/Icone.jsx'
 // Linha do tempo do tratamento: tudo o que já aconteceu, mês a mês, e o próximo passo.
 // Monta só com o que o link do paciente já recebe (sessões, postura, plano de casa, check-ins, parecer).
 
-const cartao = 'rounded-[26px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]'
+const cartao = 'rounded-[18px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]'
 const dia10 = (d) => String(d || '').slice(0, 10)
 const comoData = (iso) => new Date(`${iso}T12:00:00`)
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -118,7 +118,7 @@ export default function LinhaDoTempo({ sessoes, protocolo, postura, posturaAnter
           return (
             <li key={m.chave} className="mb-2">
               <div className="sticky top-0 z-10 -mx-1 mb-3 bg-papel/95 px-1 py-1.5 backdrop-blur">
-                <span className="text-[12px] font-extrabold uppercase tracking-[0.18em] text-petroleo">
+                <span className="apoio text-[15px] leading-snug text-petroleo">
                   {MESES[Number(mes) - 1]} {ano !== String(new Date().getFullYear()) ? ano : ''}
                 </span>
               </div>
@@ -145,7 +145,7 @@ export default function LinhaDoTempo({ sessoes, protocolo, postura, posturaAnter
               </span>
             </div>
             <div className="min-w-0 flex-1 pt-1">
-              <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-cinza-400">Próximo passo</div>
+              <div className="apoio text-[15px] leading-snug text-cinza-400">Próximo passo</div>
               <div className="font-extrabold text-petroleo-escuro">{futuro.titulo}</div>
               <div className="text-[15px] text-cinza-600">{futuro.texto}</div>
             </div>
@@ -159,7 +159,7 @@ export default function LinhaDoTempo({ sessoes, protocolo, postura, posturaAnter
 function Numero({ valor, rotulo }) {
   return (
     <div className="px-2 text-center">
-      <div className="whitespace-nowrap text-[22px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">{valor}</div>
+      <div className="titulo whitespace-nowrap text-[25px] max-[350px]:text-[20px] text-petroleo-escuro">{valor}</div>
       <div className="mt-0.5 text-[12px] font-semibold leading-tight text-cinza-600">{rotulo}</div>
     </div>
   )

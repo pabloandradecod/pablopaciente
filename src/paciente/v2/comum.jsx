@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import Icone from '../../components/ui/Icone.jsx'
 
-export const cartao = 'rounded-[26px] bg-white shadow-[0_1px_0_rgba(10,56,58,0.04),0_10px_30px_-24px_rgba(10,56,58,0.35)]'
+export const cartao = 'rounded-[18px] bg-white shadow-[0_1px_0_rgba(10,56,58,0.04),0_10px_30px_-24px_rgba(10,56,58,0.35)]'
 export const toque = (ms = 12) => { try { navigator.vibrate?.(ms) } catch { /* sem vibração */ } }
 export const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* sem armazenamento */ } }
 export const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) ?? padrao } catch { return padrao } }
@@ -52,5 +52,5 @@ export function BotaoGrande({ children, icone, tom = 'amarelo', className = '', 
 }
 
 export function Sobre({ children, className = 'text-petroleo' }) {
-  return <p className={`text-[11px] font-extrabold uppercase tracking-[0.18em] ${className}`}>{children}</p>
+  return <p className={`apoio text-[15px] leading-snug ${className}`}>{children}</p>
 }

@@ -18,7 +18,7 @@ export function CheckinsAnteriores({ checkins }) {
   if (!checkins?.length) return null
   return (
     <div className="mt-6 border-t border-cinza-100 pt-5">
-      <div className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.15em] text-cinza-600">Entre as sessões (suas respostas)</div>
+      <div className="apoio text-[15px] leading-snug mb-2 text-cinza-600">Entre as sessões (suas respostas)</div>
       <div className="flex flex-wrap gap-2">
         {checkins.map((c, i) => (
           <span key={i} className="flex items-center gap-2 rounded-full bg-papel px-3 py-1.5 text-sm">
@@ -40,11 +40,11 @@ export function PlanoCard({ plano, feitas, nome }) {
   const concluido = feitas >= total
   const mensagem = `Sou ${nome}, paciente do Dr. Pablo. Concluí meu plano de tratamento e quero marcar uma reavaliação.`
   return (
-    <div className="rounded-[28px] border border-petroleo/10 bg-white p-5 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+    <div className="rounded-[20px] border border-petroleo/10 bg-white p-5 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-petroleo/70">Seu plano de tratamento</p>
-          <h3 className="mt-1.5 text-2xl font-extrabold leading-tight tracking-tight text-petroleo-escuro">
+          <p className="apoio text-[15px] leading-snug text-petroleo/70">Seu plano de tratamento</p>
+          <h3 className="titulo mt-1.5 text-[27px] text-petroleo-escuro">
             {concluido ? 'Plano concluído' : `Sessão ${atual} de ${total}`}
           </h3>
         </div>

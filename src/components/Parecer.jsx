@@ -33,20 +33,20 @@ export function CartaPaciente({ parecer, data, aoImprimirMedico, aberta: abertaI
   const paragrafos = parecer.carta_paciente || []
   const visiveis = aberta ? paragrafos : paragrafos.slice(0, 1)
   return (
-    <article className="overflow-hidden rounded-[28px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+    <article className="overflow-hidden rounded-[20px] bg-white shadow-[0_1px_0_rgba(0,0,0,0.04)]">
       <header className="relative overflow-hidden bg-petroleo-escuro px-6 pb-6 pt-5 text-white">
         <img src="/marca/simbolo.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -top-6 h-48 opacity-[0.07] invert" />
         <div className="relative">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-destaque">Parecer do Dr. Pablo · {dataLonga(data)}</p>
-          <h2 className="mt-2 text-[24px] font-extrabold leading-[1.12] tracking-tight">{parecer.titulo_paciente}</h2>
+          <p className="apoio text-[16px] leading-snug text-destaque">Parecer do Dr. Pablo, {dataLonga(data)}</p>
+          <h2 className="serifa mt-3 text-[28px] font-semibold leading-[1.24]">{parecer.titulo_paciente}</h2>
           {parecer.frase_destaque && (
-            <p className="mt-4 border-l-[3px] border-destaque pl-3.5 text-[17px] font-semibold leading-snug text-white/90">{parecer.frase_destaque}</p>
+            <p className="apoio mt-5 border-t border-fio pt-4 text-[19px] leading-[1.45] text-white/90">{parecer.frase_destaque}</p>
           )}
         </div>
       </header>
 
       <div className="px-6 pb-6 pt-5">
-        <div className="space-y-4 text-[17px] leading-[1.65] text-tinta/90">
+        <div className="serifa space-y-4 text-[18px] leading-[1.7] text-tinta">
           {visiveis.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
@@ -65,13 +65,13 @@ export function CartaPaciente({ parecer, data, aoImprimirMedico, aberta: abertaI
           <>
             {parecer.proximos_passos?.length > 0 && (
               <div className="mt-6 rounded-[22px] bg-papel p-5">
-                <div className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-petroleo">O que combinamos</div>
+                <div className="titulo text-[24px] text-petroleo-escuro">O que combinamos</div>
                 <ol className="mt-3 space-y-3.5">
                   {parecer.proximos_passos.map((x, i) => (
                     <li key={i} className="flex gap-3">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-destaque text-[13px] font-extrabold text-petroleo-escuro">{i + 1}</span>
                       <div className="min-w-0">
-                        <div className="text-[13px] font-extrabold uppercase tracking-wide text-petroleo">{x.quando}</div>
+                        <div className="apoio text-[16px] text-petroleo">{x.quando}</div>
                         <div className="text-[16px] leading-snug text-tinta">{x.o_que}</div>
                       </div>
                     </li>

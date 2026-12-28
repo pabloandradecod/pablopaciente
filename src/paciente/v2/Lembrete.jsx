@@ -103,12 +103,12 @@ export function FolhaLembrete({ l }) {
   const principal = 'mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-destaque text-base font-extrabold text-petroleo-escuro transition active:scale-[0.98] disabled:opacity-40'
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-petroleo-escuro/60 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="folha-lembrete" onClick={(e) => e.target === e.currentTarget && fechar()}>
-      <div className="tela-entra max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-white p-6 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[30px]">
+      <div className="tela-entra max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[30px] bg-white p-6 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[20px]">
         <div className="flex items-start justify-between gap-3">
-          <h2 id="folha-lembrete" className="text-[24px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">A que horas eu te chamo?</h2>
+          <h2 id="folha-lembrete" className="titulo text-[27px] text-petroleo-escuro">A que horas eu te chamo?</h2>
           <button type="button" onClick={fechar} aria-label="Fechar" className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-cinza-600"><Icone nome="x" tamanho={22} /></button>
         </div>
-        <input type="time" value={hora} min="05:00" max="22:30" onChange={(e) => setHora(e.target.value)} aria-label="Horário" className="mt-4 h-[72px] w-full rounded-2xl border-2 border-petroleo/15 bg-papel px-5 text-center text-[32px] font-extrabold text-petroleo-escuro outline-none focus:border-petroleo" />
+        <input type="time" value={hora} min="05:00" max="22:30" onChange={(e) => setHora(e.target.value)} aria-label="Horário" className="titulo mt-4 h-[72px] w-full rounded-2xl border-2 border-petroleo/15 bg-papel px-5 text-center text-[36px] text-petroleo-escuro outline-none focus:border-petroleo" />
         {hora && !horaValida(hora) && <p className="mt-2 text-[15px] font-semibold text-petroleo-escuro" role="alert">Escolha um horário entre 5h e 22h30.</p>}
         <p className="mt-5 text-[15px] font-bold text-cinza-600">Em quais dias? <span className="text-petroleo-escuro">{dias.length ? diasEmTexto(dias).replace(/^./, (x) => x.toUpperCase()) : 'Escolha pelo menos um'}</span></p>
         <div className="mt-2.5 grid grid-cols-7 gap-1.5">

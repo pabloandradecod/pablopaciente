@@ -46,16 +46,16 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
 
   const n = st.semanas.length
   return (
-    <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#062A2C] via-[#0A383A] to-[#006B68] p-5 text-white shadow-[0_18px_40px_-20px_rgba(10, 56, 58,0.9)]">
+    <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#062A2C] via-[#0A383A] to-[#006B68] p-5 text-white shadow-[0_18px_40px_-20px_rgba(10, 56, 58,0.9)]">
       <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#7FE7DC] opacity-[0.08] blur-2xl" />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10.5px] font-extrabold uppercase tracking-[0.2em] text-[#7FE7DC]">Seu protocolo</span>
+          <span className="apoio text-[15px] leading-snug text-[#7FE7DC]">Seu protocolo</span>
           <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/80">
             {st.terminou ? 'concluído' : st.comecou ? `semana ${st.semanaAtual} de ${n}` : `começa em ${formatarDia(st.inicio)}`}
           </span>
         </div>
-        <h3 className="mt-2 text-[24px] font-extrabold leading-tight">
+        <h3 className="titulo mt-2 text-[27px]">
           {n} {n === 1 ? 'semana' : 'semanas'} de exercícios
         </h3>
 
@@ -63,12 +63,12 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
         <div className="mt-4 grid grid-cols-3 gap-2">
           {[
             ['relogio', `${minutos} min`, 'por dia, em média'],
-            ['calendario', `${st.porSemana}×`, 'por semana'],
+            ['calendario', `${st.porSemana}x`, 'por semana'],
             ['check', `${st.total}`, 'dias no total']
           ].map(([ic, v, r]) => (
             <div key={r} className="rounded-2xl border border-white/10 bg-white/[0.06] px-2.5 py-2.5">
               <Icone nome={ic} tamanho={16} className="text-[#FFCD53]" />
-              <div className="mt-1 text-xl font-extrabold leading-none">{v}</div>
+              <div className="titulo mt-1 text-[23px]">{v}</div>
               <div className="mt-1 text-[10.5px] font-semibold leading-tight text-white/60">{r}</div>
             </div>
           ))}
@@ -77,7 +77,7 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
         {/* Escadinha */}
         <div className="mt-5">
           <div className="flex items-baseline justify-between">
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/55">Sua escadinha</span>
+            <span className="apoio text-[15px] leading-snug text-white/55">Sua escadinha</span>
             <span className="text-sm font-extrabold tabular-nums text-[#FFCD53]">{st.feitos}/{st.total} dias</span>
           </div>
           <div className="mt-3 flex items-end gap-1.5" role="img" aria-label={`${st.feitos} de ${st.total} dias feitos`}>
@@ -137,7 +137,7 @@ export default function CartaoProtocolo({ protocolo, exercicios = [], acesso, no
               </button>
             )}
             <p className="mt-2 text-center text-[11.5px] text-white/55">
-              Faltam {st.diasRestantes} {st.diasRestantes === 1 ? 'dia' : 'dias'} até {formatarDia(st.fim)}. No fim, {reavaliar ? 'você pede a sua reavaliação por aqui' : 'o Dr. Pablo entra em contato com você'}.
+              {st.diasRestantes === 1 ? 'Falta' : 'Faltam'} {st.diasRestantes} {st.diasRestantes === 1 ? 'dia' : 'dias'} até {formatarDia(st.fim)}. No fim, {reavaliar ? 'você pede a sua reavaliação por aqui' : 'o Dr. Pablo entra em contato com você'}.
             </p>
           </div>
         )}

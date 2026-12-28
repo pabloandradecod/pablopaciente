@@ -6,6 +6,7 @@ import Ceu, { Astro, CEU, periodo } from './v2/Ceu.jsx'
 import Clima from './v2/Clima.jsx'
 import { epocaAtual } from './v2/epoca.js'
 import { PabloFala } from './v2/Pablo.jsx'
+import { Apoio, Letras } from './v2/arte.jsx'
 import Logo from '../components/ui/Logo.jsx'
 import Icone from '../components/ui/Icone.jsx'
 
@@ -54,15 +55,15 @@ export function Tela({ children, comBoneco }) {
   const epoca = epocaAtual()
   return (
     <div className="relative min-h-screen overflow-hidden bg-papel pb-10">
-      <div className="relative h-[370px] overflow-hidden rounded-b-[36px]">
+      <div className="relative h-[370px] overflow-hidden ">
         <Ceu qual={qual} epoca={epoca} />
         {comBoneco && <Clima epoca={epoca} />}
         <div className="relative mx-auto max-w-md px-5 pt-11">
           <Logo claro={qual === 'noite'} altura={42} className="tela-entra" />
           {comBoneco && (
             <div className={`tela-entra mt-7 max-w-[50%] ${CEU[qual].texto}`} style={{ animationDelay: '.06s' }}>
-              <p className={`text-sm font-bold ${CEU[qual].sub}`}>{CEU[qual].ola}</p>
-              <p className="mt-1 text-[31px] max-[379px]:text-[27px] font-extrabold leading-[1.02] tracking-tight">Que bom ter você aqui.</p>
+              <p className={`apoio text-[17px] ${CEU[qual].sub}`}>{CEU[qual].ola}</p>
+              <p className="titulo mt-1 [text-wrap:wrap] text-[40px] max-[379px]:text-[31px]"><Letras texto="Que bom ter você aqui" atraso={0.15} /></p>
             </div>
           )}
         </div>
@@ -74,7 +75,7 @@ export function Tela({ children, comBoneco }) {
             <PabloFala pose={epoca} falas={FALAS} className="bottom-full right-2 -mb-6 h-[262px] max-[379px]:h-[232px]" />
           </>
         )}
-        <div className="tela-entra relative rounded-[28px] bg-white p-6 text-tinta shadow-[0_24px_60px_-28px_rgba(10,56,58,0.45)]" style={{ animationDelay: '.12s' }}>
+        <div className="tela-entra relative rounded-[20px] bg-white p-6 text-tinta shadow-[0_24px_60px_-28px_rgba(10,56,58,0.45)]" style={{ animationDelay: '.12s' }}>
           {children}
         </div>
         <p className="tela-entra mt-5 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-cinza-600" style={{ animationDelay: '.2s' }}>
@@ -100,20 +101,12 @@ export function FundoMarca() {
 // Tela de abertura enquanto os dados do paciente carregam.
 export function Abertura() {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#041b1d] px-6 text-white">
-      <FundoMarca />
-      <div className="relative flex flex-col items-center">
-        <div className="relative flex h-28 w-28 items-center justify-center">
-          <span className="abertura-anel absolute inset-0 rounded-full border-2 border-[#7FE7DC]/40" />
-          <span className="abertura-anel absolute inset-0 rounded-full border-2 border-[#7FE7DC]/40" style={{ animationDelay: '.8s' }} />
-          <span className="absolute inset-3 rounded-full bg-white/[0.06] backdrop-blur" />
-          <img src="/marca/simbolo.webp" alt="" className="relative h-14 w-auto brightness-0 invert" />
-        </div>
-        <Logo claro altura={40} className="mt-8" />
-        <p className="mt-6 text-sm font-semibold text-white/70">Abrindo seu acompanhamento…</p>
-        <div className="mt-3 h-1 w-40 overflow-hidden rounded-full bg-white/10">
-          <div className="abertura-barra h-full w-1/3 rounded-full bg-gradient-to-r from-[#7FE7DC] to-[#FFCD53]" />
-        </div>
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-petroleo-escuro px-8 text-center text-white">
+      <div className="luz-janela" aria-hidden="true" />
+      <div className="relative w-full max-w-xs">
+        <Logo claro altura={58} className="tela-entra mx-auto" />
+        <Apoio className="mt-7 text-[18px] text-white/90">abrindo seu acompanhamento</Apoio>
+        <div className="mx-auto mt-7 h-[3px] w-28 overflow-hidden bg-white/15"><div className="abertura-barra h-full w-1/3 bg-destaque" /></div>
       </div>
     </div>
   )
@@ -166,7 +159,7 @@ export default function Confirmacao({ token, aoConfirmar }) {
   const porSenha = metodo === 'senha'
   return (
     <Tela comBoneco>
-      <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">{porSenha ? 'Digite sua senha' : 'Confirme que é você'}</h1>
+      <h1 className="titulo text-[30px] text-petroleo-escuro">{porSenha ? 'Digite sua senha' : 'Confirme que é você'}</h1>
       <p className="mt-1.5 text-[15px] text-cinza-600">
         {porSenha
           ? 'Use a senha que o Dr. Pablo combinou com você. Ela só é pedida na primeira vez neste celular.'

@@ -5,6 +5,7 @@ import { normalizarNome, tituloSimples } from '../lib/linguagem.js'
 import { linkWhatsapp, WHATSAPP_CONSULTORIO } from '../lib/whatsapp.js'
 import Icone from '../components/ui/Icone.jsx'
 import { comemorar, toque } from './v2/comum.jsx'
+import { Capitulo, Letras, partesNome, Quadro } from './v2/arte.jsx'
 import VideoLoop from '../components/VideoLoop.jsx'
 import { FotosExercicio } from '../components/MidiaExercicio.jsx'
 import VideoGuiado, { ehVideoGuiado } from '../components/VideoGuiado.jsx'
@@ -216,7 +217,7 @@ export function Series({ e, voz, aoTerminar, descanso = DESCANSO, aoMudarFeitas 
   const pct = relogio.restante == null ? 0 : 1 - relogio.restante / total
 
   return (
-    <div className="mt-4 rounded-[22px] bg-white p-5">
+    <div className="mt-4 rounded-[16px] bg-white p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[17px] font-extrabold text-petroleo-escuro">
           {feitas >= series ? 'Séries concluídas' : `Série ${feitas + 1} de ${series}`}
@@ -286,11 +287,11 @@ function Anel({ pct, texto, grande }) {
 // ---------------------------------------------------------------- rotina guiada
 
 // Tela cheia, um exercício por vez. Ao marcar todos, o dia do protocolo é marcado sozinho.
-export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMudarFeitos, aoConcluir, aoFechar, aoSentir }) {
+export default function RotinaGuiada({ inicio = null, exercicios, postura, nome, feitos, aoMudarFeitos, aoConcluir, aoFechar, aoSentir }) {
   const primeiroPendente = Math.max(0, exercicios.findIndex((e) => !feitos.includes(e.nome)))
-  const [i, setI] = useState(primeiroPendente)
+  const [i, setI] = useState(inicio ?? primeiroPendente)
   const [lista, setLista] = useState(false)
-  const [fim, setFim] = useState(exercicios.every((e) => feitos.includes(e.nome)))
+  const [fim, setFim] = useState(inicio == null && exercicios.every((e) => feitos.includes(e.nome)))
   const [confirmado, setConfirmado] = useState(null) // nome do exercício recém-concluído (animação)
   const [voz, setVoz] = useState(() => {
     try {
@@ -382,30 +383,32 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
           ) : (
             <>
               <div className="mt-2 flex items-center justify-between">
-                <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-petroleo">
-                  Exercício {String(i + 1).padStart(2, '0')} de {String(total).padStart(2, '0')}
-                </span>
+                <span className="apoio text-[17px] text-petroleo">Exercício {i + 1} de {total}</span>
                 <button type="button" onClick={() => setLista(true)} className="flex items-center gap-1.5 text-sm font-bold text-petroleo">
                   <Icone nome="menu" tamanho={18} /> Ver lista
                 </button>
               </div>
               <div className="mt-3 flex gap-1.5" aria-hidden="true">
                 {exercicios.map((x, k) => (
-                  <span key={k} className={`h-1.5 flex-1 rounded-full ${k === i ? 'bg-petroleo' : feitos.includes(x.nome) ? 'bg-petroleo/45' : 'bg-cinza-200'}`} />
+                  <span key={k} className={`h-[3px] flex-1 ${k === i ? 'bg-destaque' : feitos.includes(x.nome) ? 'bg-petroleo' : 'bg-cinza-200'}`} />
                 ))}
               </div>
 
-              <h2 className="mt-5 text-[30px] font-extrabold leading-[1.08] tracking-tight text-petroleo-escuro">{e.nome}</h2>
+              <h2 key={`t-${i}`} className="mt-5 text-petroleo-escuro">
+                <span className="titulo block text-[40px] max-[379px]:text-[34px]">{partesNome(e.nome)[0]}</span>
+                {partesNome(e.nome)[1] && <span className="apoio block text-[19px] text-cinza-600">{partesNome(e.nome)[1]}</span>}
+              </h2>
+              <Capitulo key={`c-${i}`} n={i + 1} nome={e.nome} linha={`${e.series || 1} ${String(e.series || 1) === '1' ? 'série' : 'séries'} de ${e.reps || '-'}`} />
 
-              <MidiaDoExercicio key={`m-${i}`} e={e} controles className="mt-4 overflow-hidden rounded-[26px] bg-white" />
+              <MidiaDoExercicio key={`m-${i}`} e={e} controles className="mt-4 overflow-hidden rounded-[18px] bg-white" />
 
-              <div className="mt-4 grid grid-cols-2 divide-x divide-cinza-200 rounded-[22px] bg-white py-4 text-center">
+              <div className="mt-4 grid grid-cols-2 divide-x divide-cinza-200 rounded-[16px] bg-white py-4 text-center">
                 <div>
-                  <div className="text-3xl font-extrabold tracking-tight text-petroleo-escuro">{e.series || '1'}</div>
+                  <div className="titulo text-[34px] text-petroleo-escuro">{e.series || '1'}</div>
                   <div className="mt-0.5 text-xs font-semibold text-cinza-600">Séries</div>
                 </div>
                 <div className="px-2">
-                  <div className={`font-extrabold tracking-tight text-petroleo-escuro ${String(e.reps || '').length > 10 ? 'pt-1 text-xl leading-7' : 'text-3xl'}`}>{e.reps || '-'}</div>
+                  <div className={`titulo text-petroleo-escuro ${String(e.reps || '').length > 10 ? 'pt-1.5 text-[23px]' : 'text-[34px]'}`}>{e.reps || '-'}</div>
                   <div className="mt-0.5 text-xs font-semibold text-cinza-600">{rotuloReps(e.reps)}</div>
                 </div>
               </div>
@@ -413,7 +416,7 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
               <Series key={`s-${i}`} e={e} voz={voz} aoTerminar={marcarFeito} />
 
               {servir && (
-                <div className="mt-3 rounded-[22px] bg-white p-4">
+                <div className="mt-3 rounded-[16px] bg-white p-4">
                   <div className="flex items-center gap-2 text-[15px] font-extrabold text-petroleo-escuro">
                     <span className="h-2.5 w-2.5 rounded-full bg-destaque" /> Para que serve?
                   </div>
@@ -421,13 +424,13 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
                 </div>
               )}
               {e.instrucoes && (
-                <div className="mt-3 rounded-[22px] bg-white p-4">
+                <div className="mt-3 rounded-[16px] bg-white p-4">
                   <div className="text-[15px] font-extrabold text-petroleo-escuro">Como fazer</div>
                   <p className="mt-1 text-[16px] leading-relaxed text-tinta/80">{e.instrucoes}</p>
                 </div>
               )}
               {e.observacao && (
-                <div className="mt-3 rounded-[22px] bg-petroleo-claro p-4">
+                <div className="mt-3 rounded-[16px] bg-petroleo-claro p-4">
                   <div className="flex items-center gap-2 text-[15px] font-extrabold text-petroleo">
                     <Icone nome="conversa" tamanho={18} /> Lembrete do Dr. Pablo
                   </div>
@@ -461,11 +464,11 @@ export default function RotinaGuiada({ exercicios, postura, nome, feitos, aoMuda
       </div>
       {confirmado && (
         <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-petroleo-escuro/70 backdrop-blur-[2px]" role="status">
-          <div className="confirma-feito mx-6 flex flex-col items-center rounded-[28px] bg-white px-8 py-7 text-center shadow-2xl">
+          <div className="confirma-feito mx-6 flex flex-col items-center rounded-[20px] bg-white px-8 py-7 text-center shadow-2xl">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-destaque text-petroleo-escuro">
               <Icone nome="check" tamanho={34} espessura={3} />
             </span>
-            <div className="mt-3 text-xl font-extrabold text-petroleo-escuro">Exercício feito!</div>
+            <div className="titulo mt-3 text-[23px] text-petroleo-escuro">Exercício feito!</div>
             <div className="mt-0.5 max-w-[16rem] text-[15px] text-cinza-600">{confirmado}</div>
           </div>
         </div>
@@ -478,20 +481,19 @@ function Lista({ exercicios, feitos, atual, aoEscolher, aoFechar }) {
   return (
     <div className="mt-2">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-extrabold tracking-tight text-petroleo-escuro">Exercícios de hoje</h2>
+        <h2 className="titulo text-[27px] text-petroleo-escuro">Exercícios de hoje</h2>
         <button type="button" onClick={aoFechar} className="text-sm font-bold text-petroleo">Voltar</button>
       </div>
-      <ol className="mt-4 divide-y divide-cinza-100 overflow-hidden rounded-[22px] bg-white">
+      <ol className="mt-4 divide-y divide-cinza-100 overflow-hidden rounded-[16px] bg-white">
         {exercicios.map((x, k) => {
           const feito = feitos.includes(x.nome)
           return (
             <li key={k}>
               <button type="button" onClick={() => aoEscolher(k)} className={`flex w-full items-center gap-3 p-4 text-left ${k === atual ? 'bg-petroleo-claro/60' : ''}`}>
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${feito ? 'bg-petroleo text-white' : 'bg-papel text-petroleo-escuro'}`}>
-                  {feito ? <Icone nome="check" tamanho={16} espessura={3} /> : k + 1}
-                </span>
+                <Quadro e={x} n={k + 1} feito={feito} className="h-[60px] w-20" />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold leading-snug text-tinta">{x.nome}</span>
+                  <span className="titulo block text-[19px] text-petroleo-escuro">{partesNome(x.nome)[0]}</span>
+                  {partesNome(x.nome)[1] && <span className="apoio block text-[15px] leading-snug text-cinza-600">{partesNome(x.nome)[1]}</span>}
                   <span className="block text-xs font-semibold text-cinza-600">{x.series} × {x.reps}</span>
                 </span>
                 <Icone nome="seta" tamanho={18} className="shrink-0 text-cinza-400" />
@@ -519,12 +521,12 @@ function Concluida({ nome, total, aoFechar, aoRever, aoSentir }) {
         <span className="confirma-feito absolute left-1/2 top-8 -ml-[88px] h-44 w-44 rounded-full bg-destaque" />
         <Pablo pose="comemora" className="absolute -bottom-10 left-1/2 -ml-[98px] h-[262px] w-auto" />
       </div>
-      <h2 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-tight text-petroleo-escuro">Rotina feita, {nome}!</h2>
+      <h2 className="titulo mt-5 text-[46px] text-petroleo-escuro"><Letras texto={`Rotina feita, ${nome}`} /></h2>
       <p className="mt-2 max-w-xs text-[16px] leading-relaxed text-cinza-600">
         {total === 1 ? 'Você fez o exercício de hoje.' : `Você fez os ${total} exercícios.`} O dia de hoje já ficou marcado.
       </p>
       {aoSentir && (
-        <div className="mt-7 w-full max-w-sm rounded-[26px] bg-white p-5">
+        <div className="mt-7 w-full max-w-sm rounded-[18px] bg-white p-5">
           <p className="text-[17px] font-extrabold text-petroleo-escuro">Como foi hoje?</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {SENSACOES.map(([id, t]) => (

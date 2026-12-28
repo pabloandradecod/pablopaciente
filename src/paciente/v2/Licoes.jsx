@@ -18,20 +18,20 @@ export default function Licoes({ itens }) {
   const fechar = useCallback(() => setAberta(null), [])
   const marcar = (id) => { const n = [...new Set([...lidas, id])]; setLidas(n); guardar(CHAVE, n) }
   return (
-    <section data-tour="licoes" className="mt-9">
+    <section data-tour="licoes" className="mt-12">
       <div className="mb-3 flex items-end justify-between gap-3">
-        <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-petroleo-escuro">Entenda seu corpo</h2>
+        <h2 className="titulo text-[31px] text-petroleo-escuro">Entenda seu corpo</h2>
         <span className="shrink-0 text-[13px] font-bold text-cinza-600">{lidas.length ? `${lidas.length} de ${lista.length} lidas` : '1 minuto cada'}</span>
       </div>
       <div className="sem-barra -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
         {lista.map((l) => {
           const t = TONS[l.tom]
           return (
-            <button key={l.id} type="button" onClick={() => { toque(); setAberta(l) }} className={`relative flex h-52 w-44 shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[26px] p-4 text-left transition active:scale-[0.97] ${t.capa}`}>
-              <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${t.icone}`}><Icone nome={l.icone} tamanho={22} /></span>
+            <button key={l.id} type="button" onClick={() => { toque(); setAberta(l) }} className={`relative flex h-60 w-[172px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[18px] p-4 text-left transition active:scale-[0.97] ${t.capa}`}>
+              <span className={`flex h-11 w-11 items-center justify-center rounded-full ${t.icone}`}><Icone nome={l.icone} tamanho={22} /></span>
               <span>
-                <span className="block text-[17px] font-extrabold leading-[1.15] tracking-tight">{l.titulo}</span>
-                <span className={`mt-2 flex items-center gap-1 text-[12px] font-bold ${t.sub}`}>{l.lida ? <><Icone nome="check" tamanho={14} espessura={2.8} /> Lida</> : l.pontos > 0 ? 'Combina com você' : '1 minuto'}</span>
+                <span className="titulo block text-[25px]">{l.titulo}</span>
+                <span className={`apoio mt-2 flex items-center gap-1 text-[15px] ${t.sub}`}>{l.lida ? <><Icone nome="check" tamanho={14} espessura={2.8} /> Lida</> : l.pontos > 0 ? 'Combina com você' : '1 minuto'}</span>
               </span>
             </button>
           )
@@ -59,15 +59,15 @@ function Leitura({ l, aoFechar, aoLer }) {
       <div key={i} className="tela-entra mx-auto flex w-full max-w-lg flex-1 flex-col justify-center overflow-y-auto px-6 py-4">
         {!ultima ? (
           <>
-            {i === 0 && <h2 className="mb-6 text-[34px] font-extrabold leading-[1.06] tracking-tight text-destaque">{l.titulo}</h2>}
-            <p className={`font-semibold leading-[1.42] ${i === 0 ? 'text-[20px] text-white/90' : 'text-[24px]'}`}>{l.partes[i]}</p>
+            {i === 0 && <h2 className="titulo mb-6 text-[39px] text-destaque">{l.titulo}</h2>}
+            <p className={`serifa leading-[1.5] ${i === 0 ? 'text-[21px] text-white/90' : 'text-[25px]'}`}>{l.partes[i]}</p>
           </>
         ) : (
           <>
             <Sobre className="text-destaque">Na prática</Sobre>
             <ul className="mt-4 space-y-3">
               {l.pratica.map((p) => (
-                <li key={p} className="flex gap-3 rounded-[22px] bg-white/[0.08] p-4 text-[17px] font-semibold leading-snug">
+                <li key={p} className="flex gap-3 rounded-[16px] bg-white/[0.08] p-4 text-[17px] font-semibold leading-snug">
                   <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-destaque text-petroleo-escuro"><Icone nome="check" tamanho={14} espessura={3} /></span>{p}
                 </li>
               ))}
